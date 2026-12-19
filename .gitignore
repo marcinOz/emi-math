@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-pages/
+test-results/
+
+.env
+.env.*
+!.env.example
+.firebaserc
+.firebase/
+*.zip
+__pycache__/

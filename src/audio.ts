@@ -1,0 +1,75 @@
+import type { Prompt } from "./missions";
+const narrate = new Audio();
+const audio = new AudioContext();
+const output = audio.createGain();
+output.connect(audio.destination);
+let started = false,
+  muted = false;
+function bell(
+  hz: number,
+  end: number,
+  level: number,
+  duration: number,
+  delay = 0,
+) {
+  const tone = audio.createOscillator(),
+    gain = audio.createGain(),
+    t = audio.currentTime + delay;
+  tone.connect(gain).connect(output);
+  tone.frequency.setValueAtTime(hz, t);
+  tone.frequency.exponentialRampToValueAtTime(end, t + duration);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(level, t + 0.009);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  tone.start(t);
+  tone.stop(t + duration);
+}
+export function puff() {
+  bell(460, 177, 0.14, 0.18);
+  bell(376, 588, 0.074, 0.14, 0.028);
+}
+export function knock() {
+  bell(690, 683, 0.12, 0.12);
+  bell(1250, 1190, 0.072, 0.09);
+  bell(432, 423, 0.13, 0.16, 0.04);
+}
+export function play({ recording }: Prompt) {
+  if (muted) return;
+  narrate.src = `${import.meta.env.BASE_URL}voice/${recording}`;
+  narrate.play().catch(() => document.body.classList.remove("talk"));
+}
+export function silence() {
+  narrate.pause();
+}
+narrate.onplaying = () => document.body.classList.add("talk");
+narrate.onpause = narrate.onended = () =>
+  document.body.classList.remove("talk");
+export function unlock() {
+  if (audio.state !== "running") void audio.resume();
+  if (started) return false;
+  started = true;
+  let i = 0;
+  const notes = [
+    392, 523, 659, 0, 587, 523, 440, 0, 330, 392, 440, 523, 0, 392, 0, 0,
+  ];
+  setInterval(() => {
+    const hz = notes[i++ % notes.length];
+    if (!hz || muted || document.hidden) return;
+    const vol = narrate.paused ? 0.021 : 0.003;
+    bell(hz, hz, vol, 1.65);
+    bell(hz / 2, hz / 2, vol * 0.76, 1.9);
+  }, 846);
+  return true;
+}
+export function toggleMute() {
+  muted = !muted;
+  output.gain.value = muted ? 0 : 1;
+  if (muted) narrate.pause();
+  return muted;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    narrate.pause();
+    void audio.suspend();
+  } else if (started) void audio.resume();
+});

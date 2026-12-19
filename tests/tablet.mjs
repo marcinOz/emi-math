@@ -1,0 +1,250 @@
+// Run against an unpacked Firebase package or the Pages site at its actual base path.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { preview } from "vite";
+import { chromium } from "playwright";
+const pages = process.argv[2] === "--pages";
+const base = pages ? "/emi-math/" : "/";
+const root = resolve(pages ? "." : process.argv[2] || ".");
+const port = pages ? 4308 : 4307;
+function firebaseHeaders() {
+  const { hosting } = JSON.parse(readFileSync(`${root}/firebase.json`));
+  assert.equal(hosting.public, "dist");
+  assert(!hosting.site && !hosting.target);
+  return Object.fromEntries(
+    hosting.headers[0].headers.map(({ key, value }) => [key, value]),
+  );
+}
+const host = await preview({
+  configFile: false,
+  root,
+  base,
+  appType: "mpa",
+  build: { outDir: pages ? resolve(process.argv[3] || "dist-pages") : "dist" },
+  preview: {
+    host: "127.0.0.1",
+    port,
+    strictPort: true,
+    headers: pages ? {} : firebaseHeaders(),
+  },
+});
+const origin = `http://127.0.0.1:${port}${base}`;
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--enable-unsafe-swiftshader", "--no-sandbox"],
+});
+const wide = { width: 1024, height: 768 },
+  tall = { width: 768, height: 1024 };
+const errors = [];
+const ctx = await browser.newContext({
+  hasTouch: true,
+  isMobile: true,
+  viewport: wide,
+});
+const page = await ctx.newPage();
+page.setDefaultTimeout(8000);
+const cdp = await ctx.newCDPSession(page);
+page.on("pageerror", (e) => errors.push(e.message));
+page.on("request", (req) => {
+  if (!req.url().startsWith(origin)) errors.push(req.url());
+});
+page.on("console", (m) => {
+  if (m.type() === "error") errors.push(m.text());
+});
+const box = async (id) =>
+  page
+    .locator(typeof id === "number" ? `[data-slot="${id}"]` : "#" + id)
+    .boundingBox();
+async function point(id, x = 0.5, y = 0.5) {
+  const b = await box(id);
+  return {
+    x: Math.round(b.x + b.width * x),
+    y: Math.round(b.y + b.height * y),
+  };
+}
+async function tap(id, x = 0.5, y = 0.5) {
+  const p = await point(id, x, y);
+  await page.touchscreen.tap(p.x, p.y);
+}
+async function equation(str) {
+  assert.equal(await page.locator("#equation").getAttribute("aria-label"), str);
+}
+async function geometry() {
+  const metrics = await page.evaluate(() => {
+    const rects = Array.from(document.querySelectorAll("button")).map((el) =>
+      el.getBoundingClientRect(),
+    );
+    const gaps = [];
+    for (let i = 0; i < rects.length; i++)
+      for (const b of rects.slice(i + 1)) {
+        const a = rects[i];
+        gaps.push(
+          Math.max(
+            b.left - a.right,
+            a.left - b.right,
+            b.top - a.bottom,
+            a.top - b.bottom,
+          ),
+        );
+      }
+    return {
+      width: innerWidth,
+      height: innerHeight,
+      min: Math.min(...rects.flatMap((b) => [b.width, b.height])),
+      gap: Math.min(...gaps),
+      inside: rects.every(
+        (b) =>
+          b.left >= 0 &&
+          b.top >= 0 &&
+          b.right <= innerWidth &&
+          b.bottom <= innerHeight,
+      ),
+    };
+  });
+  console.log("geometry", metrics);
+  assert(metrics.min >= 56 && metrics.gap >= 8 && metrics.inside);
+}
+async function touch(type, p) {
+  await cdp.send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: p ? [p] : [],
+  });
+}
+async function totals() {
+  assert.equal(await page.locator('.spot[data-vacant="false"]').count(), 13);
+  assert.equal(
+    await page.locator('.spot[aria-label$="z listkiem"]').count(),
+    5,
+  );
+}
+async function load() {
+  await page.goto(origin);
+  await page.locator(".spot").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await equation("8 + 5 = ?");
+}
+async function solve() {
+  await tap(12);
+  await tap(9);
+  await equation("9 + 4 = ?");
+  await totals();
+  await tap(14);
+  await tap(8);
+  await equation("10 + 3 = ?");
+  await totals();
+  await tap("check");
+  await equation("8 + 5 = 10 + 3 = 13");
+  for (const i of [8, 9, 10, 11, 13]) await tap(i);
+  assert.equal(await page.locator('[data-marked="true"]').count(), 5);
+  await tap("check");
+  assert(await page.locator("body.closed").count());
+  await tap("check");
+  assert(!(await page.locator("body.closed").count()));
+}
+try {
+  await load();
+  const { scope, files } = await page.evaluate(async () => {
+    const { scope } = await navigator.serviceWorker.ready;
+    const [name] = await caches.keys();
+    return {
+      scope,
+      files: (await (await caches.open(name)).keys()).map((r) => r.url),
+    };
+  });
+  assert.equal(scope, origin);
+  assert(files.length >= 20 && files.every((path) => path.startsWith(scope)));
+  const nonGameFiles = files
+    .map((url) => new URL(url).pathname.slice(base.length))
+    .filter(
+      (path) =>
+        /^(src|public|tests|tools|docs|node_modules)\//.test(path) ||
+        /(?:^|\/)(package(?:-lock)?|tsconfig[^/]*|firebase)\.json$|\.(?:ts|map|zip)$/.test(path),
+    );
+  assert.deepEqual(nonGameFiles, [], "Offline storage must only hold game assets");
+  assert(files.includes(`${scope}manifest.webmanifest`));
+  assert(files.includes(`${scope}voice/found.mp3`));
+  console.log("worker cached", files.length, "assets in", scope);
+  await tap("speech");
+  await page.waitForSelector(".talk");
+  await tap("mute");
+  await page.waitForSelector(".talk", { state: "detached" });
+  for (const size of [wide, tall]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(310);
+    await geometry();
+    for (let j = 0; j < 5; j++) {
+      const from = 10 + j;
+      const to = j % 2 ? 8 : 9;
+      await tap(from, j % 2 ? 0.19 : 0.81, 0.5);
+      await tap(to, 0.5, j % 2 ? 0.82 : 0.18);
+      await equation("9 + 4 = ?");
+      await tap(to, 0.5, 0.28);
+      await tap(from, 0.73, 0.5);
+      await equation("8 + 5 = ?");
+    }
+    console.log("20/20 deliberate touch contacts;", size);
+    await touch("touchStart", await point(11));
+    await touch("touchMove", await point(8));
+    await touch("touchCancel");
+    await equation("8 + 5 = ?");
+    await page.touchscreen.tap(10, Math.round(size.height / 2));
+    await equation("8 + 5 = ?");
+    await tap("check");
+    assert.equal(await page.locator('[data-hint="true"]').count(), 2);
+    await tap("help");
+    await touch("touchStart", await point(13));
+    await touch("touchMove", await point(9));
+    await touch("touchEnd");
+    await equation("9 + 4 = ?");
+    await tap("check");
+    await equation("9 + 4 = ?");
+    await tap("undo");
+    await equation("8 + 5 = ?");
+  }
+  await tap(10);
+  await page.setViewportSize(wide);
+  await page.waitForTimeout(250);
+  await tap(8);
+  await equation("9 + 4 = ?");
+  await tap("reset");
+  await tap("reset");
+  await equation("8 + 5 = ?");
+  for (const [width, height] of [
+    [800, 600],
+    [600, 800],
+    [1280, 800],
+    [800, 1280],
+    [1024, 600],
+    [600, 1024],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(220);
+    await geometry();
+  }
+  await ctx.setOffline(true);
+  for (const [index, size] of [wide, tall, wide].entries()) {
+    if (index === 2) await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize(size);
+    await page.goto("about:blank");
+    await load();
+    await tap("speech");
+    await page.waitForSelector(".talk");
+    const audio = await page.evaluate(async () => {
+      const response = await fetch("./voice/ask.mp3", {
+        headers: { Range: "bytes=60-99" },
+      });
+      return [response.status, (await response.blob()).size];
+    });
+    assert.deepEqual(audio, [206, 40]);
+    await solve();
+    console.log(
+      `offline ${index + 1}: reload, narration, range, full mission, lid OK`,
+    );
+  }
+  assert.deepEqual(errors, []);
+  console.log("PASS");
+} finally {
+  await browser.close();
+  await host.close();
+}

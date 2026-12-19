@@ -24,6 +24,18 @@ Cztery autorskie światy 3D, w których matematyka jest częścią zabawy: pakow
 
 Na pierwsze uruchomienie włącz sieć i daj grze pobrać zasoby. Do gry offline otwieraj ten sam adres w tym samym profilu przeglądarki. [Wskazówki dla tabletu, dźwięku i offline](docs/tablet-i-testy.md).
 
+## Uruchomienie lokalne
+
+Użyj Node.js 22.13+ lub zgodnej nowszej wersji LTS. Polecenia uruchamiaj z katalogu głównego tego repozytorium:
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Otwórz adres podany przez Vite, zwykle `http://localhost:5173/`. Tryb dev nie rejestruje service workera. Do sprawdzenia offline użyj `npm run build` i `npm run preview` albo `npm run build:pages` i `npm run preview:pages` (adres z końcówką `/emi-math/`).
+
 ## Dokumentacja
 
 | Dokument | Co w nim znajdziesz |
@@ -38,6 +50,8 @@ Na pierwsze uruchomienie włącz sieć i daj grze pobrać zasoby. Do gry offline
 
 ## Co zawiera to repozytorium
 
-To **repozytorium dystrybucyjne**, a nie checkout źródeł. Gałąź `main` zawiera gotowy statyczny build pod `/emi-math/` oraz dokumentację. Nie ma tutaj kodu TypeScript, pakietu źródłowego ani zależności do zainstalowania. Komendy `npm ci`, `npm test` i `npm run build:pages` są przeznaczone wyłącznie dla oddzielnego checkoutu źródłowego.
+Gałąź `main` zawiera **pełne źródła, dokumentację i bieżący statyczny build GitHub Pages**. [Kod i szablon wejściowy Vite](src/) oraz [zasoby źródłowe](public/) są oddzielone od gotowej gry. Główny `index.html`, `assets/`, `voice/`, `sw.js` i pozostałe pliki wydania w korzeniu obsługują publiczną grę. Lokalna kompilacja zapisuje wynik wyłącznie do ignorowanych `dist/` lub `dist-pages/`; nie podmienia wdrożenia.
+
+Do pracy ze źródłami służą [testy](tests/), [narzędzia](tools/), `package.json`, blokada zależności i konfiguracje TypeScript oraz Vite. [Instrukcja wydawania](docs/wydania.md#github-pages-bieżący-sposób-publikacji) wyjaśnia, kiedy i jak podmienić pliki opublikowanego buildu.
 
 Opublikowano jedną misję `8 + 5`. Pozostałe krainy, misje i zapis postępów są planem. [Licencje dołączonych bibliotek i fontów](licenses.txt).

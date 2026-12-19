@@ -10,13 +10,15 @@
 - Do offline potrzebne jest pierwsze pełne pobranie z HTTPS, zanim wyłączysz sieć. Następnie otwieraj ten sam adres w tym samym profilu. W trybie prywatnym, po usunięciu danych witryny lub po zmianie urządzenia pobranie może być potrzebne ponownie. Nie otwieraj `index.html` z dysku ani ze zwykłego HTTP pod adresem LAN. Lokalny `localhost` lub `127.0.0.1` na urządzeniu uruchamiającym test to wyjątek przeglądarek dla podglądu.
 - Odświeżenie jest nową sesją, nie wznowieniem planszy. Po aktualizacji zamknij wszystkie karty z grą, aby nowa wersja mogła przejąć obsługę. Wyczyszczenie danych witryny usuwa kopię offline.
 
-## Testy w checkoutcie źródłowym
+## Testy z katalogu głównego
+
+Zacznij od `npm ci` i `npm test`. Do prób gotowych paczek zbuduj `npm run build` i `npm run build:pages`. `npm run dev` korzysta z `src/index.html` i służy do szybkich testów podczas zmian; offline sprawdzaj w podglądzie skompilowanej paczki, nie w trybie dev.
 
 | Polecenie lub plik | Co sprawdza |
 |---|---|
 | `npm test` | Uruchamia wszystkie trzy kontrole TypeScript i testy reguł przez `node:test`. Sprawdza niepoprawne i powtarzane gesty, równanie, zachowanie identyfikatorów wszystkich 13 bao, cofanie, dwuklik restartu, osiągalność celu, obecność nagrań i wariant `9 + 4`. |
 | `tests/contracts.ts` | Negatywne kontrakty kompilacji: m.in. dostawa ponad 5, pole poza planszą, przeciąganie bez celu oraz wybrane bao w zamkniętym koszyku. `@ts-expect-error` wykrywa poluzowanie kontraktu. |
-| `npm run tablet:pages` | Startuje własny lokalny podgląd `dist-pages` pod `/emi-math/`. Używa Playwright i zainstalowanego Google Chrome do prób dotyku, cofania, anulowania, zmiany orientacji, wymiarów pól, głosu i wyciszenia. Uruchamia misję trzy razy offline, sprawdzając głos, zakres bajtów MP3 (HTTP 206) oraz zamknięcie i otwarcie koszyka. |
+| `npm run tablet:pages` | Startuje własny lokalny podgląd `dist-pages` pod `/emi-math/`. Używa Playwright i zainstalowanego Google Chrome do prób dotyku, cofania, anulowania, zmiany orientacji, wymiarów pól, głosu i wyciszenia. Sprawdza brak plików źródłowych w pamięci offline i przechodzi misję trzy razy offline, weryfikując głos, zakres bajtów MP3 (HTTP 206) oraz zamknięcie i otwarcie koszyka. |
 | `npm run tablet` | Odpowiednik dla `dist` z nagłówkami `firebase.json`, lokalnie bez wdrożenia. Opcjonalny argument wskazuje rozpakowaną paczkę z `firebase.json` i `dist`; w `tablet:pages` argument wskazuje katalog z samym statycznym buildem. |
 | `URL=http://127.0.0.1:4173 node tests/screens.mjs` | Przy działającym podglądzie zapisuje kadry do `test-results/`. |
 | `URL=http://127.0.0.1:4173 node tests/frames.mjs` | Przez minutę mierzy odstępy między klatkami przy aktywnej scenie. Podaje średnie FPS, percentyl 95 i udział odstępów do 34 ms. Nie mierzy czasu rozwiązania przez gracza. |
