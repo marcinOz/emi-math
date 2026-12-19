@@ -216,15 +216,78 @@ body.wardrobe #demo {
   justify-content: center;
   gap: 0;
 }
-#island-emi .emi-svg {
-  width: 72%;
-  height: auto;
-  filter: drop-shadow(0 8px 6px #6a3a2855);
+#island-emi .emi-figure {
+  height: min(30vh, 236px);
 }
 #island-emi .pal {
   width: 34%;
-  margin-left: -8%;
-  margin-bottom: 6%;
+  margin-left: -10%;
+  margin-bottom: 4%;
+}
+.emi-figure {
+  position: relative;
+  display: inline-block;
+  height: 100%;
+  line-height: 0;
+}
+.emi-art,
+.pal-art,
+.choice-img,
+.keep-img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.emi-art,
+.pal-art {
+  filter: drop-shadow(0 10px 7px #6a3a2855);
+}
+.wear {
+  position: absolute;
+  pointer-events: none;
+  height: auto;
+  filter: drop-shadow(0 4px 3px #6a3a2844);
+}
+.wear-hat {
+  left: 50%;
+  top: -11%;
+  width: 48%;
+  transform: translateX(-50%);
+}
+.emi-figure[data-hair="buns"] .wear-hat {
+  top: -13%;
+  width: 50%;
+}
+.emi-figure[data-hair="waves"] .wear-hat {
+  top: -10%;
+  width: 50%;
+}
+.wear-apron {
+  left: 50%;
+  top: 48%;
+  width: 42%;
+  transform: translateX(-50%);
+}
+.wear-pin {
+  left: 58%;
+  top: 52%;
+  width: 15%;
+}
+.emi-figure:has(.wear-apron) .wear-pin {
+  left: 56%;
+  top: 58%;
+  width: 14%;
+}
+.choice-art img,
+.keep-art img,
+.pal img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 #island-emi .pal svg,
 .choice-art svg,
@@ -290,22 +353,62 @@ body.wardrobe #demo {
   justify-content: center;
   gap: 8px;
   min-height: 0;
-  padding-top: 92px;
+  padding-top: 108px;
+}
+#gift-stage {
+  grid-template-rows: 1fr auto;
+  padding-bottom: calc(var(--pad) + 4px);
 }
 #gift-hero {
-  justify-content: flex-end;
-  padding-right: 10%;
+  justify-content: flex-start;
+  align-items: flex-end;
+  padding: 0 0 78px 1.2%;
+  max-width: 26%;
 }
-#atelier-hero .emi-svg,
-#gift-hero .emi-svg {
-  height: min(38vh, 320px);
-  width: auto;
-  filter: drop-shadow(0 10px 8px #6a3a2855);
+#atelier-hero .emi-figure {
+  height: min(34vh, 280px);
 }
-#atelier-hero .pal,
+#gift-hero .emi-figure {
+  height: min(20vh, 148px);
+}
+#wardrobe-hero .emi-figure {
+  height: min(30vh, 230px);
+}
+#atelier-hero .pal {
+  width: min(14vw, 96px);
+  margin-bottom: 4%;
+}
 #gift-hero .pal {
-  width: min(18vw, 110px);
-  margin-bottom: 8%;
+  width: min(11vw, 78px);
+  margin-bottom: 2%;
+}
+.gift-keepsake {
+  position: absolute;
+  left: 51%;
+  bottom: 38%;
+  transform: translateX(-50%);
+  width: min(22vw, 176px);
+  height: min(22vw, 176px);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.gift-keepsake::before {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff4c4cc 0%, #ffe08a66 42%, transparent 72%);
+  filter: blur(2px);
+}
+.gift-keep-art,
+.gift-keepsake .keep-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px #8a3d1d55);
 }
 .choice-tray {
   display: flex;
@@ -409,9 +512,8 @@ body.wardrobe #demo {
   align-items: flex-end;
   min-height: 180px;
 }
-#wardrobe-hero .emi-svg {
+#wardrobe-hero .emi-figure {
   height: min(32vh, 240px);
-  width: auto;
 }
 #wardrobe-hero .pal {
   width: 84px;
@@ -525,8 +627,15 @@ body.kitchen-home #reset {
     height: 18%;
   }
   #island-emi {
-    width: min(38vw, 180px);
-    bottom: 1%;
+    width: min(34vw, 150px);
+    min-height: 132px;
+    bottom: 0.4%;
+  }
+  #island-emi .emi-figure {
+    height: min(17vh, 132px);
+  }
+  #island-emi .pal {
+    width: 38%;
   }
   .guest.one {
     left: 6%;
@@ -541,9 +650,24 @@ body.kitchen-home #reset {
     left: 38%;
     bottom: 18%;
   }
-  #atelier-hero .emi-svg,
-  #gift-hero .emi-svg {
-    height: min(34vh, 280px);
+  #atelier-hero .emi-figure {
+    height: min(30vh, 240px);
+  }
+  #gift-hero .emi-figure {
+    height: min(16vh, 128px);
+  }
+  #gift-hero {
+    max-width: 34%;
+    padding: 0 0 132px 1%;
+  }
+  #gift-hero .pal {
+    width: min(12vw, 64px);
+  }
+  .gift-keepsake {
+    left: 54%;
+    bottom: 40%;
+    width: min(26vw, 132px);
+    height: min(26vw, 132px);
   }
   .choice-tile,
   .keep-tile {
@@ -552,6 +676,19 @@ body.kitchen-home #reset {
   }
 }
 @media (max-width: 600px) {
+  #gift-hero {
+    max-width: 32%;
+    padding-bottom: 112px;
+  }
+  #gift-hero .emi-figure {
+    height: min(13vh, 104px);
+  }
+  .gift-keepsake {
+    left: 56%;
+    bottom: 42%;
+    width: 112px;
+    height: 112px;
+  }
   #festival-speech,
   #atelier-speech,
   #gift-speech {

@@ -12,11 +12,11 @@ import {
   type Save,
 } from "./festival";
 import {
-  characterSvg,
-  companionSvg,
-  hairChoiceSvg,
-  keepsakeSvg,
-  outfitChoiceSvg,
+  characterArt,
+  companionArt,
+  hairChoiceArt,
+  keepsakeArt,
+  outfitChoiceArt,
 } from "./look";
 
 const hairLabel: Record<Hair, string> = {
@@ -49,7 +49,7 @@ export function paintHero(
   look: Character,
   wearing: readonly Keepsake[],
 ) {
-  target.innerHTML = `${characterSvg(look, wearing)}<span class="pal">${companionSvg(look.companion)}</span>`;
+  target.innerHTML = `${characterArt(look, wearing)}<span class="pal">${companionArt(look.companion)}</span>`;
 }
 
 export function fillAtelierChoices(
@@ -68,7 +68,7 @@ export function fillAtelierChoices(
       button.dataset["hair"] = hair;
       button.setAttribute("aria-label", hairLabel[hair]);
       button.setAttribute("aria-pressed", String(look.hair === hair));
-      button.innerHTML = `<span class="choice-art">${hairChoiceSvg(hair)}</span>`;
+      button.innerHTML = `<span class="choice-art">${hairChoiceArt(hair)}</span>`;
       button.addEventListener("click", () => onHair(hair));
       return button;
     }),
@@ -80,7 +80,7 @@ export function fillAtelierChoices(
       button.dataset["outfit"] = outfit;
       button.setAttribute("aria-label", outfitLabel[outfit]);
       button.setAttribute("aria-pressed", String(look.outfit === outfit));
-      button.innerHTML = `<span class="choice-art">${outfitChoiceSvg(outfit)}</span>`;
+      button.innerHTML = `<span class="choice-art">${outfitChoiceArt(outfit)}</span>`;
       button.addEventListener("click", () => onOutfit(outfit));
       return button;
     }),
@@ -92,7 +92,7 @@ export function fillAtelierChoices(
       button.dataset["companion"] = companion;
       button.setAttribute("aria-label", friendLabel[companion]);
       button.setAttribute("aria-pressed", String(look.companion === companion));
-      button.innerHTML = `<span class="choice-art">${companionSvg(companion)}</span>`;
+      button.innerHTML = `<span class="choice-art">${companionArt(companion)}</span>`;
       button.addEventListener("click", () => onFriend(companion));
       return button;
     }),
@@ -117,7 +117,7 @@ export function fillKeepsakes(
         button.dataset["keep"] = item;
         button.setAttribute("aria-label", keepsakeCopy[item].name);
         button.setAttribute("aria-pressed", String(save.wearing.includes(item)));
-        button.innerHTML = `<span class="keep-art">${keepsakeSvg(item)}</span>`;
+        button.innerHTML = `<span class="keep-art">${keepsakeArt(item)}</span>`;
         button.addEventListener("click", () => onToggle(item));
         return button;
       }),
@@ -134,5 +134,5 @@ export function paintGuests() {
 
 export function showGiftArt(kind: Keepsake) {
   const row = document.querySelector("#gift-keep")!;
-  row.innerHTML = `<span class="keep-art" style="width:96px;height:96px">${keepsakeSvg(kind)}</span>`;
+  row.innerHTML = `<span class="keep-art gift-keep-art">${keepsakeArt(kind)}</span>`;
 }
