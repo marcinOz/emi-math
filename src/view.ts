@@ -8,6 +8,12 @@ const pitch = (65 * Math.PI) / 180,
   cos = Math.cos(pitch);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 type Point = { x: number; y: number };
+export type SceneFx = Readonly<{
+  shake: number | null;
+  cheer: boolean;
+  present: boolean;
+}>;
+const calm: SceneFx = { shake: null, cheer: false, present: false };
 export class Diorama {
   private scene = new T.Scene();
   private camera = new T.OrthographicCamera();
@@ -23,6 +29,8 @@ export class Diorama {
   private drag: Point | null = null;
   private token = 0;
   private slots: Point[] = [];
+  private fx: SceneFx = calm;
+  private cheerClock = 0;
   private previous = new Map<
     number,
     { x: number; y: number; active: boolean }
@@ -57,6 +65,14 @@ export class Diorama {
       this.layout(this.last),
     );
   }
+  rebuild(board: Board) {
+    for (const bun of this.bao) this.scene.remove(bun.root);
+    this.bao = characters(board.slots.filter((piece) => piece !== null));
+    this.scene.add(...this.bao.map((b) => b.root));
+    this.previous.clear();
+    this.last = board;
+    this.layout(board);
+  }
   layout(board: Board) {
     const w = innerWidth,
       h = innerHeight;
@@ -88,7 +104,7 @@ export class Diorama {
       far: 32,
     });
     this.camera.updateProjectionMatrix();
-    this.basket.position.set(basketX, 0, basketY / sin);
+    this.basket.position.set(basketX, this.fx.present ? 0.42 : 0, basketY / sin);
     this.tray.position.set(trayX, 0, trayY / sin);
     this.slots = this.buttons.map((b, i) => {
       const trayIndex = i - BASKET;
@@ -118,7 +134,14 @@ export class Diorama {
     const arc = Math.sin(t * Math.PI);
     const oldHeight = Number((begin ?? board).phase === "closed");
     const h = oldHeight + (Number(board.phase === "closed") - oldHeight) * ease;
-    const full = this.previous.size === 0 || this.lid.visible || h > 0.001;
+    const cheering = this.fx.cheer && !reduced.matches;
+    const full =
+      this.previous.size === 0 ||
+      this.lid.visible ||
+      h > 0.001 ||
+      cheering ||
+      this.fx.present ||
+      this.fx.shake !== null;
     const rect = new T.Box2();
     this.lid.visible = h > 0.001;
     this.lid.position.copy(this.basket.position);
@@ -126,6 +149,7 @@ export class Diorama {
     this.lid.position.z += 0.435 - (1 - h) * 2;
     this.lid.scale.setScalar(0.68 + 0.32 * h);
     this.lid.rotation.x = (h - 1) * 1.35;
+    this.basket.position.y = this.fx.present ? 0.42 : 0;
     for (const { id, root, bun, shadow, emote } of this.bao) {
       const loc = board.slots.findIndex((piece) => piece?.id === id);
       root.visible = loc >= BASKET || h < 1;
@@ -138,7 +162,18 @@ export class Diorama {
       const moving = start !== end;
       const held = id === this.pressed;
       const chosen = board.selected?.id === id;
-      const jump = moving ? arc * 0.99 : chosen ? 0.13 + arc * 0.08 : 0;
+      const bounce = cheering
+        ? Math.abs(Math.sin(this.cheerClock * 4 + id)) * 0.16
+        : 0;
+      const jump = moving
+        ? arc * 0.99
+        : chosen
+          ? 0.13 + arc * 0.08
+          : bounce;
+      const shake =
+        !reduced.matches && this.fx.shake === id
+          ? Math.sin(this.cheerClock * 28) * 0.18
+          : 0;
       const squeeze = reduced.matches
         ? 0
         : held
@@ -152,14 +187,17 @@ export class Diorama {
         x = (this.drag.x - innerWidth / 2) / this.u;
         y = (this.drag.y - innerHeight / 2) / this.u;
       }
-      root.position.set(x, 0, y / sin);
+      root.position.set(x, this.fx.present && loc < BASKET ? 0.42 : 0, y / sin);
       bun.position.set(0, 0.038 + jump + (held && this.drag ? 1 : 0), 0.055);
       bun.scale.set(1 + squeeze * 0.54, 1 - squeeze, 1 - squeeze * 0.44);
-      bun.rotation.z = moving ? (end.x - start.x) * arc * 0.055 : 0;
+      bun.rotation.z = moving
+        ? (end.x - start.x) * arc * 0.055
+        : shake;
       shadow.scale.setScalar(1 - 0.28 * jump);
       const active =
         held ||
         chosen ||
+        this.fx.cheer ||
         (board.phase !== "packing" && board.found.includes(id));
       emote(active);
       const prev = this.previous.get(id);
@@ -205,9 +243,10 @@ export class Diorama {
       this.render(this.last);
     });
   }
-  draw(board: Board, land?: () => void) {
+  draw(board: Board, land?: () => void, fx: SceneFx = calm) {
     const start = this.last;
     this.last = board;
+    this.fx = fx;
     this.drag = null;
     this.pressed = null;
     if (this.flight) cancelAnimationFrame(this.flight);
@@ -222,13 +261,16 @@ export class Diorama {
             ? 235
             : 0;
     const now = performance.now();
+    const looping =
+      !reduced.matches && (fx.cheer || fx.shake !== null || fx.present);
     const frame = () => {
       if (this.token !== seq) return;
+      this.cheerClock = performance.now() / 1000;
       const t = duration
         ? Math.min(1, (performance.now() - now) / duration)
         : 1;
       this.render(board, start, t);
-      if (t < 1) this.flight = requestAnimationFrame(frame);
+      if (t < 1 || looping) this.flight = requestAnimationFrame(frame);
       else {
         this.flight = 0;
         land?.();

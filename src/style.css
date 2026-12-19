@@ -182,9 +182,20 @@ body {
 .talk #chef {
   animation: talk 0.48s ease-in-out infinite alternate;
 }
+.happy #chef {
+  animation: cheer 0.7s ease-in-out infinite alternate;
+}
+.present #chef {
+  transform: translateX(-42%) translateY(-8%) rotate(-4deg) scale(1.04);
+}
 @keyframes talk {
   to {
     transform: translateX(-50%) rotate(2deg) scale(1.02, 0.975);
+  }
+}
+@keyframes cheer {
+  to {
+    transform: translateX(-50%) translateY(-6%) rotate(-3deg) scale(1.05, 0.97);
   }
 }
 header,
@@ -192,6 +203,12 @@ footer,
 #speech {
   position: absolute;
   z-index: 2;
+}
+button[hidden],
+.card[hidden],
+#stamp[hidden],
+#demo[hidden] {
+  display: none !important;
 }
 button {
   cursor: pointer;
@@ -364,7 +381,8 @@ button:active > span {
   transform: translateY(-8%);
 }
 .spot[data-space="true"]:after,
-.spot[data-hint="true"]:after {
+.spot[data-hint="true"]:after,
+.spot[data-pulse="true"]:after {
   inset: 6%;
   border: max(3px, 0.033 * var(--unit)) dashed #fffce4;
   box-shadow:
@@ -372,8 +390,20 @@ button:active > span {
     inset 0 0 15px #fffa8a;
   animation: pulse 1.1s infinite alternate ease-in-out;
 }
-.spot[data-hint="true"]:after {
+.spot[data-hint="true"]:after,
+.spot[data-pulse="true"]:after {
   inset: -4%;
+}
+.spot[data-shake="true"] {
+  animation: shake 0.42s ease-in-out;
+}
+@keyframes shake {
+  25% {
+    transform: translate(-58%, -50%) rotate(-8deg);
+  }
+  75% {
+    transform: translate(-42%, -50%) rotate(8deg);
+  }
 }
 .spot[data-marked="true"]:before {
   content: "✓";
@@ -478,11 +508,18 @@ footer {
   width: 1em;
 }
 #lid,
-.checked #tick {
+.celebrate #tick,
+.closed #tick {
   display: none;
 }
-.checked #lid {
+.celebrate #lid,
+.closed #lid {
   display: block;
+}
+#check:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.15);
+  cursor: default;
 }
 .checked #equation {
   font-size: min(4vw, 7.2vh);
@@ -591,6 +628,220 @@ footer {
     font-size: 4.55vw;
   }
 }
+#steps {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(5.3vh + 112px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+#steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 40px;
+  padding: 0.28em 0.7em;
+  border-radius: 999px;
+  background: #fff6d8cc;
+  border: 2px solid #c9844a;
+  color: #7a4330;
+  font-weight: 800;
+  font-size: clamp(12px, 1.5vw, 18px);
+  opacity: 0.55;
+}
+#steps li b {
+  display: grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: #f0c27a;
+}
+#steps li[aria-current="step"] {
+  opacity: 1;
+  background: #fffdf2;
+  border-color: #ab5027;
+  box-shadow: 0 3px 0 #b25325;
+  color: #673327;
+}
+.card {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  width: min(520px, 86vw);
+  padding: 1.1em 1.2em 1.25em;
+  border-radius: 1.4em;
+  background:
+    linear-gradient(#fffdf4, #ffe7b8),
+    repeating-linear-gradient(#0000 0 18px, #e8b56a22 18px 19px);
+  border: 3px solid #c56a32;
+  box-shadow:
+    0 10px 0 #a34b24,
+    0 18px 24px #6a2a1c55;
+  text-align: center;
+}
+.card h1,
+.card h2 {
+  margin: 0.15em 0 0.4em;
+  font:
+    800 clamp(26px, 4vw, 42px)/1.1 "Baloo 2",
+    sans-serif;
+}
+.card p {
+  margin: 0.35em 0;
+  font-weight: 800;
+  font-size: clamp(16px, 2.2vw, 22px);
+}
+.card .from {
+  color: #b65023;
+  letter-spacing: 0.02em;
+}
+.ticket-counts,
+.choices {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 0.8em 0 0.2em;
+  flex-wrap: wrap;
+}
+.choices.stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ticket-counts span {
+  min-width: 7.5em;
+  padding: 0.45em 0.7em;
+  border-radius: 1em;
+  background: #fff8e4;
+  border: 2px dashed #c9844a;
+  font-weight: 900;
+}
+.card button,
+#demo {
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0.55em 1em;
+  border-radius: 999px;
+  background: linear-gradient(#fffdf2, #ffefbd);
+  border: max(2px, 0.22vmin) solid #ab5027;
+  box-shadow:
+    inset 0 3px 0 white,
+    inset 0 -4px 0 #ffd883,
+    0 4px 0 #b25325,
+    0 8px 10px #5e201956;
+  font-size: clamp(18px, 2.4vw, 26px);
+}
+#begin,
+#replay,
+#next {
+  background: linear-gradient(#3bceb0, #099982);
+  color: white;
+  border-color: #0b6859;
+  text-shadow: 0 2px 0 #095e51;
+}
+#demo {
+  position: absolute;
+  z-index: 3;
+  left: var(--pad);
+  right: auto;
+  bottom: calc(5.3vh + 112px);
+  transform: none;
+  min-width: 11.5em;
+  background: linear-gradient(#ffb446, #fa752d);
+  color: #fff9dc;
+}
+#stamp {
+  position: absolute;
+  z-index: 5;
+  right: 10%;
+  top: 18%;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border: 6px solid #c4332a;
+  border-radius: 50%;
+  background: #fff6d8f2;
+  color: #c4332a;
+  font:
+    800 42px/1 "Baloo 2",
+    sans-serif;
+  box-shadow: 0 4px 0 #a34b24;
+  transform: rotate(-14deg) scale(1.4);
+  opacity: 0;
+  pointer-events: none;
+}
+.happy #stamp:not([hidden]) {
+  animation: stamp 0.45s ease-out forwards;
+}
+@keyframes stamp {
+  to {
+    opacity: 0.92;
+    transform: rotate(-14deg) scale(1);
+  }
+}
+body.ticket #food,
+body.predict #food,
+body.choice #food,
+body.farewell #food,
+body.ticket footer,
+body.predict footer,
+body.choice footer,
+body.farewell footer,
+body.ticket #steps,
+body.predict #steps,
+body.choice #steps,
+body.farewell #steps,
+body.closed #steps,
+body.ticket #speech,
+body.predict #speech,
+body.choice #speech,
+body.farewell #speech {
+  visibility: hidden;
+  pointer-events: none;
+}
+body.puff .steam path {
+  animation-duration: 1.1s;
+  stroke-width: 18;
+}
+.portrait #steps {
+  bottom: calc(5vh + 78px);
+  width: min(96vw, 720px);
+  justify-content: center;
+}
+.portrait #demo {
+  left: var(--pad);
+  bottom: calc(5vh + 78px);
+}
+.portrait #speech {
+  top: calc(var(--edge) * 0.62);
+}
+.portrait #steps li span {
+  max-width: 7.4em;
+}
+.portrait .card {
+  top: 52%;
+  width: min(560px, 90vw);
+}
+@media (max-width: 760px), (max-height: 540px) {
+  #steps li span {
+    display: none;
+  }
+  #steps {
+    bottom: calc(2.4vh + 100px);
+  }
+  #demo {
+    bottom: calc(2.4vh + 100px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -601,5 +852,9 @@ footer {
   .steam,
   #dust {
     display: none;
+  }
+  .happy #stamp:not([hidden]) {
+    opacity: 0.92;
+    transform: rotate(-14deg) scale(1);
   }
 }

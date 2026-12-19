@@ -2,7 +2,7 @@
 
 [Kuchnia Obłoczków](#kuchnia-obłoczków) · [Scena Iskier](#scena-iskier) · [Pracownia Eliksirów i Równowagi](#pracownia-eliksirów-i-równowagi) · [Mapa Polany i Lotów](#mapa-polany-i-lotów)
 
-**Wdrożona jest tylko „Dostawa bao” `8 + 5`.** Pozostałe misje i trzy inne krainy to projekt. [Plan etapów i decyzji](plan-gry.md#etapy-i-decyzje) określa ich kolejność, a ten katalog opisuje cały zamysł czterech krain.
+**Wdrożone są zamówienia kuchni `8 + 5`, `9 + 4` i `7 + 3`.** Pozostałe misje i trzy inne krainy to projekt. [Plan etapów i decyzji](plan-gry.md#etapy-i-decyzje) określa ich kolejność, a ten katalog opisuje cały zamysł czterech krain.
 
 Matematyka działa wewnątrz zabawy: zmiana układu zmienia to, co dzieje się w świecie. Nie ma osobnego quizu, który odblokowuje ruch. **Most symboliczny** łączy widoczny stan z zapisem: licznik, pasek, równanie, tabela lub mapa wskazują te same obiekty, które gracz właśnie przestawił. Przed sprawdzeniem nie zdradzamy rozwiązania i nie wymagamy wpisania odpowiedzi ani przeczytania symboli. Poziomy są wskazówką doboru zadań, nie deklaracją zgodności z podstawą programową. Ścieżka klas IV–VI zawiera łamigłówki wymagające wyboru strategii, sprawdzenia kontrprzykładu lub uzasadnienia, bez presji czasu.
 
@@ -10,7 +10,7 @@ Każda kraina ma własne postacie, nazwy, muzykę i ilustracje, bez zapożyczony
 
 ## Kuchnia Obłoczków
 
-**Stan:** działa „Dostawa bao” `8 + 5` z etapu B. Ramka dziesiątkowa jest już częścią tej misji. Ostatnie miejsca, warianty dostawy i skrzynki są zaplanowane na C; pozostałe pomysły to dalszy rozwój.
+**Stan:** działają zamówienia `8 + 5`, `9 + 4` i `7 + 3`. Ramka dziesiątkowa jest już częścią tych misji. Skrzynki są zaplanowane na C; pozostałe pomysły to dalszy rozwój.
 
 **Klimat i oprawa 3D.** Kawaii kuchnia o skali domku dla lalek: miodowe światło, drewniany blat, bambusowy koszyk, seledynowa tacka i miękkie bao. Kamera ortograficzna pokazuje dwa rzędy po pięć gniazd. W pionie tacka przesuwa się pod koszyk. Listek odróżnia nową dostawę po przeniesieniu; para nie zasłania bułek. Piętrowe parowary, bar z cenami i deska do krojenia to planowane elementy tej samej krainy.
 
@@ -22,7 +22,7 @@ Każda kraina ma własne postacie, nazwy, muzykę i ilustracje, bez zapożyczony
 
 | Misja | Ruch i konkretne warianty |
 |---|---|
-| **Ostatnie miejsca i Dostawa** | Włóż brakujące 3 do 7 albo uzupełnij koszyk zaczynając od 6 lub 9. W działającym `8 + 5` przenieś 2 i wskaż wszystkie 5 listków. Warianty `7 + 6` i `9 + 5` są planem; pierwszy wymaga innej tacki lub osobnego układu. |
+| **Ostatnie miejsca i Dostawa** | W działającym `7 + 3` dołóż 3 i zobacz pełną dziesiątkę. W `8 + 5` przenieś 2 i wskaż 5 listków (`2 + 3`). W `9 + 4` przenieś 1 i wskaż 4 listki (`1 + 3`). Warianty `7 + 6` i `9 + 5` są planem; pierwszy wymaga innej tacki lub osobnego układu. |
 | **Parowary piętrowe** | Z 16 bao wypełnij jedno piętro po 10 i zostaw 6 sztuk. Powtórz z 12 i 20; potem ułóż 34 jako trzy dziesiątki i cztery jedności. Rozpakuj jedno piętro, sprawdzając, że liczba sztuk się nie zmieniła. |
 | **Ceny i reszta** | Zapłać 10 żetonami za zamówienie za 7 i dobierz 3 reszty. W trudniejszej wersji porównaj 3 bao za 9 i 4 za 11: pierwszy zestaw kosztuje mniej łącznie, drugi mniej za sztukę. Wybierz na podstawie zamówienia i budżetu. |
 | **Krojenie dużego bao** | Podziel to samo bao na 2 lub 4 równe części, zestaw `1/2 = 2/4`. Później porównaj `3/4` z `5/8`, nakładając porcje z dwóch jednakowych bao. Nierówne kawałki nie są ćwiartkami. |

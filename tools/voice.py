@@ -7,22 +7,61 @@ from piper import PiperVoice, SynthesisConfig
 
 voice = PiperVoice.load(sys.argv[1])
 for key, line in {
-    'ask': 'Czy wszystkie bao się zmieszczą?',
-    'pick': 'Dotknij bułki z listkiem. Teraz wybierz miejsce w koszyku.',
-    'place': 'Teraz wybierz wolne miejsce.',
-    'space': 'Tu jest jeszcze miejsce.',
-    'where': 'Gdzie są wolne miejsca?',
-    'try': 'Spróbuj przenieść jedną bułkę z listkiem.',
-    'check': 'Koszyk jest pełny! Sprawdźmy, co się zmieniło.',
-    'found': 'Dziesięć w koszyku i trzy na tacce. Razem trzynaście! Pokaż, gdzie teraz jest ta piątka.',
-    'show': 'Pokaż, gdzie teraz jest ta piątka.',
-    'done': 'Dwie w koszyku i trzy na tacce. To wciąż pięć!',
-    'close': 'Gotowe! Teraz możesz otworzyć koszyk.',
-    'back': 'Jeszcze raz?',
+    "ticket85": "Pełny koszyk mieści dziesięć bao. W środku jest już osiem zwykłych bao. Na tacce czeka pięć bao z listkiem.",
+    "ticket94": "Pełny koszyk mieści dziesięć bao. W środku jest już dziewięć zwykłych bao. Na tacce czeka cztery bao z listkiem.",
+    "ticket73": "Pełny koszyk mieści dziesięć bao. W środku jest już siedem zwykłych bao. Na tacce czeka trzy bao z listkiem.",
+    "predict": "Czy wszystkie bao się zmieszczą?",
+    "together": "Sprawdźmy razem! Weź bao z listkiem i połóż w wolnym miejscu.",
+    "pick": "Weź bao z listkiem.",
+    "place": "Połóż je w wolnym miejscu.",
+    "remain": "Zostało jeszcze jedno wolne miejsce!",
+    "full": "Koszyk pełny! Zostały trzy bao na tacce.",
+    "exact": "Koszyk pełny! Wszystkie się zmieściły!",
+    "space": "Tu jest jeszcze miejsce.",
+    "where": "Gdzie są wolne miejsca?",
+    "try": "Spróbuj przenieść jedno bao z listkiem.",
+    "wrong": "Te już są w koszyku. Weź bao z listkiem.",
+    "empty": "Najpierw weź bao z listkiem.",
+    "demo": "Patrz, kładę jedno bao. Teraz spróbuj Ty.",
+    "check": "Koszyk jest pełny! Sprawdźmy, co się zmieniło.",
+    "found85": "Pokaż, gdzie teraz jest ta piątka.",
+    "found94": "Pokaż, gdzie teraz jest ta czwórka.",
+    "found73": "Wszystkie trzy weszły do koszyka! Stuknij bao z listkiem.",
+    "seek": "Tak! Szukaj dalej bao z listkiem.",
+    "done85": "Dwa w koszyku i trzy na tacce. To wciąż pięć!",
+    "done94": "Jedno w koszyku i trzy na tacce. To wciąż cztery!",
+    "done73": "Wszystkie trzy weszły do koszyka! Razem równo dziesięć!",
+    "pack": "Możesz zapakować koszyk.",
+    "ready": "Zamówienie gotowe!",
+    "choice": "Chcesz nowe zamówienie, jeszcze raz, czy koniec?",
+    "end": "Dziękuję, że pomogłaś w kuchni!",
+    "back": "Zaczynamy od nowa? Możesz też wrócić do pakowania.",
+    "stay": "Dobrze, pakujemy dalej.",
 }.items():
     data = BytesIO()
-    with wave.open(data, 'wb') as wav:
-        voice.synthesize_wav(line, wav, syn_config=SynthesisConfig(length_scale=1.08, noise_scale=.5, noise_w_scale=.333))
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', '-', '-af',
-                    'highpass=f=80,loudnorm=I=-17:TP=-2:LRA=7,asetrate=204000,aresample=44100',
-                    '-b:a', '96k', f'public/voice/{key}.mp3'], input=data.getvalue(), check=True)
+    with wave.open(data, "wb") as wav:
+        voice.synthesize_wav(
+            line,
+            wav,
+            syn_config=SynthesisConfig(
+                length_scale=1.08, noise_scale=0.5, noise_w_scale=0.333
+            ),
+        )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            "-",
+            "-af",
+            "highpass=f=80,loudnorm=I=-17:TP=-2:LRA=7,asetrate=204000,aresample=44100",
+            "-b:a",
+            "96k",
+            f"public/voice/{key}.mp3",
+        ],
+        input=data.getvalue(),
+        check=True,
+    )
+    print(key)

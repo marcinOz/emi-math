@@ -72,9 +72,13 @@ async function equation(str) {
 }
 async function geometry() {
   const metrics = await page.evaluate(() => {
-    const rects = Array.from(document.querySelectorAll("button")).map((el) =>
-      el.getBoundingClientRect(),
-    );
+    const rects = Array.from(document.querySelectorAll("button"))
+      .filter(
+        (el) =>
+          el.checkVisibility({ checkVisibilityCSS: true }) && !el.disabled,
+      )
+      .map((el) => el.getBoundingClientRect())
+      .filter((b) => b.width > 0 && b.height > 0);
     const gaps = [];
     for (let i = 0; i < rects.length; i++)
       for (const b of rects.slice(i + 1)) {
@@ -118,32 +122,40 @@ async function totals() {
     5,
   );
 }
+async function enterKitchen() {
+  await page.locator("#begin").waitFor();
+  await tap("begin");
+  await page.locator("#predict").waitFor();
+  await tap("predict [data-answer='unknown']");
+  await page.locator(".spot").first().waitFor();
+}
 async function load() {
   await page.goto(origin);
-  await page.locator(".spot").first().waitFor();
+  await page.locator("#ticket").waitFor();
   await page.evaluate(() => document.fonts.ready);
-  await equation("8 + 5 = ?");
+  await enterKitchen();
+  await equation("8 + 5");
 }
 async function solve() {
   await tap(12);
   await tap(9);
-  await equation("9 + 4 = ?");
+  await equation("9 + 4");
   await totals();
   await tap(14);
   await tap(8);
-  await equation("10 + 3 = ?");
+  await equation("10 + 3");
   await totals();
   await tap("check");
-  await equation("8 + 5 = 10 + 3 = 13");
+  await equation("0 + 0 = 0");
   for (const i of [8, 9, 10, 11, 13]) await tap(i);
   assert.equal(await page.locator('[data-marked="true"]').count(), 5);
+  await page.locator("body.celebrate").waitFor();
   await tap("check");
-  assert(await page.locator("body.closed").count());
-  await tap("check");
-  assert(!(await page.locator("body.closed").count()));
+  await page.locator("#choice").waitFor();
 }
 try {
-  await load();
+  await page.goto(origin);
+  await page.locator("#ticket").waitFor();
   const { scope, files } = await page.evaluate(async () => {
     const { scope } = await navigator.serviceWorker.ready;
     const [name] = await caches.keys();
@@ -163,12 +175,14 @@ try {
     );
   assert.deepEqual(nonGameFiles, [], "Offline storage must only hold game assets");
   assert(files.includes(`${scope}manifest.webmanifest`));
-  assert(files.includes(`${scope}voice/found.mp3`));
+  assert(files.includes(`${scope}voice/found85.mp3`));
   console.log("worker cached", files.length, "assets in", scope);
+  await geometry();
   await tap("speech");
   await page.waitForSelector(".talk");
   await tap("mute");
   await page.waitForSelector(".talk", { state: "detached" });
+  await enterKitchen();
   for (const size of [wide, tall]) {
     await page.setViewportSize(size);
     await page.waitForTimeout(310);
@@ -178,38 +192,41 @@ try {
       const to = j % 2 ? 8 : 9;
       await tap(from, j % 2 ? 0.19 : 0.81, 0.5);
       await tap(to, 0.5, j % 2 ? 0.82 : 0.18);
-      await equation("9 + 4 = ?");
+      await equation("9 + 4");
       await tap(to, 0.5, 0.28);
       await tap(from, 0.73, 0.5);
-      await equation("8 + 5 = ?");
+      await equation("8 + 5");
     }
     console.log("20/20 deliberate touch contacts;", size);
     await touch("touchStart", await point(11));
     await touch("touchMove", await point(8));
     await touch("touchCancel");
-    await equation("8 + 5 = ?");
+    await equation("8 + 5");
     await page.touchscreen.tap(10, Math.round(size.height / 2));
-    await equation("8 + 5 = ?");
+    await equation("8 + 5");
     await tap("check");
     assert.equal(await page.locator('[data-hint="true"]').count(), 2);
     await tap("help");
     await touch("touchStart", await point(13));
     await touch("touchMove", await point(9));
     await touch("touchEnd");
-    await equation("9 + 4 = ?");
+    await equation("9 + 4");
     await tap("check");
-    await equation("9 + 4 = ?");
+    await equation("9 + 4");
     await tap("undo");
-    await equation("8 + 5 = ?");
+    await equation("8 + 5");
   }
   await tap(10);
   await page.setViewportSize(wide);
   await page.waitForTimeout(250);
   await tap(8);
-  await equation("9 + 4 = ?");
+  await equation("9 + 4");
   await tap("reset");
-  await tap("reset");
-  await equation("8 + 5 = ?");
+  await page.locator("#restart").waitFor();
+  await tap("restart-yes");
+  await page.locator("#ticket").waitFor();
+  await enterKitchen();
+  await equation("8 + 5");
   for (const [width, height] of [
     [800, 600],
     [600, 800],
@@ -231,7 +248,7 @@ try {
     await tap("speech");
     await page.waitForSelector(".talk");
     const audio = await page.evaluate(async () => {
-      const response = await fetch("./voice/ask.mp3", {
+      const response = await fetch("./voice/predict.mp3", {
         headers: { Range: "bytes=60-99" },
       });
       return [response.status, (await response.blob()).size];
@@ -241,6 +258,8 @@ try {
     console.log(
       `offline ${index + 1}: reload, narration, range, full mission, lid OK`,
     );
+    await tap("again");
+    await page.locator("#ticket").waitFor();
   }
   assert.deepEqual(errors, []);
   console.log("PASS");
