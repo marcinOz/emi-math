@@ -23,7 +23,7 @@ Jeśli zadanie jest trudne, zasłoń drugi rząd i zacznij od `4 + 1`. Jeśli ł
 
 ## Pomoc teraz i w planie
 
-**Dziś:** dymek powtarza aktualne polecenie; `?` zmienia wskazówkę i może wyróżnić bao z dostawy albo wolne gniazda. Sprawdzenie przed wypełnieniem koszyka nie ujawnia wyniku. Można cofnąć i zacząć od nowa. Gra nie wykonuje ruchu za gracza.
+**Dziś:** karteczka zamówienia i pytanie „Czy wszystkie bao się zmieszczą?” otwierają zabawę bez oceny. Dymek i głos prowadzą przez trzy kroki. `?` wyróżnia bao z dostawy, potem wolne gniazda. Po dwóch utknięciach albo dalszej pomocy pojawia się **Pokaż jeden ruch**: kucharz przekłada jedno bao z listkiem i oddaje ster. Pokaz nie jest samodzielną próbą. Sprawdzenie przed wypełnieniem koszyka nie ujawnia wyniku. **Zapakuj** czeka, aż dziecko wskaże listki. Można cofnąć i zacząć od nowa po spokojnym pytaniu.
 
 **W planie:** najpierw przypomnienie obsługi, później pytanie o wolne miejsce i obrys z zachętą do jednego ruchu. Dopiero na życzenie wspólny pokaz przeniesienia dwóch i wskazania trzech pozostałych. Pokaz nie liczy się jako samodzielna próba. Zawsze dostępne łatwiejsze zadanie lub przerwa.
 

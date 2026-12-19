@@ -8,12 +8,20 @@ import {
   counts,
   equation,
   slotInfo,
+  split,
+  stepOf,
+  stepLabels,
+  pulseSlots,
   type Game,
   type Action,
 } from "../src/game.ts";
 import {
   SLOTS,
   eightPlusFive,
+  ninePlusFour,
+  sevenPlusThree,
+  kitchenOrders,
+  nextOrder,
   type Slot,
   type Mission,
 } from "../src/missions.ts";
@@ -23,73 +31,162 @@ const drag = (game: Game, from: Slot, to: Slot) =>
   reduce(game, { type: "drag", from, to });
 const check = (game: Game) => reduce(game, { type: "check" });
 const undo = (game: Game) => reduce(game, { type: "undo" });
+const begin = (game: Game) => reduce(game, { type: "begin" });
+const predict = (game: Game, answer: "yes" | "no" | "unknown" = "unknown") =>
+  reduce(game, { type: "predict", answer });
+const play = (mission: Mission) => predict(begin(initial(mission)));
 
-const all = Array.from({ length: 13 }, (_, i) => i);
-function verify({ board }: Game, n: number) {
+function ids(mission: Mission) {
+  return Array.from(
+    { length: mission.initial + mission.delivery },
+    (_, i) => i,
+  );
+}
+function verify({ board, mission }: Game, n: number) {
+  const total = mission.initial + mission.delivery;
   assert.deepEqual(
     board.slots
       .filter((x) => x !== null)
       .map((x) => x.id)
       .sort((a, b) => a - b),
-    all,
+    ids(mission),
   );
   assert.deepEqual(counts(board), {
     basket: n,
-    tray: 13 - n,
-    total: 13,
+    tray: total - n,
+    total,
   });
 }
+function fill(game: Game) {
+  let next = game;
+  const need = 10 - next.mission.initial;
+  const leaves = SLOTS.filter(
+    (slot) => next.board.slots[slot]?.kind === "leaf" && slot >= 10,
+  );
+  const seats = SLOTS.filter(
+    (slot) => slot < 10 && next.board.slots[slot] === null,
+  );
+  for (let i = 0; i < need; i++) {
+    const from = leaves[i],
+      to = seats[i];
+    if (from === undefined || to === undefined) throw new Error("fill");
+    next = tap(tap(next, from), to);
+  }
+  return next;
+}
+function discover(game: Game) {
+  let next = game;
+  for (const slot of SLOTS) {
+    if (next.board.slots[slot]?.kind === "leaf") next = tap(next, slot);
+  }
+  return next;
+}
+
+test("Ticket, prediction and the first packing cue stay warm for every answer", () => {
+  const start = initial(eightPlusFive);
+  assert.equal(start.stage, "ticket");
+  assert.equal(start.cue, "ticket");
+  assert.equal(equation(start), "8 + 5");
+  const asking = begin(start);
+  assert.equal(asking.stage, "predict");
+  assert.equal(asking.cue, "predict");
+  for (const answer of ["yes", "no", "unknown"] as const) {
+    const ready = predict(asking, answer);
+    assert.equal(ready.stage, "play");
+    assert.equal(ready.prediction, answer);
+    assert.equal(ready.cue, "together");
+    assert.equal(stepOf(ready), 1);
+    assert.deepEqual(stepLabels(ready)[0], "Weź bao z listkiem");
+    const pulse = pulseSlots(ready);
+    assert.equal(pulse.leaf, 10);
+    assert.equal(pulse.empty, 8);
+    assert.equal(slotInfo(ready, 10).pulse, true);
+    assert.equal(slotInfo(ready, 8).pulse, true);
+  }
+});
 
 test("The starting eight stay put; an empty space never moves a bun automatically", () => {
-  const b = initial(eightPlusFive);
+  const b = play(eightPlusFive);
   verify(b, 8);
-  for (const i of SLOTS.slice(0, 10)) assert.equal(tap(b, i).board, b.board);
+  assert.equal(tap(b, 0).cue, "wrong");
+  assert.equal(tap(b, 0).shake, 0);
+  assert.equal(tap(b, 8).cue, "empty");
   assert.equal(drag(b, 2, 8), b);
   assert.equal(check(b).board.phase, "packing");
-  assert.deepEqual(tap(tap(b, 11), 11), b);
+  assert.equal(check(b).cue, "space");
+  assert.deepEqual(tap(tap(b, 11), 11).board.selected, null);
 });
+
 test("Every ordered pair of leaves and both orders of seats conserve all 13 identities", () => {
   for (const first of SLOTS.slice(10))
     for (const second of SLOTS.slice(10)) {
       if (first === second) continue;
       for (const seat of [8, 9] as const) {
         const other = seat === 8 ? 9 : 8;
-        const start = initial(eightPlusFive);
+        const start = play(eightPlusFive);
         const nine = tap(tap(start, first), seat);
-        assert.deepEqual(nine, drag(start, first, seat));
+        assert.deepEqual(nine.board.slots, drag(start, first, seat).board.slots);
         verify(start, 8);
         verify(nine, 9);
+        assert.equal(nine.cue, "remain");
+        assert.equal(nine.mission.prompts[nine.cue].caption.includes("wolne"), true);
+        assert.equal(pulseSlots(nine).leaf, null);
         assert.equal(check(nine).board.phase, "packing");
-        assert.equal(equation(check(nine)), "9 + 4 = ?");
-        assert.equal(drag(nine, second, seat), nine);
+        assert.equal(equation(check(nine)), "9 + 4");
+        assert.equal(drag(nine, second, seat).board, nine.board);
         const ten = tap(tap(nine, second), other);
         verify(ten, 10);
-        assert.equal(equation(ten), "10 + 3 = ?");
-        assert.deepEqual(tap(tap(ten, other), second).board, nine.board);
-        assert.deepEqual(undo(ten).board, nine.board);
+        assert.equal(equation(ten), "10 + 3");
+        assert.equal(ten.cue, "full");
+        assert.equal(stepOf(ten), 3);
+        assert.deepEqual(tap(tap(ten, other), second).board.slots, nine.board.slots);
+        assert.deepEqual(undo(ten).board.slots, nine.board.slots);
         const ok = check(ten);
-        assert.equal(equation(ok), "8 + 5 = 10 + 3 = 13");
+        assert.equal(equation(ok), "0 + 0 = 0");
         assert.equal(ok.board.phase, "checked");
-        assert.equal(drag(ok, seat, first), ok);
-        const closed = check(ok);
-        assert.equal(closed.board.phase, "closed");
-        assert.deepEqual(check(closed).board, ok.board);
-        assert.deepEqual(undo(closed).board, ok.board);
-        let found = ok;
-        for (const i of SLOTS) found = tap(tap(found, i), i);
+        assert.equal(ok.cue, "found");
+        assert.equal(check(ok).board.phase, "checked");
+        assert.equal(drag(ok, seat, first).board, ok.board);
+        const found = discover(ok);
         assert.deepEqual(
           [...found.board.found].sort((a, b) => a - b),
           [8, 9, 10, 11, 12],
         );
+        assert.equal(found.board.phase, "celebrate");
         assert.equal(found.cue, "done");
+        assert.deepEqual(split(found), { basket: 2, tray: 3, total: 5 });
+        assert.equal(equation(found), "8 + 5 = 10 + 3 = 13");
         assert.equal(undo(found).board.found.length, 4);
         verify(found, 10);
+        const packed = check(found);
+        assert.equal(packed.board.phase, "closed");
+        assert.equal(packed.cue, "ready");
+        const served = reduce(packed, { type: "serve" });
+        assert.equal(served.stage, "choice");
+        assert.equal(reduce(served, { type: "again" }).stage, "ticket");
+        assert.equal(
+          reduce(served, { type: "next", mission: nextOrder(served.mission) })
+            .mission.id,
+          "94",
+        );
+        assert.equal(reduce(served, { type: "end" }).stage, "farewell");
       }
     }
 });
 
-test("Undo, hints, checks and restart can be replayed without the browser", () => {
-  const start = initial(eightPlusFive);
+test("Undo, hints, demo help and restart can be replayed without the browser", () => {
+  const start = play(eightPlusFive);
+  const hinted = reduce(reduce(start, { type: "help" }), { type: "help" });
+  assert.equal(hinted.cue, "where");
+  assert.equal(slotInfo(hinted, 8).highlight, true);
+  assert.equal(slotInfo(hinted, 9).highlight, true);
+  assert.equal(slotInfo(hinted, 10).highlight, false);
+  const stuck = tap(tap(start, 0), 1);
+  assert.equal(stuck.stuck, 2);
+  assert.equal(stuck.offerDemo, true);
+  const shown = reduce(stuck, { type: "demo" });
+  assert.equal(counts(shown.board).basket, 9);
+  assert.equal(shown.cue, "demo");
   const actions: Action[] = [
     { type: "help" },
     { type: "help" },
@@ -102,43 +199,73 @@ test("Undo, hints, checks and restart can be replayed without the browser", () =
   const result = actions.reduce(reduce, start);
   assert.deepEqual(actions.reduce(reduce, start), result);
   assert.equal(result.cue, "space");
+  assert.equal(result.hint, 2);
   assert.equal(slotInfo(result, 9).highlight, true);
-  assert.deepEqual(undo(result), start);
-  const confirmation = reduce(result, { type: "reset" });
-  assert.equal(confirmation.board, result.board);
-  assert.deepEqual(reduce(confirmation, { type: "reset" }), start);
-  for (const { recording } of Object.values(eightPlusFive.prompts)) {
-    assert(
-      existsSync(new URL(`../public/voice/${recording}`, import.meta.url)),
-      recording,
-    );
+  assert.equal(slotInfo(result, 10).highlight, false);
+  assert.deepEqual(undo(result).board.slots, start.board.slots);
+  const asking = reduce(result, { type: "askReset" });
+  assert.equal(asking.confirmReset, true);
+  assert.equal(asking.board, result.board);
+  assert.equal(reduce(asking, { type: "cancelReset" }).cue, "stay");
+  assert.deepEqual(reduce(asking, { type: "reset" }).stage, "ticket");
+  for (const mission of kitchenOrders) {
+    for (const { recording } of Object.values(mission.prompts)) {
+      assert(
+        existsSync(new URL(`../public/voice/${recording}`, import.meta.url)),
+        recording,
+      );
+    }
   }
 });
 
-test("Changing the addends changes the identities, target and decomposition", () => {
-  // Logic-only fixture; a published variant also needs its own captions and audio.
-  const ninePlusFour = {
-    ...eightPlusFive,
-    initial: 9,
-    delivery: 4,
-  } satisfies Mission;
-  const start = initial(ninePlusFour);
-  assert.equal(equation(start), "9 + 4 = ?");
+test("Nine plus four uses a one-and-three split and its own ticket", () => {
+  const start = play(ninePlusFour);
+  assert.equal(start.mission.prompts.ticket.recording, "ticket94.mp3");
+  assert.equal(equation(start), "9 + 4");
   assert.equal(slotInfo(start, 8).leaf, false);
   assert.equal(slotInfo(start, 14).vacant, true);
-  const result = check(drag(start, 13, 9));
-  assert.equal(equation(result), "9 + 4 = 10 + 3 = 13");
-  assert.equal(
-    ([9, 10, 11, 12] as const).reduce((g, i) => tap(g, i), result).cue,
-    "done",
-  );
+  const packed = fill(start);
+  assert.equal(packed.cue, "full");
+  const result = check(packed);
+  assert.equal(result.cue, "found");
+  const found = discover(result);
+  assert.equal(found.board.phase, "celebrate");
+  assert.deepEqual(split(found), { basket: 1, tray: 3, total: 4 });
+  assert.equal(equation(found), "9 + 4 = 10 + 3 = 13");
+  assert.equal(found.mission.prompts.done.recording, "done94.mp3");
 });
+
+test("Seven plus three is an exact fit with a joyful zero remainder", () => {
+  const start = play(sevenPlusThree);
+  verify(start, 7);
+  assert.equal(pulseSlots(start).empty, 7);
+  const afterOne = tap(tap(start, 10), 7);
+  assert.equal(afterOne.cue, "pick");
+  const afterTwo = tap(tap(afterOne, 11), 8);
+  assert.equal(afterTwo.cue, "remain");
+  const full = tap(tap(afterTwo, 12), 9);
+  verify(full, 10);
+  assert.equal(full.cue, "exact");
+  assert.equal(
+    full.mission.prompts.exact.caption,
+    "Koszyk pełny! Wszystkie się zmieściły!",
+  );
+  const checked = check(full);
+  assert.equal(checked.cue, "found");
+  const found = discover(checked);
+  assert.equal(found.board.phase, "celebrate");
+  assert.deepEqual(split(found), { basket: 3, tray: 0, total: 3 });
+  assert.equal(equation(found), "7 + 3 = 10");
+  assert.equal(check(found).cue, "ready");
+});
+
 test("A different ready rule needs no changes to the reducer or renderer", () => {
   const leaveFour = {
     ...eightPlusFive,
     ready: ({ tray }) => tray === 4,
   } satisfies Mission;
-  assert.equal(check(drag(initial(leaveFour), 10, 9)).board.phase, "checked");
+  const start = play(leaveFour);
+  assert.equal(check(drag(start, 10, 9)).board.phase, "checked");
   assert.throws(
     () => initial({ ...eightPlusFive, initial: 5, delivery: 1 }),
     /Unreachable/,

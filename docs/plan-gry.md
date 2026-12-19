@@ -8,13 +8,13 @@ Emi to fikcyjna organizatorka wędrownego festiwalu. Cztery krainy mają własne
 
 Matematyka jest potrzebna do wykonania ruchu. Gracz przewiduje, układa, widzi skutek, może cofnąć i pokazać swój sposób. Zamknięty koszyk, gotowy szyk lub zagrany refren to rezultat działania. Nie ma quizu między scenami, punktów, rankingu, serii dni, reklam ani nagród za tempo. Głos i obraz mają prowadzić bez wymagania lektury.
 
-**Wdrożone:** Kuchnia Obłoczków i pojedyncza misja B2 `8 + 5`. Działa dotyk, przeciąganie, cofanie, pomoc, polski głos, ponowne otwarcie koszyka i gra offline po pierwszym pełnym pobraniu. Publiczne wdrożenie jest na GitHub Pages. **Do odbioru:** próby na docelowym tablecie i obserwacja poza ekranem. **Plan:** pozostałe misje i krainy, adaptacja, lokalny postęp i ewentualny Firebase Hosting.
+**Wdrożone:** Kuchnia Obłoczków i zamówienia `8 + 5`, `9 + 4` oraz `7 + 3`. Działa karteczka, przewidywanie, dotyk, przeciąganie, cofanie, pomoc z pokazem jednego ruchu, polski głos i gra offline po pierwszym pełnym pobraniu. Publiczne wdrożenie jest na GitHub Pages. **Do odbioru:** próby na docelowym tablecie i obserwacja poza ekranem. **Plan:** pozostałe misje i krainy, adaptacja, pełniejszy lokalny postęp i ewentualny Firebase Hosting.
 
 ## Cztery autorskie motywy
 
 | Kraina | Ruch i zakres | Stan |
 |---|---|---|
-| [Kuchnia Obłoczków](swiaty-i-misje.md#kuchnia-obłoczków) | Pakowanie i gotowanie wyznacza arytmetykę: ramka dziesiątkowa, piętra parowara i wartość pozycyjna, zakupy, krojenie, kombinacje i przewidywanie. | Działa `8 + 5` z etapu B. Inne misje w planie. |
+| [Kuchnia Obłoczków](swiaty-i-misje.md#kuchnia-obłoczków) | Pakowanie i gotowanie wyznacza arytmetykę: ramka dziesiątkowa, piętra parowara i wartość pozycyjna, zakupy, krojenie, kombinacje i przewidywanie. | Działają `8 + 5`, `9 + 4` i `7 + 3`. Inne misje w planie. |
 | [Scena Iskier](swiaty-i-misje.md#scena-iskier) | Łowczynie zakłóceń naprawiają koncert przez układanie rytmu, kroków i szyków, rozdzielanie rekwizytów oraz strategiczne wygaszanie świateł. | Pierwsze misje w etapie C, dopiero po odbiorze kuchni. |
 | [Pracownia Eliksirów i Równowagi](swiaty-i-misje.md#pracownia-eliksirów-i-równowagi) | Waga wykonuje działania po obu stronach równania; przepis wiąże proporcje i jednostki, a praca nad eliksirem daje zadania z zegarem i kalendarzem. | Kandydat do jednego prototypu w etapie F, po decyzji w E. |
 | [Mapa Polany i Lotów](swiaty-i-misje.md#mapa-polany-i-lotów) | Kucyki odnajdują cel przez kodowanie tras i poprawianie błędów; teren, skrzydła i rekwizyty wymagają figur, sortowania, symetrii i pomiarów. | Kandydat do jednego prototypu w etapie F, po decyzji w E. |
@@ -27,8 +27,8 @@ To zakres etapu C, nie cały katalog gry. Plan zakłada ręczne sprawdzenie po t
 
 | Misja | Ruch i sens matematyczny | Warianty i próba poza ekranem |
 |---|---|---|
-| B1. Ostatnie miejsca | Dołóż do 7 bao tyle, by domknąć koszyk: `7 + 3 = 10`. | Start od 6 lub 9. Przygotuj 8 łyżeczek dla 10 gości i zapytaj o brakujące. |
-| B2. Dostawa | Przenieś 2 z 5 do ośmiu, zostaw 3. Porównaj `8 + 5` z `10 + 3`. | `8 + 5` działa; `7 + 6` i `9 + 5` są planem. Daj osobno 7 i 5 klocków lub 9 i 4 guziki. `7 + 6` wymaga zmiany pojemności tacki lub osobnego układu, bo dziś mieści tylko 5. |
+| B1. Ostatnie miejsca | Dołóż do 7 bao tyle, by domknąć koszyk: `7 + 3 = 10`. | `7 + 3` działa. Start od 6 lub 9 zostaje planem. Przygotuj 8 łyżeczek dla 10 gości i zapytaj o brakujące. |
+| B2. Dostawa | Przenieś 2 z 5 do ośmiu, zostaw 3. Porównaj `8 + 5` z `10 + 3`. Działa też `9 + 4`. | `8 + 5` i `9 + 4` działają; `7 + 6` i `9 + 5` są planem. Daj osobno 7 i 5 klocków lub 9 i 4 guziki. `7 + 6` wymaga zmiany pojemności tacki lub osobnego układu, bo dziś mieści tylko 5. |
 | B3. Skrzynki | Spakuj 16 sztuk, zamień 10 na skrzynkę, rozpakuj. Liczba się nie zmienia. | 12 lub 20. Zwiąż 10 z 14 patyczków, pozostaw 4 luźne i poproś o odtworzenie 14. |
 | S1. Refren | Ułóż i odtwórz trzy razy „klaśnij, tupnij”. Wskaż najkrótszy powtarzany fragment `AB`. | `AAB` lub `ABB`. Na klockach dwóch kształtów poproś o dalszy ciąg i pokazanie fragmentu. |
 | S2. Świetlny szyk | Ustaw 3 rzędy po 4, obróć na 4 rzędy po 3. `4 + 4 + 4 = 3 × 4 = 12`. | `2 × 3` lub `2 × 5`. Ustaw 8 kubków jako 2 rzędy po 4 i 4 po 2. |

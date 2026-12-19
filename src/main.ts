@@ -5,11 +5,24 @@ import {
   counts,
   equation,
   slotInfo,
+  stepOf,
+  stepLabels,
   type Action,
+  type Answer,
 } from "./game";
-import { BASKET, SLOTS, eightPlusFive as mission, type Slot } from "./missions";
+import {
+  BASKET,
+  SLOTS,
+  eightPlusFive,
+  nextOrder,
+  type Mission,
+  type Slot,
+} from "./missions";
 import { Diorama } from "./view";
-import { play, silence, unlock, toggleMute, knock, puff } from "./audio";
+import { play, silence, unlock, toggleMute, knock, puff, steam } from "./audio";
+
+const STORE = "kuchnia-bao:progress";
+type Progress = { lastFinished: string | null; completed: string[] };
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -18,7 +31,9 @@ const food = $("#food"),
   eq = $("#equation");
 const reset = $("#reset"),
   mute = $("#mute"),
-  confirm = $("#check");
+  confirm = $("#check"),
+  demo = $("#demo"),
+  stamp = $("#stamp");
 const canvas = $<HTMLCanvasElement>("#scene");
 if (
   !canvas.getContext("webgl2", {
@@ -31,8 +46,37 @@ if (
   $("#fallback").hidden = false;
   throw new Error("WebGL 2 jest niedostępny.");
 }
-let game = initial(mission);
-let first = false;
+
+function loadProgress(): Progress {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return { lastFinished: null, completed: [] };
+    const parsed = JSON.parse(raw) as Partial<Progress>;
+    return {
+      lastFinished:
+        typeof parsed.lastFinished === "string" ? parsed.lastFinished : null,
+      completed: Array.isArray(parsed.completed)
+        ? parsed.completed.filter((id) => typeof id === "string")
+        : [],
+    };
+  } catch {
+    return { lastFinished: null, completed: [] };
+  }
+}
+function saveProgress(mission: Mission) {
+  const prev = loadProgress();
+  const completed = prev.completed.includes(mission.id)
+    ? prev.completed
+    : [...prev.completed, mission.id];
+  localStorage.setItem(
+    STORE,
+    JSON.stringify({ lastFinished: mission.id, completed }),
+  );
+}
+
+let game = initial(eightPlusFive);
+let spoken = "";
+let serveTimer = 0;
 const buttons = SLOTS.map((slot) => {
   const b = document.createElement("button");
   b.className = "spot";
@@ -46,31 +90,89 @@ for (let i = 0; i < 29; i++) {
   $("#dust").append(mote);
 }
 const scene = new Diorama(canvas, game.board, buttons);
-const repeat = () => play(mission.prompts[game.cue]);
+const prompt = () => game.mission.prompts[game.cue];
+const repeat = () => play(prompt());
+function speakIfNeeded() {
+  const key = `${game.mission.id}:${game.cue}:${prompt().caption}`;
+  if (key === spoken) return;
+  spoken = key;
+  repeat();
+}
+function fx() {
+  const shakeSlot = game.shake;
+  const piece = shakeSlot === null ? null : game.board.slots[shakeSlot];
+  return {
+    shake: piece?.id ?? null,
+    cheer: game.board.phase === "celebrate" || game.board.phase === "closed",
+    present: game.board.phase === "closed" || game.stage === "choice",
+  };
+}
+function show(id: string, on: boolean) {
+  $(id).hidden = !on;
+}
 function render() {
-  const { board, cue } = game;
-  const checked = board.phase !== "packing",
-    closed = board.phase === "closed";
+  const { board, cue, mission, stage } = game;
+  const packing = board.phase === "packing";
+  const checked = board.phase !== "packing";
+  const closed = board.phase === "closed";
+  const celebrate = board.phase === "celebrate";
   line.textContent = mission.prompts[cue].caption;
-  document.body.classList.toggle("checked", checked);
-  document.body.classList.toggle("closed", closed);
-  reset.classList.toggle("call", cue === "back");
-  confirm.classList.toggle("call", mission.ready(counts(board)) && !checked);
-  $("#check span").textContent = checked
-    ? closed
-      ? "Otwórz"
-      : "Zamknij"
-    : "Sprawdź";
+  document.body.className = [
+    stage,
+    checked ? "checked" : "",
+    celebrate ? "celebrate happy" : "",
+    closed || stage === "choice" ? "closed present" : "",
+    document.body.classList.contains("talk") ? "talk" : "",
+    document.body.classList.contains("puff") ? "puff" : "",
+    document.body.classList.contains("portrait") ? "portrait" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  show("#ticket", stage === "ticket" && !game.confirmReset);
+  show("#predict", stage === "predict" && !game.confirmReset);
+  show("#choice", stage === "choice" && !game.confirmReset);
+  show("#farewell", stage === "farewell" && !game.confirmReset);
+  show("#restart", game.confirmReset);
+  $("#ticket-copy").textContent = mission.prompts.ticket.caption;
+  $("#ticket-plain").textContent = String(mission.initial);
+  $("#ticket-leaf").textContent = String(mission.delivery);
+  stamp.hidden = !(celebrate || closed || stage === "choice");
+  stamp.textContent = String(mission.initial + mission.delivery);
+  const ready = mission.ready(counts(board));
+  confirm.toggleAttribute(
+    "disabled",
+    stage !== "play" || board.phase === "checked" || closed,
+  );
+  confirm.classList.toggle(
+    "call",
+    stage === "play" && ((packing && ready) || celebrate),
+  );
+  $("#check span").textContent = packing || board.phase === "checked"
+    ? "Sprawdź"
+    : "Zapakuj";
+  demo.hidden = !(stage === "play" && packing && game.offerDemo && !ready);
   const nums = equation(game);
   eq.setAttribute("aria-label", nums);
   eq.innerHTML = nums
     .split(" ")
-    .map((v, i) =>
-      v === "?"
-        ? "<i></i>"
-        : `<b class="${i === 2 || i === 6 || i === 8 ? "new" : ""}">${v}</b>`,
+    .map((v) =>
+      /^\d+$/.test(v)
+        ? `<b class="${checked ? "new" : ""}">${v}</b>`
+        : `<span>${v}</span>`,
     )
     .join("");
+  const labels = stepLabels(game);
+  const current = stepOf(game);
+  $("#steps")
+    .querySelectorAll("li")
+    .forEach((item, i) => {
+      const label = labels[i];
+      const span = item.querySelector("span");
+      if (label && span) span.textContent = label;
+      item.toggleAttribute("aria-current", i + 1 === current);
+      if (i + 1 === current) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
   buttons.forEach((b, i) => {
     const slot = SLOTS[i];
     if (slot === undefined) return;
@@ -81,6 +183,8 @@ function render() {
       picked,
       space,
       highlight,
+      pulse,
+      shake,
     } = slotInfo(game, slot);
     b.dataset["picked"] = String(picked);
     b.dataset["fixed"] = String(!empty && !leaf);
@@ -88,40 +192,58 @@ function render() {
     b.dataset["space"] = String(space);
     b.dataset["hint"] = String(highlight);
     b.dataset["marked"] = String(marked);
-    b.style.visibility = closed ? "hidden" : "visible";
+    b.dataset["pulse"] = String(pulse);
+    b.dataset["shake"] = String(shake);
+    b.style.visibility = closed || stage !== "play" ? "hidden" : "visible";
     b.setAttribute(
       "aria-label",
       `${i < BASKET ? "Koszyk" : "Tacka"}, miejsce ${(i % BASKET) + 1}: ${empty ? "wolne" : leaf ? "bao z listkiem" : "bao"}`,
     );
     b.setAttribute("aria-pressed", String(picked || marked));
-    b.tabIndex = leaf || empty ? 0 : -1;
+    b.tabIndex = stage === "play" && (leaf || empty) ? 0 : -1;
   });
 }
 function dispatch(action: Action) {
   const prev = game;
+  const prevMission = game.mission;
   game = reduce(game, action);
   const { board, cue } = game;
+  if (game.mission !== prevMission) scene.rebuild(board);
   const interaction = action.type === "tap" || action.type === "drag";
   const moved = interaction && prev.board.slots !== board.slots;
-  if (action.type === "undo") {
+  if (action.type === "undo" || action.type === "cancelReset") {
     silence();
     puff();
   } else if (interaction) {
-    if (moved && mission.ready(counts(prev.board))) silence();
+    if (moved && prev.mission.ready(counts(prev.board))) silence();
     if (board.selected || prev.board.found !== board.found) puff();
-    if (
-      (moved && cue === "check") ||
-      (cue === "done" && prev.board.found !== board.found) ||
-      (cue === "pick" && !first)
-    )
-      repeat();
-  } else {
-    if (action.type === "check" && board.phase !== "packing") knock();
-    repeat();
+    if (game.shake !== null) puff();
+  } else if (action.type === "check" && board.phase === "closed") {
+    knock();
+    steam();
+    document.body.classList.add("puff");
+    saveProgress(game.mission);
+    window.clearTimeout(serveTimer);
+    serveTimer = window.setTimeout(() => dispatch({ type: "serve" }), 900);
+  } else if (action.type === "check" && board.phase !== "packing") {
+    knock();
+  } else if (action.type === "demo") {
+    puff();
   }
-  if (interaction || board !== prev.board)
-    scene.draw(board, moved ? knock : undefined);
+  if (interaction || board !== prev.board || game.mission !== prevMission)
+    scene.draw(board, moved ? knock : undefined, fx());
+  else scene.draw(board, undefined, fx());
   render();
+  if (cue !== prev.cue || game.mission !== prevMission) speakIfNeeded();
+  if (game.shake !== null) {
+    window.setTimeout(() => {
+      if (game.shake !== null) {
+        game = { ...game, shake: null };
+        render();
+        scene.draw(game.board, undefined, fx());
+      }
+    }, 420);
+  }
 }
 
 type Gesture = {
@@ -151,8 +273,8 @@ document.addEventListener("visibilitychange", () => {
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerdown", (e) => {
   if (!e.isPrimary || e.button !== 0) return;
-  first = unlock();
-  if (first && food.contains(e.target as Node)) play(mission.prompts.ask);
+  const first = unlock();
+  if (first) speakIfNeeded();
 });
 function hit(target: EventTarget | null) {
   return target instanceof HTMLButtonElement
@@ -160,7 +282,7 @@ function hit(target: EventTarget | null) {
     : undefined;
 }
 food.addEventListener("pointerdown", (e) => {
-  if (!e.isPrimary || e.button !== 0 || gesture) return;
+  if (!e.isPrimary || e.button !== 0 || gesture || game.stage !== "play") return;
   const i = hit(e.target);
   if (i === undefined) return;
   gesture = {
@@ -222,8 +344,26 @@ control(mute, () => {
 });
 control($("#help"), () => dispatch({ type: "help" }));
 control($("#undo"), () => dispatch({ type: "undo" }));
-control(reset, () => dispatch({ type: "reset" }));
+control(reset, () => dispatch({ type: "askReset" }));
 control(confirm, () => dispatch({ type: "check" }));
+control(demo, () => dispatch({ type: "demo" }));
+control($("#begin"), () => dispatch({ type: "begin" }));
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  "#predict [data-answer]",
+)) {
+  control(button, () =>
+    dispatch({
+      type: "predict",
+      answer: button.dataset["answer"] as Answer,
+    }),
+  );
+}
+control($("#next"), () => dispatch({ type: "next", mission: nextOrder(game.mission) }));
+control($("#again"), () => dispatch({ type: "again" }));
+control($("#finish"), () => dispatch({ type: "end" }));
+control($("#replay"), () => dispatch({ type: "replay" }));
+control($("#restart-yes"), () => dispatch({ type: "reset" }));
+control($("#restart-no"), () => dispatch({ type: "cancelReset" }));
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker
     .register(`${import.meta.env.BASE_URL}sw.js`)

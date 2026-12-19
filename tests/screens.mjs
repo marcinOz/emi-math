@@ -12,12 +12,16 @@ const p = await b.newPage({
 p.on("console", (m) => console.log(m.text()));
 p.on("pageerror", console.error);
 await p.goto(process.env.URL ?? "http://127.0.0.1:5173");
-await p.locator(".spot").first().waitFor({ timeout: 6000 });
+await p.locator("#ticket").waitFor({ timeout: 6000 });
 await p.evaluate(() => document.fonts.ready);
 async function shot(name) {
   await p.waitForTimeout(600);
   await p.screenshot({ path: `test-results/${name}.png` });
 }
+await shot("ticket");
+await p.locator("#begin").tap();
+await p.locator("#predict").waitFor();
+await p.locator("#predict [data-answer='unknown']").tap();
 await shot("start");
 await p.setViewportSize({ width: 768, height: 1024 });
 await shot("portrait");
@@ -30,8 +34,11 @@ await p.locator('[data-slot="9"]').tap();
 await shot("ten");
 await p.locator("#check").tap();
 await shot("solved");
+for (const i of [8, 9, 10, 11, 13]) await p.locator(`[data-slot="${i}"]`).tap();
+await shot("celebrate");
 await p.setViewportSize({ width: 1024, height: 768 });
 await shot("solved-wide");
 await p.locator("#check").tap();
-await shot("closed");
+await p.locator("#choice").waitFor();
+await shot("choice");
 await b.close();

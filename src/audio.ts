@@ -4,7 +4,8 @@ const audio = new AudioContext();
 const output = audio.createGain();
 output.connect(audio.destination);
 let started = false,
-  muted = false;
+  muted = false,
+  playId = 0;
 function bell(
   hz: number,
   end: number,
@@ -33,12 +34,22 @@ export function knock() {
   bell(1250, 1190, 0.072, 0.09);
   bell(432, 423, 0.13, 0.16, 0.04);
 }
+export function steam() {
+  bell(220, 140, 0.08, 0.42);
+  bell(330, 180, 0.05, 0.5, 0.04);
+  bell(510, 240, 0.04, 0.36, 0.08);
+}
 export function play({ recording }: Prompt) {
   if (muted) return;
+  const id = ++playId;
+  narrate.pause();
   narrate.src = `${import.meta.env.BASE_URL}voice/${recording}`;
-  narrate.play().catch(() => document.body.classList.remove("talk"));
+  void narrate.play().catch(() => {
+    if (id === playId) document.body.classList.remove("talk");
+  });
 }
 export function silence() {
+  playId += 1;
   narrate.pause();
 }
 narrate.onplaying = () => document.body.classList.add("talk");
@@ -64,12 +75,12 @@ export function unlock() {
 export function toggleMute() {
   muted = !muted;
   output.gain.value = muted ? 0 : 1;
-  if (muted) narrate.pause();
+  if (muted) silence();
   return muted;
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    narrate.pause();
+    silence();
     void audio.suspend();
   } else if (started) void audio.resume();
 });
