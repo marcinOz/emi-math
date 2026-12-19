@@ -1,12 +1,16 @@
 import {
   companions,
+  eyeColors,
+  hairColors,
   hairs,
   keepsakeCopy,
   keepsakes,
   outfits,
   type Character,
   type Companion,
+  type EyeColor,
   type Hair,
+  type HairColor,
   type Keepsake,
   type Outfit,
   type Save,
@@ -17,6 +21,7 @@ import {
   hairChoiceArt,
   keepsakeArt,
   outfitChoiceArt,
+  tintFigures,
 } from "./look";
 
 const hairLabel: Record<Hair, string> = {
@@ -35,6 +40,30 @@ const friendLabel: Record<Companion, string> = {
   kitten: "Kotek",
   pony: "Kucyk",
 };
+const hairColorLabel: Record<HairColor, string> = {
+  chestnut: "Kasztan",
+  blonde: "Blond",
+  auburn: "Rudy",
+  espresso: "Czerń",
+};
+const eyeColorLabel: Record<EyeColor, string> = {
+  brown: "Brązowe",
+  blue: "Niebieskie",
+  green: "Zielone",
+  hazel: "Bursztynowe",
+};
+const hairColorSwatch: Record<HairColor, string> = {
+  chestnut: "#7a4324",
+  blonde: "#e2c06a",
+  auburn: "#c45a28",
+  espresso: "#2c211c",
+};
+const eyeColorSwatch: Record<EyeColor, string> = {
+  brown: "#6b3d22",
+  blue: "#4f93d6",
+  green: "#3f9a62",
+  hazel: "#c08a3a",
+};
 
 function guestSvg(kind: "bunny" | "bird" | "hedgehog") {
   if (kind === "bunny")
@@ -50,15 +79,20 @@ export function paintHero(
   wearing: readonly Keepsake[],
 ) {
   target.innerHTML = `${characterArt(look, wearing)}<span class="pal">${companionArt(look.companion)}</span>`;
+  void tintFigures(target, look);
 }
 
 export function fillAtelierChoices(
   look: Character,
   onHair: (hair: Hair) => void,
+  onHairColor: (hairColor: HairColor) => void,
+  onEyeColor: (eyeColor: EyeColor) => void,
   onOutfit: (outfit: Outfit) => void,
   onFriend: (companion: Companion) => void,
 ) {
   const hairRow = document.querySelector("#hair-row")!;
+  const hairColorRow = document.querySelector("#hair-color-row")!;
+  const eyeColorRow = document.querySelector("#eye-color-row")!;
   const outfitRow = document.querySelector("#outfit-row")!;
   const friendRow = document.querySelector("#friend-row")!;
   hairRow.replaceChildren(
@@ -70,6 +104,33 @@ export function fillAtelierChoices(
       button.setAttribute("aria-pressed", String(look.hair === hair));
       button.innerHTML = `<span class="choice-art">${hairChoiceArt(hair)}</span>`;
       button.addEventListener("click", () => onHair(hair));
+      return button;
+    }),
+  );
+  void tintFigures(hairRow as HTMLElement, look);
+  hairColorRow.replaceChildren(
+    ...hairColors.map((hairColor) => {
+      const button = document.createElement("button");
+      button.className = "swatch";
+      button.dataset["hairColor"] = hairColor;
+      button.style.setProperty("--swatch", hairColorSwatch[hairColor]);
+      button.setAttribute("aria-label", hairColorLabel[hairColor]);
+      button.setAttribute("aria-pressed", String(look.hairColor === hairColor));
+      button.innerHTML = `<span class="swatch-dot"></span>`;
+      button.addEventListener("click", () => onHairColor(hairColor));
+      return button;
+    }),
+  );
+  eyeColorRow.replaceChildren(
+    ...eyeColors.map((eyeColor) => {
+      const button = document.createElement("button");
+      button.className = "swatch";
+      button.dataset["eyeColor"] = eyeColor;
+      button.style.setProperty("--swatch", eyeColorSwatch[eyeColor]);
+      button.setAttribute("aria-label", eyeColorLabel[eyeColor]);
+      button.setAttribute("aria-pressed", String(look.eyeColor === eyeColor));
+      button.innerHTML = `<span class="swatch-dot"></span>`;
+      button.addEventListener("click", () => onEyeColor(eyeColor));
       return button;
     }),
   );

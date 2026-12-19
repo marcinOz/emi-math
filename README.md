@@ -17,7 +17,7 @@ Cztery autorskie światy 3D, w których matematyka jest częścią zabawy: pakow
 
 [Zagraj w Festiwal na Wyspach Pary](https://marcinoz.github.io/emi-math/) na tablecie lub komputerze z przeglądarką obsługującą WebGL 2. Gra jest po polsku, bez logowania. Po pierwszym pełnym pobraniu działa również offline.
 
-1. Przy pierwszym uruchomieniu wybierz fryzurę, kolor stroju i przyjaciela. Nie trzeba nic wpisywać. Potem otwiera się wyspa festiwalu. Stuknij **Kuchnię Obłoczków**, żeby pomóc. Pozostałe krainy są widoczne i spokojne; jeszcze nie są otwarte.
+1. Przy pierwszym uruchomieniu wybierz fryzurę, kolor włosów, kolor oczu, kolor stroju i przyjaciela. Nie trzeba nic wpisywać. Potem otwiera się wyspa festiwalu. Stuknij **Kuchnię Obłoczków**, żeby pomóc. Pozostałe krainy są widoczne i spokojne; jeszcze nie są otwarte.
 2. Kucharz podaje karteczkę zamówienia. Najpierw możesz zgadnąć: **Tak**, **Nie** albo **Nie wiem**. Każda odpowiedź jest dobra.
 3. Stuknij bao z listkiem, a potem wolne gniazdo w koszyku. Pasek pokazuje trzy kroki. Możesz też przeciągać lub cofnąć ruch. Dymek i głos prowadzą przez kolejne kroki, przycisk `?` podpowiada, a głośnik wyłącza dźwięk.
 4. Gdy koszyk jest pełny, wybierz **Sprawdź**. Wskaż bao z listkiem w koszyku i na tacce. Przy `8 + 5` zobaczysz `2 + 3 = 5`, przy `9 + 4` — `1 + 3 = 4`, a przy `7 + 3` wszystkie trzy listki są w koszyku.

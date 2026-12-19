@@ -31,6 +31,8 @@ import {
   wearKeepsake,
   writeSave,
   type Character,
+  type EyeColor,
+  type HairColor,
   type Keepsake,
   type Save,
 } from "./festival";
@@ -346,6 +348,16 @@ function showAtelier() {
       showAtelier();
       festivalCaption("Wybierz fryzurę.", "hair.mp3");
     },
+    (hairColor: HairColor) => {
+      draft = { ...draft, hairColor };
+      showAtelier();
+      festivalCaption("Wybierz kolor włosów.", "hair.mp3");
+    },
+    (eyeColor: EyeColor) => {
+      draft = { ...draft, eyeColor };
+      showAtelier();
+      festivalCaption("Wybierz kolor oczu.", "hair.mp3");
+    },
     (outfit) => {
       draft = { ...draft, outfit };
       showAtelier();
@@ -359,12 +371,41 @@ function showAtelier() {
   );
   paintHero($("#atelier-hero"), draft, save.wearing);
 }
+function islandBackdrop() {
+  const ratio = window.innerWidth / window.innerHeight;
+  if (ratio < 0.9 || (window.innerWidth <= 760 && window.innerHeight > window.innerWidth))
+    return { srcW: 720, srcH: 1280, x: 360, y: 1196, tall: true };
+  if (ratio <= 1.25) return { srcW: 1200, srcH: 1200, x: 600, y: 838, tall: false };
+  return { srcW: 1280, srcH: 720, x: 640, y: 572, tall: false };
+}
+function placeIslandHero() {
+  const hero = $("#island-emi");
+  const viewW = window.innerWidth;
+  const viewH = window.innerHeight;
+  const back = islandBackdrop();
+  let scale: number, left: number, top: number;
+  if (back.tall) {
+    scale = viewH / back.srcH;
+    left = (viewW - back.srcW * scale) / 2;
+    top = viewH - back.srcH * scale;
+  } else {
+    scale = Math.max(viewW / back.srcW, viewH / back.srcH);
+    left = (viewW - back.srcW * scale) / 2;
+    top = (viewH - back.srcH * scale) / 2;
+  }
+  const x = left + back.x * scale;
+  const y = top + back.y * scale;
+  hero.style.left = `${x}px`;
+  hero.style.top = `${y}px`;
+  hero.style.bottom = "auto";
+}
 function showIsland() {
   place = "island";
   hideFestival();
   $("#festival").hidden = false;
   document.body.className = "island";
   paintIsland();
+  placeIslandHero();
   const awake = awakeLevel(save);
   $("#festival-speech").textContent =
     awake > 0
@@ -377,14 +418,13 @@ function showWardrobe() {
   $("#wardrobe").hidden = false;
   document.body.className = "wardrobe";
   paintIsland();
+  placeIslandHero();
 }
 function showGift(kind: Keepsake) {
   place = "gift";
   hideFestival();
   $("#gift").hidden = false;
   document.body.className = "gift";
-  const look = save.character ?? defaultCharacter;
-  paintHero($("#gift-hero"), look, save.wearing);
   showGiftArt(kind);
   $("#gift-speech").textContent = keepsakeCopy[kind].caption;
   festivalCaption(keepsakeCopy[kind].caption, keepsakeCopy[kind].recording);
@@ -421,6 +461,7 @@ void document.fonts.ready.then(() => {
 });
 window.addEventListener("resize", () => {
   if (place === "kitchen") layout();
+  if (place === "island" || place === "wardrobe") placeIslandHero();
 });
 window.addEventListener("blur", cancel);
 document.addEventListener("visibilitychange", () => {
@@ -434,7 +475,7 @@ document.addEventListener("pointerdown", (e) => {
     if (place === "kitchen") speakIfNeeded();
     else if (place === "atelier")
       festivalCaption(
-        "Wybierz fryzurę, kolor stroju i przyjaciela.",
+        "Wybierz fryzurę, kolory i przyjaciela.",
         "atelier.mp3",
       );
     else if (place === "island")
@@ -564,7 +605,7 @@ control($("#atelier-done"), () => {
 });
 control($("#atelier-speech"), () =>
   festivalCaption(
-    "Wybierz fryzurę, kolor stroju i przyjaciela.",
+    "Wybierz fryzurę, kolory i przyjaciela.",
     "atelier.mp3",
   ),
 );
@@ -599,7 +640,7 @@ control($("#island-emi"), () => {
   draft = save.character ?? defaultCharacter;
   showAtelier();
   festivalCaption(
-    "Wybierz fryzurę, kolor stroju i przyjaciela.",
+    "Wybierz fryzurę, kolory i przyjaciela.",
     "atelier.mp3",
   );
 });

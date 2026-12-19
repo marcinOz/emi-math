@@ -11,8 +11,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.png" />
     <title>Festiwal na Wyspach Pary</title>
-    <script type="module" crossorigin src="/emi-math/assets/index-FiTVir3E.js"></script>
-    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-BbuZs6QK.css">
+    <script type="module" crossorigin src="/emi-math/assets/index-D199kAZA.js"></script>
+    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-BKaEko43.css">
   </head>
   <body class="atelier">
     <div id="room" aria-hidden="true">
@@ -127,12 +127,13 @@
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
-      <button id="atelier-speech">Wybierz fryzurę, kolor stroju i przyjaciela.</button>
+      <button id="atelier-speech">Wybierz fryzurę, kolory i przyjaciela.</button>
       <div id="atelier-stage">
-        <div></div>
         <div id="atelier-hero"></div>
         <div class="choice-tray">
           <div class="choice-row" id="hair-row"></div>
+          <div class="choice-row swatch-row" id="hair-color-row"></div>
+          <div class="choice-row swatch-row" id="eye-color-row"></div>
           <div class="choice-row" id="outfit-row"></div>
           <div class="choice-row" id="friend-row"></div>
           <div class="gift-actions">
@@ -205,7 +206,6 @@
       </button>
       <button id="gift-speech">Kucharz daje Ci prezent!</button>
       <div id="gift-stage">
-        <div id="gift-hero"></div>
         <div id="gift-keep" class="gift-keepsake"></div>
         <div class="choice-tray">
           <div class="gift-actions">
