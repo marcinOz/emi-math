@@ -77,19 +77,179 @@ export class Diorama {
     const w = innerWidth,
       h = innerHeight;
     const portrait = w / h < 1.13;
-    const u = (this.u = portrait
-      ? Math.min(w / 6.05, h / 9.5)
-      : Math.min(w / 9.99, h / 6.35));
-    const basketX = portrait ? 0 : -1.93,
-      trayX = portrait ? 0 : 2.975;
-    const basketY = portrait ? (-0.105 * h) / u : (0.04 * h) / u;
-    const trayY = portrait ? (0.198 * h) / u : basketY;
+    const basketHalf = 1.46,
+      trayHalf = 1.42,
+      badge = 0.34,
+      gap = 0.4;
+    const compact = w <= 760 || h <= 540;
+    const footer = document.querySelector("footer");
+    const footerH = Math.max(64, footer?.getBoundingClientRect().height ?? 0);
+    const footBottom =
+      h *
+      (portrait && w <= 600
+        ? 0.05
+        : compact
+          ? 0.024
+          : portrait
+            ? 0.05
+            : 0.053);
+    const bar = Math.ceil(footBottom + footerH + 12);
     const styles = document.documentElement.style;
+    styles.setProperty("--bar", `${bar}px`);
+    const visibleBox = (el: Element | null) => {
+      if (!(el instanceof HTMLElement) || el.hidden) return null;
+      const css = getComputedStyle(el);
+      if (css.display === "none" || css.visibility === "hidden") return null;
+      const box = el.getBoundingClientRect();
+      return box.height > 0 && box.width > 0 ? box : null;
+    };
+    const cards = [...document.querySelectorAll<HTMLElement>(".card")];
+    const previousMax = cards.map((card) => card.style.maxHeight);
+    for (const card of cards) card.style.maxHeight = "none";
+    let dock = Math.ceil(bar);
+    const reserve = (el: Element | null, extra: number) => {
+      const box = visibleBox(el);
+      if (box) dock = Math.max(dock, Math.ceil(h - box.top + extra));
+    };
+    reserve(footer, 10);
+    reserve(document.getElementById("steps"), 10);
+    reserve(document.getElementById("demo"), 10);
+    for (const card of cards) reserve(card, 12);
+    cards.forEach((card, i) => {
+      card.style.maxHeight = previousMax[i] ?? "";
+    });
+    dock = Math.min(Math.max(dock, 120), Math.ceil(h * 0.56));
+    const minU = portrait ? 69 : 72;
+    let u = Math.max(
+      minU,
+      portrait ? Math.min(w / 6.05, h / 10.35) : Math.min(w / 9.99, h / 6.7),
+    );
+    let basketX = portrait ? 0 : -1.93,
+      trayX = portrait ? 0 : 2.975;
+    const slotXs = () =>
+      this.buttons.map((_, i) => {
+        const trayIndex = i - BASKET;
+        return i < BASKET
+          ? basketX + (i % 5) - 2
+          : trayX + (trayIndex < 3 ? trayIndex - 1 : trayIndex - 3.5);
+      });
+    const fitWidth = () => {
+      const size = Math.max(56, Math.floor(0.943 * u - 9));
+      const margin = 6;
+      const xs = slotXs();
+      const right = w / 2 + Math.max(...xs) * u + size / 2;
+      if (right > w - margin) {
+        const shift = (right - (w - margin)) / u;
+        if (portrait) trayX -= shift;
+        else {
+          basketX -= shift;
+          trayX -= shift;
+        }
+      }
+      const left = w / 2 + Math.min(...slotXs()) * u - size / 2;
+      if (left < margin) {
+        const shift = (margin - left) / u;
+        basketX += shift;
+        trayX += shift;
+      }
+    };
+    fitWidth();
+    let basketY = 0,
+      trayY = 0;
+    const placeBoard = () => {
+      basketY = portrait ? (-0.118 * h) / u : (0.02 * h) / u;
+      if (portrait) {
+        const basketBottom = basketY + basketHalf + badge;
+        const minTray = basketBottom + gap + trayHalf;
+        const maxTray = (h - dock - h / 2) / u - trayHalf;
+        trayY = Math.min((0.155 * h) / u, maxTray);
+        if (trayY < minTray) trayY = minTray;
+      } else trayY = basketY;
+    };
+    const applyTrayVars = () => {
+      styles.setProperty("--unit", `${u}px`);
+      styles.setProperty("--tray", `${w / 2 + trayX * u}px`);
+      styles.setProperty("--tray-top", `${h / 2 + trayY * u}px`);
+    };
+    const boardBounds = () => {
+      applyTrayVars();
+      const napkinBottom =
+        document.querySelector(".napkin")?.getBoundingClientRect().bottom ?? 0;
+      return {
+        top: h / 2 + Math.min(basketY - basketHalf, trayY - trayHalf) * u,
+        bottom: Math.max(
+          h / 2 + Math.max(basketY + basketHalf + badge, trayY + trayHalf) * u,
+          napkinBottom,
+        ),
+      };
+    };
+    const headerBottom =
+      document.querySelector("header")?.getBoundingClientRect().bottom ?? 72;
+    const speechBox = visibleBox(document.getElementById("speech"));
+    const speechReserve = speechBox ? Math.max(speechBox.height, 64) + 20 : 10;
+    const minTopPx = Math.max(
+      headerBottom + speechReserve,
+      speechBox ? speechBox.bottom + 12 : 0,
+    );
+    const hardMinTop = headerBottom + 10;
+    const maxBottomPx = h - dock;
+    const liftBoard = (limitTop: number) => {
+      const { top, bottom } = boardBounds();
+      const overflow = bottom - maxBottomPx;
+      const room = Math.max(0, top - limitTop);
+      if (overflow > 0.5 && room > 0.5) {
+        const lift = Math.min(overflow, room) / u;
+        basketY -= lift;
+        trayY -= lift;
+        return true;
+      }
+      return false;
+    };
+    placeBoard();
+    liftBoard(minTopPx);
+    for (let i = 0; i < 28; i++) {
+      const { top, bottom } = boardBounds();
+      if (bottom <= maxBottomPx + 0.5 && top >= minTopPx - 0.5) break;
+      if (bottom > maxBottomPx + 0.5) {
+        if (liftBoard(minTopPx)) continue;
+        if (u > minU + 0.05) {
+          u = Math.max(minU, u * 0.96);
+          fitWidth();
+          placeBoard();
+          liftBoard(minTopPx);
+          continue;
+        }
+        if (!speechBox && liftBoard(hardMinTop)) continue;
+        break;
+      }
+      if (top < minTopPx) {
+        const drop = Math.min(minTopPx - top, Math.max(0, maxBottomPx - bottom));
+        if (drop > 0.5) {
+          basketY += drop / u;
+          trayY += drop / u;
+        }
+        break;
+      }
+    }
+    this.u = u;
+    const boardTop = Math.min(basketY - basketHalf, trayY - trayHalf);
+    applyTrayVars();
+    const napkinBottom =
+      document.querySelector(".napkin")?.getBoundingClientRect().bottom ?? 0;
+    const boardBottom = Math.max(
+      basketY + basketHalf + badge,
+      trayY + trayHalf,
+      (napkinBottom - h / 2) / u,
+    );
     styles.setProperty("--unit", `${u}px`);
     styles.setProperty("--basket", `${w / 2 + basketX * u}px`);
     styles.setProperty("--tray", `${w / 2 + trayX * u}px`);
     styles.setProperty("--tray-top", `${h / 2 + trayY * u}px`);
     styles.setProperty("--edge", `${h / 2 + (basketY - 1.33) * u}px`);
+    styles.setProperty("--board-top", `${h / 2 + boardTop * u}px`);
+    styles.setProperty("--board-bottom", `${h / 2 + boardBottom * u}px`);
+    styles.setProperty("--dock", `${dock}px`);
+    styles.setProperty("--bar", `${bar}px`);
     document.body.classList.toggle("portrait", portrait);
     this.renderer.setPixelRatio(
       Math.min(devicePixelRatio, 2, Math.sqrt(3100000 / (w * h))),
