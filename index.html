@@ -11,10 +11,10 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.png" />
     <title>Kuchnia Obłoczków • Dostawa bao</title>
-    <script type="module" crossorigin src="/emi-math/assets/index-B5fJG9uX.js"></script>
-    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-B26jqlpZ.css">
+    <script type="module" crossorigin src="/emi-math/assets/index-DWU32-wW.js"></script>
+    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-_rKn6hc8.css">
   </head>
-  <body>
+  <body class="ticket">
     <div id="room" aria-hidden="true">
       <div class="kitchen"></div>
       <div class="counter"></div>
@@ -57,13 +57,66 @@
         </svg>
       </button>
     </header>
+    <ol id="steps" aria-label="Kolejne kroki">
+      <li data-step="1"><b>1</b><span>Weź bao z listkiem</span></li>
+      <li data-step="2"><b>2</b><span>Połóż w wolnym miejscu</span></li>
+      <li data-step="3"><b>3</b><span>Sprawdź koszyk</span></li>
+    </ol>
     <button id="speech" aria-label="Powtórz głos">
-      <span id="line" aria-live="polite">Czy wszystkie bao się zmieszczą?</span>
+      <span id="line" aria-live="polite"
+        >Pełny koszyk mieści 10 bao. W środku jest już 8 zwykłych bao. Na tacce
+        czeka 5 bao z listkiem.</span
+      >
       <svg viewBox="0 0 32 32">
         <path d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10" stroke-width="3.5" />
       </svg>
     </button>
     <main id="food" aria-label="Koszyk i tacka"></main>
+    <section id="ticket" class="card" aria-labelledby="ticket-title">
+      <p class="from">Zamówienie od kucharza</p>
+      <h1 id="ticket-title">Koszyk na 10 bao</h1>
+      <p id="ticket-copy">
+        W środku jest już 8 zwykłych bao. Na tacce czeka 5 bao z listkiem.
+      </p>
+      <div class="ticket-counts" aria-hidden="true">
+        <span><b id="ticket-plain">8</b> w koszyku</span>
+        <span><b id="ticket-leaf">5</b> z listkiem</span>
+      </div>
+      <button id="begin">Zaczynamy!</button>
+    </section>
+    <section id="predict" class="card" hidden aria-labelledby="predict-title">
+      <p class="from">Najpierw zgadnijmy razem</p>
+      <h2 id="predict-title">Czy wszystkie bao się zmieszczą?</h2>
+      <div class="choices">
+        <button data-answer="yes">Tak</button>
+        <button data-answer="no">Nie</button>
+        <button data-answer="unknown">Nie wiem</button>
+      </div>
+    </section>
+    <section id="choice" class="card" hidden aria-labelledby="choice-title">
+      <p class="from">Kuchnia Obłoczków</p>
+      <h2 id="choice-title">Zamówienie gotowe!</h2>
+      <div class="choices stack">
+        <button id="next">Nowe zamówienie</button>
+        <button id="again">Jeszcze raz</button>
+        <button id="finish">Koniec</button>
+      </div>
+    </section>
+    <section id="farewell" class="card" hidden aria-labelledby="farewell-title">
+      <p class="from">Kucharz dziękuje</p>
+      <h2 id="farewell-title">Dziękuję, że pomogłaś w kuchni!</h2>
+      <p>Możesz wrócić, kiedy tylko zechcesz.</p>
+      <button id="replay">Zagraj jeszcze raz</button>
+    </section>
+    <section id="restart" class="card" hidden aria-labelledby="restart-title">
+      <h2 id="restart-title">Zaczynamy od nowa?</h2>
+      <p>Możesz też wrócić do pakowania.</p>
+      <div class="choices">
+        <button id="restart-yes">Tak, od nowa</button>
+        <button id="restart-no">Wracamy</button>
+      </div>
+    </section>
+    <div id="stamp" hidden aria-hidden="true">13</div>
     <footer>
       <button id="undo" title="Cofnij" aria-label="Cofnij">
         <svg viewBox="0 0 32 32">
@@ -71,6 +124,7 @@
         </svg>
       </button>
       <output id="equation" aria-live="polite"></output>
+      <button id="demo" hidden>Pokaż jeden ruch</button>
       <button id="check">
         <svg id="tick" viewBox="0 0 32 32">
           <path d="m4 16 8 8L28 7" stroke-width="5" />
