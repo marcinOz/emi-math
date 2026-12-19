@@ -122,6 +122,7 @@ function render() {
     checked ? "checked" : "",
     celebrate ? "celebrate happy" : "",
     closed || stage === "choice" ? "closed present" : "",
+    game.confirmReset ? "reset" : "",
     document.body.classList.contains("talk") ? "talk" : "",
     document.body.classList.contains("puff") ? "puff" : "",
     document.body.classList.contains("portrait") ? "portrait" : "",
@@ -133,6 +134,7 @@ function render() {
   show("#choice", stage === "choice" && !game.confirmReset);
   show("#farewell", stage === "farewell" && !game.confirmReset);
   show("#restart", game.confirmReset);
+  placeSpeech();
   $("#ticket-copy").textContent = mission.prompts.ticket.caption;
   $("#ticket-plain").textContent = String(mission.initial);
   $("#ticket-leaf").textContent = String(mission.delivery);
@@ -234,6 +236,13 @@ function dispatch(action: Action) {
     scene.draw(board, moved ? knock : undefined, fx());
   else scene.draw(board, undefined, fx());
   render();
+  if (
+    game.stage !== prev.stage ||
+    game.confirmReset !== prev.confirmReset ||
+    game.offerDemo !== prev.offerDemo ||
+    game.board.phase !== prev.board.phase
+  )
+    layout();
   if (cue !== prev.cue || game.mission !== prevMission) speakIfNeeded();
   if (game.shake !== null) {
     window.setTimeout(() => {
@@ -259,12 +268,32 @@ function cancel() {
   gesture = undefined;
   scene.press(null);
 }
+function placeSpeech() {
+  const speech = $("#speech");
+  speech.style.marginTop = "";
+  if (speech.checkVisibility({ checkVisibilityCSS: true }) === false) return;
+  const headerBottom = $("header").getBoundingClientRect().bottom;
+  const boardTop = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--board-top"),
+  );
+  const box = speech.getBoundingClientRect();
+  const minTop = headerBottom + 10;
+  const maxBottom = boardTop - 10;
+  let shift = 0;
+  if (box.top < minTop) shift = minTop - box.top;
+  if (box.bottom + shift > maxBottom) shift -= box.bottom + shift - maxBottom;
+  if (box.top + shift < minTop) shift = minTop - box.top;
+  if (shift) speech.style.marginTop = `${shift}px`;
+}
 function layout() {
   cancel();
+  render();
   scene.layout(game.board);
   render();
+  placeSpeech();
 }
 layout();
+void document.fonts.ready.then(layout);
 window.addEventListener("resize", layout);
 window.addEventListener("blur", cancel);
 document.addEventListener("visibilitychange", () => {
