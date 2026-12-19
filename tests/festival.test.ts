@@ -27,6 +27,8 @@ test("Old kitchen progress still loads and keepsakes follow completed orders", (
 test("Character and worn keepsakes survive a save round trip", () => {
   const start = rememberCharacter(emptySave(), {
     hair: "braid",
+    hairColor: "blonde",
+    eyeColor: "blue",
     outfit: "mint",
     companion: "kitten",
   });
@@ -35,6 +37,8 @@ test("Character and worn keepsakes survive a save round trip", () => {
   const loaded = parseSave(serializeSave(dressed));
   assert.deepEqual(loaded.character, {
     hair: "braid",
+    hairColor: "blonde",
+    eyeColor: "blue",
     outfit: "mint",
     companion: "kitten",
   });
@@ -59,4 +63,19 @@ test("A keepsake can be worn only after it is owned", () => {
   assert.deepEqual(worn.wearing, ["apron"]);
   assert.deepEqual(toggleWear(worn, "apron").wearing, []);
   assert.equal(defaultCharacter.companion, "panda");
+});
+
+test("Older character saves gain chestnut hair and brown eyes", () => {
+  const save = parseSave(
+    JSON.stringify({
+      character: { hair: "waves", outfit: "lilac", companion: "pony" },
+    }),
+  );
+  assert.deepEqual(save.character, {
+    hair: "waves",
+    hairColor: "chestnut",
+    eyeColor: "brown",
+    outfit: "lilac",
+    companion: "pony",
+  });
 });

@@ -1,17 +1,23 @@
 export const STORE = "kuchnia-bao:progress";
 
 export const hairs = ["buns", "braid", "waves"] as const;
+export const hairColors = ["chestnut", "blonde", "auburn", "espresso"] as const;
+export const eyeColors = ["brown", "blue", "green", "hazel"] as const;
 export const outfits = ["peach", "mint", "lilac", "honey"] as const;
 export const companions = ["panda", "kitten", "pony"] as const;
 export const keepsakes = ["hat", "pin", "apron"] as const;
 
 export type Hair = (typeof hairs)[number];
+export type HairColor = (typeof hairColors)[number];
+export type EyeColor = (typeof eyeColors)[number];
 export type Outfit = (typeof outfits)[number];
 export type Companion = (typeof companions)[number];
 export type Keepsake = (typeof keepsakes)[number];
 
 export type Character = Readonly<{
   hair: Hair;
+  hairColor: HairColor;
+  eyeColor: EyeColor;
   outfit: Outfit;
   companion: Companion;
 }>;
@@ -26,6 +32,8 @@ export type Save = {
 
 export const defaultCharacter: Character = {
   hair: "buns",
+  hairColor: "chestnut",
+  eyeColor: "brown",
   outfit: "peach",
   companion: "panda",
 };
@@ -58,6 +66,12 @@ const orderIds = ["85", "94", "73"] as const;
 
 function isHair(value: unknown): value is Hair {
   return hairs.includes(value as Hair);
+}
+function isHairColor(value: unknown): value is HairColor {
+  return hairColors.includes(value as HairColor);
+}
+function isEyeColor(value: unknown): value is EyeColor {
+  return eyeColors.includes(value as EyeColor);
 }
 function isOutfit(value: unknown): value is Outfit {
   return outfits.includes(value as Outfit);
@@ -102,15 +116,25 @@ export function parseSave(raw: string | null): Save {
           (item): item is Keepsake => isKeepsake(item) && keepsakeList.includes(item),
         )
       : [];
+    const savedLook = parsed.character as
+      | (Partial<Character> & Record<string, unknown>)
+      | null
+      | undefined;
     const character =
-      parsed.character &&
-      isHair(parsed.character.hair) &&
-      isOutfit(parsed.character.outfit) &&
-      isCompanion(parsed.character.companion)
+      savedLook &&
+      isHair(savedLook.hair) &&
+      isOutfit(savedLook.outfit) &&
+      isCompanion(savedLook.companion)
         ? {
-            hair: parsed.character.hair,
-            outfit: parsed.character.outfit,
-            companion: parsed.character.companion,
+            hair: savedLook.hair,
+            hairColor: isHairColor(savedLook.hairColor)
+              ? savedLook.hairColor
+              : defaultCharacter.hairColor,
+            eyeColor: isEyeColor(savedLook.eyeColor)
+              ? savedLook.eyeColor
+              : defaultCharacter.eyeColor,
+            outfit: savedLook.outfit,
+            companion: savedLook.companion,
           }
         : null;
     return {
