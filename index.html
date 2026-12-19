@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f5a053" />
+    <meta name="google" content="notranslate" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.png" />
+    <title>Kuchnia Obłoczków • Dostawa bao</title>
+    <script type="module" crossorigin src="/emi-math/assets/index-B5fJG9uX.js"></script>
+    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-B26jqlpZ.css">
+  </head>
+  <body>
+    <div id="room" aria-hidden="true">
+      <div class="kitchen"></div>
+      <div class="counter"></div>
+      <div class="table"></div>
+      <img class="napkin" src="/emi-math/cloth.webp" alt="" />
+      <img class="flowers" src="/emi-math/sprigs.webp" alt="" />
+      <div class="sticks"></div>
+      <div class="light"></div>
+      <div id="dust"></div>
+      <svg class="steam" viewBox="0 0 160 100">
+        <path d="M45 100 Q60 84 40 61 T50 13" />
+        <path d="M115 96 Q98 76 113 55 T105 6" />
+      </svg>
+      <img id="chef" src="/emi-math/assets/chef-DZ9DSEoQ.svg" alt="" />
+    </div>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <header>
+      <button id="reset" title="Wróć na początek" aria-label="Wróć na początek">
+        <svg viewBox="0 0 32 32"><path d="M14 6 4 16l10 10 M5 16h22" /></svg>
+      </button>
+      <button id="mute" title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+        <svg viewBox="0 0 32 32">
+          <path
+            d="M4 12h5l8-7v22l-8-7H4Z"
+            fill="currentColor"
+            stroke-width="2"
+          />
+          <path
+            class="on"
+            d="M22 11q4 5 0 10M26 6q8 10 0 20"
+            stroke-width="3"
+          />
+          <path class="off" d="M22 12l7 8m0-8-7 8" />
+        </svg>
+      </button>
+      <button id="help" title="Podpowiedź" aria-label="Podpowiedź">
+        <svg viewBox="0 0 32 32">
+          <path d="M9 10A7 7 0 1 1 21 15Q16 18 16 20" stroke-width="4.7" />
+          <circle cx="16" cy="27" r="2.6" fill="currentColor" stroke="none" />
+        </svg>
+      </button>
+    </header>
+    <button id="speech" aria-label="Powtórz głos">
+      <span id="line" aria-live="polite">Czy wszystkie bao się zmieszczą?</span>
+      <svg viewBox="0 0 32 32">
+        <path d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10" stroke-width="3.5" />
+      </svg>
+    </button>
+    <main id="food" aria-label="Koszyk i tacka"></main>
+    <footer>
+      <button id="undo" title="Cofnij" aria-label="Cofnij">
+        <svg viewBox="0 0 32 32">
+          <path d="M12 5 4 13l8 8M5 13h13q11 0 9 10-1 5-10 5" />
+        </svg>
+      </button>
+      <output id="equation" aria-live="polite"></output>
+      <button id="check">
+        <svg id="tick" viewBox="0 0 32 32">
+          <path d="m4 16 8 8L28 7" stroke-width="5" />
+        </svg>
+        <svg id="lid" viewBox="0 0 32 32">
+          <path
+            d="M4 19h24L30 24H2ZM4 17q2-11 12-11t12 11 M15 5h2"
+            stroke-width="2.75"
+          />
+        </svg>
+        <span>Sprawdź</span>
+      </button>
+    </footer>
+    <p id="fallback" hidden>
+      Do tej kuchni potrzebna jest przeglądarka z włączonym WebGL 2.
+    </p>
+  </body>
+</html>

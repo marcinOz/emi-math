@@ -1,0 +1,12 @@
+{
+  "name": "Kuchnia Obłoczków",
+  "short_name": "Bao",
+  "lang": "pl",
+  "display": "standalone",
+  "start_url": "./",
+  "background_color": "#f5a053",
+  "theme_color": "#f5a053",
+  "icons": [
+    {"src":"./icon.png","sizes":"512x512","type":"image/png"}
+  ]
+}
