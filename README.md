@@ -15,12 +15,13 @@ Cztery autorskie światy 3D, w których matematyka jest częścią zabawy: pakow
 
 ## Jak grać
 
-[Zagraj w Dostawę bao](https://marcinoz.github.io/emi-math/) na tablecie lub komputerze z przeglądarką obsługującą WebGL 2. Gra jest po polsku, bez logowania. Po pierwszym pełnym pobraniu działa również offline.
+[Zagraj w Festiwal na Wyspach Pary](https://marcinoz.github.io/emi-math/) na tablecie lub komputerze z przeglądarką obsługującą WebGL 2. Gra jest po polsku, bez logowania. Po pierwszym pełnym pobraniu działa również offline.
 
-1. Kucharz podaje karteczkę zamówienia. Najpierw możesz zgadnąć: **Tak**, **Nie** albo **Nie wiem**. Każda odpowiedź jest dobra.
-2. Stuknij bao z listkiem, a potem wolne gniazdo w koszyku. Pasek pokazuje trzy kroki. Możesz też przeciągać lub cofnąć ruch. Dymek i głos prowadzą przez kolejne kroki, przycisk `?` podpowiada, a głośnik wyłącza dźwięk.
-3. Gdy koszyk jest pełny, wybierz **Sprawdź**. Wskaż bao z listkiem w koszyku i na tacce. Przy `8 + 5` zobaczysz `2 + 3 = 5`, przy `9 + 4` — `1 + 3 = 4`, a przy `7 + 3` wszystkie trzy listki są w koszyku.
-4. Dopiero po tym odkryciu możesz wybrać **Zapakuj**. Po dostawie wybierz nowe zamówienie, powtórkę albo koniec. Strzałka powrotu pyta, czy zacząć od nowa. Odświeżenie zaczyna od `8 + 5`. Na urządzeniu zostaje tylko lista ukończonych zamówień.
+1. Przy pierwszym uruchomieniu wybierz fryzurę, kolor stroju i przyjaciela. Nie trzeba nic wpisywać. Potem otwiera się wyspa festiwalu. Stuknij **Kuchnię Obłoczków**, żeby pomóc. Pozostałe krainy są widoczne i spokojne; jeszcze nie są otwarte.
+2. Kucharz podaje karteczkę zamówienia. Najpierw możesz zgadnąć: **Tak**, **Nie** albo **Nie wiem**. Każda odpowiedź jest dobra.
+3. Stuknij bao z listkiem, a potem wolne gniazdo w koszyku. Pasek pokazuje trzy kroki. Możesz też przeciągać lub cofnąć ruch. Dymek i głos prowadzą przez kolejne kroki, przycisk `?` podpowiada, a głośnik wyłącza dźwięk.
+4. Gdy koszyk jest pełny, wybierz **Sprawdź**. Wskaż bao z listkiem w koszyku i na tacce. Przy `8 + 5` zobaczysz `2 + 3 = 5`, przy `9 + 4` — `1 + 3 = 4`, a przy `7 + 3` wszystkie trzy listki są w koszyku.
+5. Dopiero po tym odkryciu możesz wybrać **Zapakuj**. Za pierwsze ukończenie zamówienia kucharz daje pamiątkę: czapkę, przypinkę albo fartuszek. Możesz ją założyć. Potem wybierz nowe zamówienie, powtórkę albo powrót na wyspę. Strzałka w kuchni pyta, czy wrócić na wyspę. Odświeżenie wraca na wyspę. Na urządzeniu zostają ukończone zamówienia, wygląd i pamiątki.
 
 Na pierwsze uruchomienie włącz sieć i daj grze pobrać zasoby. Do gry offline otwieraj ten sam adres w tym samym profilu przeglądarki. [Wskazówki dla tabletu, dźwięku i offline](docs/tablet-i-testy.md).
 
@@ -54,4 +55,4 @@ Gałąź `main` zawiera **pełne źródła, dokumentację i bieżący statyczny 
 
 Do pracy ze źródłami służą [testy](tests/), [narzędzia](tools/), `package.json`, blokada zależności i konfiguracje TypeScript oraz Vite. [Instrukcja wydawania](docs/wydania.md#github-pages-bieżący-sposób-publikacji) wyjaśnia, kiedy i jak podmienić pliki opublikowanego buildu.
 
-W kuchni działają trzy zamówienia: `8 + 5`, `9 + 4` i `7 + 3`. Pozostałe krainy i misje są planem. Gra zapisuje na urządzeniu tylko ukończone karteczki zamówień. [Licencje dołączonych bibliotek i fontów](licenses.txt).
+W kuchni działają trzy zamówienia: `8 + 5`, `9 + 4` i `7 + 3`. Wyspa festiwalu jest ekranem startowym. Pozostałe krainy i misje są planem. Gra zapisuje na urządzeniu ukończone karteczki, wygląd organizatorki i pamiątki. [Licencje dołączonych bibliotek i fontów](licenses.txt).

@@ -129,10 +129,20 @@ async function enterKitchen() {
   await tap("predict [data-answer='unknown']");
   await page.locator(".spot").first().waitFor();
 }
+async function enterFestival() {
+  const atelier = page.locator("#atelier");
+  if (await atelier.isVisible()) {
+    await page.locator("#atelier-done").waitFor();
+    await tap("atelier-done");
+  }
+  await page.locator("#land-kitchen").waitFor();
+  await tap("land-kitchen");
+  await page.locator("#ticket").waitFor();
+}
 async function load() {
   await page.goto(origin);
-  await page.locator("#ticket").waitFor();
   await page.evaluate(() => document.fonts.ready);
+  await enterFestival();
   await enterKitchen();
   await equation("8 + 5");
 }
@@ -151,10 +161,16 @@ async function solve() {
   assert.equal(await page.locator('[data-marked="true"]').count(), 5);
   await page.locator("body.celebrate").waitFor();
   await tap("check");
+  await Promise.race([
+    page.locator("#gift").waitFor(),
+    page.locator("#choice").waitFor(),
+  ]);
+  if (await page.locator("#gift").isVisible()) await tap("gift-later");
   await page.locator("#choice").waitFor();
 }
 try {
   await page.goto(origin);
+  await enterFestival();
   await page.locator("#ticket").waitFor();
   const { scope, files } = await page.evaluate(async () => {
     const { scope } = await navigator.serviceWorker.ready;
@@ -224,6 +240,8 @@ try {
   await tap("reset");
   await page.locator("#restart").waitFor();
   await tap("restart-yes");
+  await page.locator("#land-kitchen").waitFor();
+  await tap("land-kitchen");
   await page.locator("#ticket").waitFor();
   await enterKitchen();
   await equation("8 + 5");

@@ -1,4 +1,5 @@
 import "./style.css";
+import "./festival.css";
 import {
   initial,
   reduce,
@@ -15,14 +16,31 @@ import {
   SLOTS,
   eightPlusFive,
   nextOrder,
-  type Mission,
   type Slot,
 } from "./missions";
 import { Diorama } from "./view";
 import { play, silence, unlock, toggleMute, knock, puff, steam } from "./audio";
-
-const STORE = "kuchnia-bao:progress";
-type Progress = { lastFinished: string | null; completed: string[] };
+import {
+  awakeLevel,
+  completeOrder,
+  defaultCharacter,
+  keepsakeCopy,
+  loadSave,
+  rememberCharacter,
+  toggleWear,
+  wearKeepsake,
+  writeSave,
+  type Character,
+  type Keepsake,
+  type Save,
+} from "./festival";
+import {
+  fillAtelierChoices,
+  fillKeepsakes,
+  paintGuests,
+  paintHero,
+  showGiftArt,
+} from "./festival-ui";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -47,31 +65,23 @@ if (
   throw new Error("WebGL 2 jest niedostępny.");
 }
 
-function loadProgress(): Progress {
-  try {
-    const raw = localStorage.getItem(STORE);
-    if (!raw) return { lastFinished: null, completed: [] };
-    const parsed = JSON.parse(raw) as Partial<Progress>;
-    return {
-      lastFinished:
-        typeof parsed.lastFinished === "string" ? parsed.lastFinished : null,
-      completed: Array.isArray(parsed.completed)
-        ? parsed.completed.filter((id) => typeof id === "string")
-        : [],
-    };
-  } catch {
-    return { lastFinished: null, completed: [] };
-  }
+let save: Save = loadSave();
+let draft: Character = save.character ?? defaultCharacter;
+let pendingGift: Keepsake | null = null;
+let place: "atelier" | "island" | "kitchen" | "wardrobe" | "gift" = save.character
+  ? "island"
+  : "atelier";
+function persist() {
+  writeSave(save);
 }
-function saveProgress(mission: Mission) {
-  const prev = loadProgress();
-  const completed = prev.completed.includes(mission.id)
-    ? prev.completed
-    : [...prev.completed, mission.id];
-  localStorage.setItem(
-    STORE,
-    JSON.stringify({ lastFinished: mission.id, completed }),
-  );
+function festivalCaption(text: string, recording: `${string}.mp3`) {
+  for (const id of ["#atelier-speech", "#festival-speech", "#gift-speech"]) {
+    const el = document.querySelector(id);
+    if (el) el.textContent = text;
+  }
+  const note = document.querySelector("#land-note-copy");
+  if (note && !$("#land-note").hidden) note.textContent = text;
+  play({ caption: text, recording });
 }
 
 let game = initial(eightPlusFive);
@@ -224,7 +234,12 @@ function dispatch(action: Action) {
     knock();
     steam();
     document.body.classList.add("puff");
-    saveProgress(game.mission);
+    {
+      const result = completeOrder(save, game.mission.id);
+      save = result.save;
+      persist();
+      pendingGift = result.gift;
+    }
     window.clearTimeout(serveTimer);
     serveTimer = window.setTimeout(() => dispatch({ type: "serve" }), 900);
   } else if (action.type === "check" && board.phase !== "packing") {
@@ -244,6 +259,11 @@ function dispatch(action: Action) {
   )
     layout();
   if (cue !== prev.cue || game.mission !== prevMission) speakIfNeeded();
+  if (action.type === "askReset")
+    festivalCaption("Wrócić na wyspę festiwalu?", "homeask.mp3");
+  if (action.type === "cancelReset")
+    festivalCaption("Dobrze, zostajemy w kuchni.", "staykitchen.mp3");
+  if (action.type === "serve" && pendingGift) showGift(pendingGift);
   if (game.shake !== null) {
     window.setTimeout(() => {
       if (game.shake !== null) {
@@ -292,18 +312,139 @@ function layout() {
   render();
   placeSpeech();
 }
-layout();
-void document.fonts.ready.then(layout);
-window.addEventListener("resize", layout);
+function hideFestival() {
+  $("#atelier").hidden = true;
+  $("#festival").hidden = true;
+  $("#wardrobe").hidden = true;
+  $("#gift").hidden = true;
+  $("#land-note").hidden = true;
+}
+function paintIsland() {
+  const look = save.character ?? defaultCharacter;
+  paintHero($("#island-emi"), look, save.wearing);
+  paintHero($("#wardrobe-hero"), look, save.wearing);
+  fillKeepsakes(save, (item) => {
+    save = toggleWear(save, item);
+    persist();
+    paintIsland();
+    festivalCaption(keepsakeCopy[item].caption, "wear.mp3");
+  });
+  const awake = awakeLevel(save);
+  $("#festival").dataset["awake"] = String(awake);
+  $("#island-art").classList.toggle("alive", awake > 0);
+  $("#island-art-wardrobe").classList.toggle("alive", awake > 0);
+}
+function showAtelier() {
+  place = "atelier";
+  hideFestival();
+  $("#atelier").hidden = false;
+  document.body.className = "atelier";
+  fillAtelierChoices(
+    draft,
+    (hair) => {
+      draft = { ...draft, hair };
+      showAtelier();
+      festivalCaption("Wybierz fryzurę.", "hair.mp3");
+    },
+    (outfit) => {
+      draft = { ...draft, outfit };
+      showAtelier();
+      festivalCaption("Wybierz kolor stroju.", "outfit.mp3");
+    },
+    (companion) => {
+      draft = { ...draft, companion };
+      showAtelier();
+      festivalCaption("Wybierz przyjaciela.", "friend.mp3");
+    },
+  );
+  paintHero($("#atelier-hero"), draft, save.wearing);
+}
+function showIsland() {
+  place = "island";
+  hideFestival();
+  $("#festival").hidden = false;
+  document.body.className = "island";
+  paintIsland();
+  const awake = awakeLevel(save);
+  $("#festival-speech").textContent =
+    awake > 0
+      ? "Festiwal budzi się, bo pomogłaś w kuchni."
+      : "To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.";
+}
+function showWardrobe() {
+  place = "wardrobe";
+  hideFestival();
+  $("#wardrobe").hidden = false;
+  document.body.className = "wardrobe";
+  paintIsland();
+}
+function showGift(kind: Keepsake) {
+  place = "gift";
+  hideFestival();
+  $("#gift").hidden = false;
+  document.body.className = "gift";
+  const look = save.character ?? defaultCharacter;
+  paintHero($("#gift-hero"), look, save.wearing);
+  showGiftArt(kind);
+  $("#gift-speech").textContent = keepsakeCopy[kind].caption;
+  festivalCaption(keepsakeCopy[kind].caption, keepsakeCopy[kind].recording);
+}
+function enterKitchen() {
+  place = "kitchen";
+  hideFestival();
+  game = initial(eightPlusFive);
+  spoken = "";
+  scene.rebuild(game.board);
+  layout();
+}
+function leaveKitchen() {
+  silence();
+  window.clearTimeout(serveTimer);
+  game = { ...game, confirmReset: false };
+  showIsland();
+  if (awakeLevel(save) > 0)
+    festivalCaption(
+      "Festiwal budzi się, bo pomogłaś w kuchni.",
+      "awake.mp3",
+    );
+  else
+    festivalCaption(
+      "To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.",
+      "island.mp3",
+    );
+}
+paintGuests();
+if (place === "atelier") showAtelier();
+else showIsland();
+void document.fonts.ready.then(() => {
+  if (place === "kitchen") layout();
+});
+window.addEventListener("resize", () => {
+  if (place === "kitchen") layout();
+});
 window.addEventListener("blur", cancel);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) layout();
+  if (!document.hidden && place === "kitchen") layout();
 });
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 document.addEventListener("pointerdown", (e) => {
   if (!e.isPrimary || e.button !== 0) return;
   const first = unlock();
-  if (first) speakIfNeeded();
+  if (first) {
+    if (place === "kitchen") speakIfNeeded();
+    else if (place === "atelier")
+      festivalCaption(
+        "Wybierz fryzurę, kolor stroju i przyjaciela.",
+        "atelier.mp3",
+      );
+    else if (place === "island")
+      festivalCaption(
+        awakeLevel(save) > 0
+          ? "Festiwal budzi się, bo pomogłaś w kuchni."
+          : "To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.",
+        awakeLevel(save) > 0 ? "awake.mp3" : "island.mp3",
+      );
+  }
 });
 function hit(target: EventTarget | null) {
   return target instanceof HTMLButtonElement
@@ -364,16 +505,34 @@ function control(el: HTMLElement, handler: () => void) {
   });
 }
 control($("#speech"), repeat);
-control(mute, () => {
-  const off = toggleMute();
+function syncMute(off: boolean) {
   mute.setAttribute("aria-pressed", String(off));
   mute.title = off ? "Włącz dźwięk" : "Wycisz";
   mute.setAttribute("aria-label", mute.title);
-  if (!off) repeat();
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-mute]")) {
+    button.setAttribute("aria-pressed", String(off));
+    button.title = mute.title;
+    button.setAttribute("aria-label", mute.title);
+  }
+}
+control(mute, () => {
+  const off = toggleMute();
+  syncMute(off);
+  if (!off && place === "kitchen") repeat();
 });
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-mute]")) {
+  control(button, () => {
+    const off = toggleMute();
+    syncMute(off);
+    if (!off && place === "kitchen") repeat();
+  });
+}
 control($("#help"), () => dispatch({ type: "help" }));
 control($("#undo"), () => dispatch({ type: "undo" }));
-control(reset, () => dispatch({ type: "askReset" }));
+control(reset, () => {
+  if (game.stage === "ticket" || game.stage === "farewell") leaveKitchen();
+  else dispatch({ type: "askReset" });
+});
 control(confirm, () => dispatch({ type: "check" }));
 control(demo, () => dispatch({ type: "demo" }));
 control($("#begin"), () => dispatch({ type: "begin" }));
@@ -389,10 +548,88 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
 }
 control($("#next"), () => dispatch({ type: "next", mission: nextOrder(game.mission) }));
 control($("#again"), () => dispatch({ type: "again" }));
-control($("#finish"), () => dispatch({ type: "end" }));
-control($("#replay"), () => dispatch({ type: "replay" }));
-control($("#restart-yes"), () => dispatch({ type: "reset" }));
+control($("#finish"), () => {
+  dispatch({ type: "end" });
+  if (pendingGift) showGift(pendingGift);
+  else leaveKitchen();
+});
+control($("#replay"), () => leaveKitchen());
+control($("#restart-yes"), () => leaveKitchen());
 control($("#restart-no"), () => dispatch({ type: "cancelReset" }));
+control($("#atelier-done"), () => {
+  save = rememberCharacter(save, draft);
+  persist();
+  showIsland();
+  festivalCaption("Pięknie! Chodźmy na wyspę festiwalu.", "readylook.mp3");
+});
+control($("#atelier-speech"), () =>
+  festivalCaption(
+    "Wybierz fryzurę, kolor stroju i przyjaciela.",
+    "atelier.mp3",
+  ),
+);
+control($("#festival-speech"), () =>
+  festivalCaption(
+    $("#festival-speech").textContent ?? "",
+    awakeLevel(save) > 0 ? "awake.mp3" : "island.mp3",
+  ),
+);
+control($("#land-kitchen"), () => {
+  festivalCaption("Kuchnia Obłoczków. Tu możesz pakować bao.", "kitchenland.mp3");
+  enterKitchen();
+});
+function restLand(copy: string, recording: `${string}.mp3`) {
+  $("#land-note").hidden = false;
+  $("#land-note-copy").textContent = copy;
+  festivalCaption(copy, recording);
+}
+control($("#land-stage"), () =>
+  restLand("Scena Iskier jeszcze odpoczywa.", "stageland.mp3"),
+);
+control($("#land-lab"), () =>
+  restLand("Pracownia Eliksirów jeszcze odpoczywa.", "lablan.mp3"),
+);
+control($("#land-meadow"), () =>
+  restLand("Mapa Polany i Lotów jeszcze odpoczywa.", "meadowland.mp3"),
+);
+control($("#land-note-close"), () => {
+  $("#land-note").hidden = true;
+});
+control($("#island-emi"), () => {
+  draft = save.character ?? defaultCharacter;
+  showAtelier();
+  festivalCaption(
+    "Wybierz fryzurę, kolor stroju i przyjaciela.",
+    "atelier.mp3",
+  );
+});
+control($("#wardrobe-open"), () => {
+  showWardrobe();
+  festivalCaption("Tu możesz zmienić wygląd i założyć pamiątki.", "wardrobe.mp3");
+});
+control($("#wardrobe-close"), () => showIsland());
+control($("#wardrobe-look"), () => {
+  draft = save.character ?? defaultCharacter;
+  showAtelier();
+});
+control($("#gift-speech"), () => {
+  if (pendingGift)
+    festivalCaption(keepsakeCopy[pendingGift].caption, keepsakeCopy[pendingGift].recording);
+});
+function afterGift() {
+  pendingGift = null;
+  place = "kitchen";
+  hideFestival();
+  layout();
+}
+control($("#gift-wear"), () => {
+  if (pendingGift) {
+    save = wearKeepsake(save, pendingGift);
+    persist();
+  }
+  afterGift();
+});
+control($("#gift-later"), () => afterGift());
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker
     .register(`${import.meta.env.BASE_URL}sw.js`)
