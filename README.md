@@ -1,8 +1,21 @@
-# Emi Math — Kuchnia Obłoczków
+# Emi Math — Festiwal na Wyspach Pary
 
-[Zagraj w Dostawę bao](https://marcinoz.github.io/emi-math/) na tablecie lub komputerze z przeglądarką obsługującą WebGL 2. Gra jest po polsku, bez logowania. Po pierwszym pełnym pobraniu działa również offline.
+Cztery autorskie światy 3D, w których matematyka jest częścią zabawy: pakowania bao, ustawiania koncertu, warzenia eliksirów i wytyczania trasy. Można przewidzieć skutek, wykonać ruch, cofnąć go i zobaczyć, jak układ odpowiada zapisowi matematycznemu.
+
+## Cztery krainy
+
+| Kraina | Co robimy i czego się uczymy | Stan |
+|---|---|---|
+| [Kuchnia Obłoczków](docs/swiaty-i-misje.md#kuchnia-obłoczków) | W przytulnej kuchni pakujemy miękkie bao. Ramka dziesiątkowa prowadzi do parowarów piętrowych, cen i reszty, ułamków, kombinacji smaków i minek oraz przewidywania zawartości koszyków. | **Działa tylko „Dostawa bao” `8 + 5`.** Reszta w planie. |
+| [Scena Iskier](docs/swiaty-i-misje.md#scena-iskier) | Łowczynie zakłóceń naprawiają magiczny koncert pop. Układamy rytmy, liczymy skokami, budujemy szyki, dzielimy rekwizyty i odkrywamy podzielność, liczby pierwsze oraz strategię gry w Nim. | **Plan.** Pierwsze misje po odbiorze kuchni. |
+| [Pracownia Eliksirów i Równowagi](docs/swiaty-i-misje.md#pracownia-eliksirów-i-równowagi) | Na szalkach przywracamy równowagę i rozwiązujemy równania; przy stole odmierzamy eliksiry, skalujemy przepisy i planujemy czas według zegara, kalendarza i cyfr rzymskich. | **Plan.** Kandydat do prototypu po próbie domowej. |
+| [Mapa Polany i Lotów](docs/swiaty-i-misje.md#mapa-polany-i-lotów) | Kucyki prowadzą loty nad polaną przyjaźni. Kodujemy trasę, składamy figury, sortujemy po cechach, odbijamy skrzydła w lustrze i planujemy teren na siatce. | **Plan.** Kandydat do prototypu po próbie domowej. |
+
+[Pełny opis czterech krain i misji](docs/swiaty-i-misje.md) zawiera dla każdej krainy oprawę 3D, ruch, zakres klasy I, ścieżkę wyzwań dla klas IV–VI i sposób przejścia od ruchu do symboli.
 
 ## Jak grać
+
+[Zagraj w Dostawę bao](https://marcinoz.github.io/emi-math/) na tablecie lub komputerze z przeglądarką obsługującą WebGL 2. Gra jest po polsku, bez logowania. Po pierwszym pełnym pobraniu działa również offline.
 
 1. W koszyku jest osiem bao, na tacce pięć z listkiem. Czy wszystkie się zmieszczą?
 2. Stuknij bao z listkiem, a potem wolne gniazdo w koszyku. Możesz też przeciągać lub cofnąć ruch. Dymek powtarza polecenie, przycisk `?` podpowiada, a głośnik wyłącza dźwięk.
@@ -15,7 +28,8 @@ Na pierwsze uruchomienie włącz sieć i daj grze pobrać zasoby. Do gry offline
 
 | Dokument | Co w nim znajdziesz |
 |---|---|
-| [Plan gry i mapa rozwoju](docs/plan-gry.md) | Cztery autorskie motywy, plan misji, etapy i warunki rozszerzenia. |
+| [Światy i misje](docs/swiaty-i-misje.md) | Konkretne zadania i rosnący poziom wyzwań w każdej z czterech krain. |
+| [Plan gry i mapa rozwoju](docs/plan-gry.md) | Zakres wydania, pierwsze misje w harmonogramie i warunki rozbudowy. |
 | [Pedagogika i próba domowa](docs/pedagogika.md) | Ruch `8 + 5`, zabawy poza ekranem, obserwacja strategii i źródła badawcze. |
 | [Tablet i testy](docs/tablet-i-testy.md) | Obsługa dotykiem, polski głos, offline, testy automatyczne i kryteria odbioru. |
 | [Architektura i rozszerzanie misji](docs/architektura.md) | TypeScript, reguły gry, Three.js, zasoby i przykład `9 + 4`. |

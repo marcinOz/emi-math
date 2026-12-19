@@ -1,10 +1,10 @@
 # Plan gry: Festiwal na Wyspach Pary
 
-[Wróć do README](../README.md) · [Zagraj](https://marcinoz.github.io/emi-math/)
+[Cztery światy i ich misje](swiaty-i-misje.md) · [Wróć do README](../README.md) · [Zagraj](https://marcinoz.github.io/emi-math/)
 
 ## Cel i zakres
 
-Emi to fikcyjna organizatorka wędrownego festiwalu. W Kuchni Obłoczków pakuje bao dla zespołu, a na Scenie Iskier ustawia świetlne tancerki i układa autorski refren pop. Na pierwszym miejscu jest tablet i czytelna diorama 3D. Scen nie łączymy w jeden wystrój ani nie blokujemy dostępu punktami.
+Emi to fikcyjna organizatorka wędrownego festiwalu. Cztery krainy mają własne zadania: kuchnia wydaje zamówienia, scena przygotowuje koncert, pracownia przyrządza eliksiry, a polana wyznacza trasy dostaw i lotów. Na pierwszym miejscu jest tablet i czytelna diorama 3D. Scen nie łączymy w jeden wystrój ani nie blokujemy dostępu punktami.
 
 Matematyka jest potrzebna do wykonania ruchu. Gracz przewiduje, układa, widzi skutek, może cofnąć i pokazać swój sposób. Zamknięty koszyk, gotowy szyk lub zagrany refren to rezultat działania. Nie ma quizu między scenami, punktów, rankingu, serii dni, reklam ani nagród za tempo. Głos i obraz mają prowadzić bez wymagania lektury.
 
@@ -12,18 +12,18 @@ Matematyka jest potrzebna do wykonania ruchu. Gracz przewiduje, układa, widzi s
 
 ## Cztery autorskie motywy
 
-| Kraina | Oprawa i działanie | Status |
+| Kraina | Ruch i zakres | Stan |
 |---|---|---|
-| **Kuchnia Obłoczków** | Miodowe światło, drewniany blat, bambus i delikatna para. Koszyk w układzie 2 × 5 i seledynowa tacka stanowią część zadania. Na nowych bao odciśnięty listek zachowuje ich tożsamość po przeniesieniu. | Działa misja `8 + 5`. Pozostałe misje kuchni są w planie. |
-| **Scena Iskier** | Aksamitne kulisy, świetlne pola i autorski refren pop. Oświetlenie z góry pokazuje każde miejsce i rząd; bez oceniania synchronizacji. | Druga diorama, dopiero po odbiorze kuchni. |
-| **Waga Eliksirów** | Własna pracownia z wagą i miarkami. Zrównoważ `3 + 2` i `4 + 1`, potem dołóż po jednym po obu stronach. Osobno podwój przepis z 1 miarki soku i 2 wody do 2 i 4. Sprawdź to miarką na stole. | Koncepcja warunkowa po próbie domowej. |
-| **Polana Kucyków** | Własna polana i rekwizyty do układania trasy. Powtórz cztery razy „dwa pola naprzód, skręt w prawo”. Przewiduj powrót, popraw skręt i porównaj kwadrat z prostokątem 2 × 3. Poza ekranem dorosły wykonuje polecenia. | Koncepcja warunkowa po próbie domowej. |
+| [Kuchnia Obłoczków](swiaty-i-misje.md#kuchnia-obłoczków) | Pakowanie i gotowanie wyznacza arytmetykę: ramka dziesiątkowa, piętra parowara i wartość pozycyjna, zakupy, krojenie, kombinacje i przewidywanie. | Działa `8 + 5` z etapu B. Inne misje w planie. |
+| [Scena Iskier](swiaty-i-misje.md#scena-iskier) | Łowczynie zakłóceń naprawiają koncert przez układanie rytmu, kroków i szyków, rozdzielanie rekwizytów oraz strategiczne wygaszanie świateł. | Pierwsze misje w etapie C, dopiero po odbiorze kuchni. |
+| [Pracownia Eliksirów i Równowagi](swiaty-i-misje.md#pracownia-eliksirów-i-równowagi) | Waga wykonuje działania po obu stronach równania; przepis wiąże proporcje i jednostki, a praca nad eliksirem daje zadania z zegarem i kalendarzem. | Kandydat do jednego prototypu w etapie F, po decyzji w E. |
+| [Mapa Polany i Lotów](swiaty-i-misje.md#mapa-polany-i-lotów) | Kucyki odnajdują cel przez kodowanie tras i poprawianie błędów; teren, skrzydła i rekwizyty wymagają figur, sortowania, symetrii i pomiarów. | Kandydat do jednego prototypu w etapie F, po decyzji w E. |
 
-W kuchni stała kamera ortograficzna pokazuje cały układ. W poziomie koszyk jest obok tacki; w pionie jeden pod drugim. Cichy pas pod układem mieści zapis. Para, rant i dekoracje nie powinny mylić się z bao ani zasłaniać miejsc. Motywy, bohaterowie, muzyka i ilustracje są projektowane dla gry. Użyte biblioteki, fonty i model głosu mają osobne źródła opisane w [architekturze](architektura.md).
+[Pełny projekt wszystkich czterech krain](swiaty-i-misje.md) opisuje je równorzędnie: wygląd 3D, rdzenną mechanikę, zadania na poziomie klasy I, ścieżkę wyzwań klas IV–VI i most do zapisu symbolicznego. Kompletność katalogu projektu nie oznacza jednoczesnego budowania scen. Motywy, bohaterowie, muzyka i ilustracje są autorskie; użyte biblioteki, fonty i model głosu mają osobne źródła opisane w [architekturze](architektura.md).
 
 ## Pierwsze dwie krainy: sześć typów misji
 
-Plan obejmuje po trzy ręcznie sprawdzone warianty na typ, razem 18. Kolejność to propozycja, nie blokada.
+To zakres etapu C, nie cały katalog gry. Plan zakłada ręczne sprawdzenie po trzech wariantów na typ, razem 18. Kolejność to propozycja, nie blokada.
 
 | Misja | Ruch i sens matematyczny | Warianty i próba poza ekranem |
 |---|---|---|
@@ -47,4 +47,4 @@ Nowe znaki `×` i `:` nazywa dorosły lub nagranie. Dziecko może pokazać ukła
 | E. Próba domowa | Po D. Porównujemy strategie z pierwszą zabawą, na nowych przedmiotach i w różnych dniach. Rozszerzamy dopiero po samodzielnym transferze sposobu z obu krain i przy chęci powrotu. Jeśli warunek nie jest spełniony, zmieniamy jedną rzecz i ponawiamy próbę. |
 | F. Jedno rozszerzenie | Dopiero po decyzji w E. Prototypujemy jeden ruch na prostych bryłach lub znanych modelach, nie produkujemy wszystkich czterech dioram naraz. |
 
-Alternatywy dla nowych krain w F: zapłać 7 zł jako `5 + 2` lub `2 + 2 + 2 + 1`, pokaż `1/2 = 2/4` na jednakowych papierowych kołach albo graj w prosty Nim z 7 światełkami. W Nim gasimy na zmianę 1 lub 2, wygrywa ostatni ruch. Sprawdzamy na patyczkach, co daje pozostawienie 6, potem 3; bez rankingu.
+W F można wybrać pierwszą próbę w pracowni lub na polanie albo nowe zadanie w gotowej krainie, np. zakupy, porcjowanie bao lub Nim. Wybór zależy od tego, jaki ruch lub pojęcie warto sprawdzić po E. Rozszerzenia z katalogu, które nie trafiają do pierwszej partii misji, są opisanymi kierunkami dalszego rozwoju, bez obietnicy wspólnego wydania.
