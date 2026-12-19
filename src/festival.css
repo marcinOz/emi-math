@@ -663,6 +663,10 @@ body.kitchen-home #reset {
   }
 }
 @media (max-aspect-ratio: 9/10), (max-width: 760px) and (orientation: portrait) {
+  #atelier-art {
+    background-size: auto 205%;
+    background-position: center bottom;
+  }
   #island-art,
   #island-art-wardrobe {
     background-image: url(/island-tall.webp);
@@ -726,10 +730,17 @@ body.kitchen-home #reset {
     gap: 4px;
   }
   #atelier-hero {
-    padding-bottom: 14px;
+    padding-bottom: 10px;
   }
   #atelier-hero .emi-figure {
-    height: min(26vh, 210px);
+    height: min(28vh, 230px);
+  }
+  #atelier-hero::before {
+    width: min(62vw, 260px);
+    height: 18px;
+    bottom: 4px;
+    background: radial-gradient(ellipse, #6a3a2840, transparent 72%);
+    box-shadow: none;
   }
   .choice-tray {
     gap: 6px;
@@ -785,6 +796,10 @@ body.kitchen-home #reset {
   }
 }
 @media (max-width: 600px) {
+  #atelier-art {
+    background-size: auto 230%;
+    background-position: center bottom;
+  }
   #island-emi {
     width: min(38vw, 136px);
     min-width: 112px;
