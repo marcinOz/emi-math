@@ -1,0 +1,572 @@
+#festival,
+#atelier,
+#gift,
+#wardrobe,
+#land-note {
+  position: absolute;
+  inset: 0;
+}
+#festival[hidden],
+#atelier[hidden],
+#gift[hidden],
+#wardrobe[hidden],
+#land-note[hidden],
+#festival-speech[hidden] {
+  display: none !important;
+}
+body.atelier,
+body.island,
+body.gift,
+body.wardrobe {
+  background: #f3c48a;
+}
+body:not(.atelier) #atelier,
+body:not(.island) #festival,
+body:not(.wardrobe) #wardrobe,
+body:not(.gift) #gift {
+  display: none !important;
+}
+body.atelier #room,
+body.island #room,
+body.gift #room,
+body.wardrobe #room,
+body.atelier #scene,
+body.island #scene,
+body.gift #scene,
+body.wardrobe #scene,
+body.atelier #food,
+body.island #food,
+body.gift #food,
+body.wardrobe #food,
+body.atelier header,
+body.island header,
+body.gift header,
+body.wardrobe header,
+body.atelier footer,
+body.island footer,
+body.gift footer,
+body.wardrobe footer,
+body.atelier #steps,
+body.island #steps,
+body.gift #steps,
+body.wardrobe #steps,
+body.atelier #speech,
+body.island #speech,
+body.gift #speech,
+body.wardrobe #speech,
+body.atelier .card,
+body.island .card,
+body.gift .card,
+body.wardrobe .card,
+body.atelier #stamp,
+body.island #stamp,
+body.gift #stamp,
+body.wardrobe #stamp,
+body.atelier #demo,
+body.island #demo,
+body.gift #demo,
+body.wardrobe #demo {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.festival-mute {
+  position: absolute;
+  z-index: 8;
+  top: var(--pad);
+  right: var(--pad);
+  width: var(--key);
+  height: var(--key);
+  border-radius: 999px;
+  background: linear-gradient(#fffdf2, #ffefbd);
+  border: max(2px, 0.22vmin) solid #ab5027;
+  box-shadow:
+    inset 0 3px 0 white,
+    inset 0 -4px 0 #ffd883,
+    0 4px 0 #b25325,
+    0 8px 10px #5e201956;
+  color: #673327;
+}
+.festival-mute .off,
+.festival-mute[aria-pressed="true"] .on {
+  display: none;
+}
+.festival-mute[aria-pressed="true"] .off {
+  display: block;
+}
+.festival-bg {
+  position: absolute;
+  inset: 0;
+  background: #f6d7a4 center/cover no-repeat;
+}
+#island-art,
+#island-art-wardrobe {
+  background-image: url(/island-wide.webp);
+}
+#island-art.alive,
+#island-art-wardrobe.alive {
+  background-image: url(/island-wide-alive.webp);
+}
+#atelier-art {
+  background-image: url(/atelier.webp);
+}
+#gift-art {
+  background-image: url(/gift-kitchen.webp);
+  background-position: center 40%;
+}
+.festival-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 22% 48%, #ffe7a055, transparent 28%),
+    radial-gradient(ellipse at 50% 78%, #fff4c433, transparent 24%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#festival[data-awake="1"] .festival-glow,
+#festival[data-awake="2"] .festival-glow,
+#festival[data-awake="3"] .festival-glow {
+  opacity: 1;
+}
+.guest {
+  display: none;
+}
+.guest.one {
+  left: 8%;
+  bottom: 18%;
+}
+.guest.two {
+  left: 18%;
+  bottom: 14%;
+}
+.guest.three {
+  left: 28%;
+  bottom: 20%;
+}
+.land {
+  position: absolute;
+  z-index: 3;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 28px;
+}
+.land:focus-visible {
+  outline: 5px solid #403795;
+  outline-offset: 3px;
+}
+.land .plaque {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  min-height: 36px;
+  padding: 0.28em 0.7em;
+  border-radius: 999px;
+  background: #fff6d8ee;
+  border: 2px solid #c9844a;
+  color: #673327;
+  font-weight: 900;
+  font-size: clamp(12px, 1.5vw, 16px);
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #b25325;
+  pointer-events: none;
+}
+#land-kitchen {
+  left: 2%;
+  top: 30%;
+  width: 31%;
+  height: 46%;
+}
+#land-lab {
+  left: 35%;
+  top: 13%;
+  width: 21%;
+  height: 28%;
+}
+#land-meadow {
+  left: 58%;
+  top: 16%;
+  width: 18%;
+  height: 28%;
+}
+#land-stage {
+  left: 78%;
+  top: 28%;
+  width: 20%;
+  height: 44%;
+}
+#island-emi {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 3%;
+  transform: translateX(-50%);
+  width: min(32vw, 250px);
+  min-width: 132px;
+  min-height: 176px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+}
+#island-emi .emi-svg {
+  width: 72%;
+  height: auto;
+  filter: drop-shadow(0 8px 6px #6a3a2855);
+}
+#island-emi .pal {
+  width: 34%;
+  margin-left: -8%;
+  margin-bottom: 6%;
+}
+#island-emi .pal svg,
+.choice-art svg,
+.keep-art svg,
+.guest svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#wardrobe-open {
+  position: absolute;
+  z-index: 5;
+  left: var(--pad);
+  bottom: var(--pad);
+  width: max(var(--key), 72px);
+  height: max(var(--key), 72px);
+  border-radius: 22px;
+  background: linear-gradient(#fff4d4, #e8b56a);
+  border: 3px solid #ab5027;
+  box-shadow:
+    inset 0 3px 0 #fff6dc,
+    0 4px 0 #b25325;
+}
+#wardrobe-open svg {
+  width: 62%;
+}
+#festival-speech,
+#atelier-speech,
+#gift-speech {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 2 * var(--pad) - 2 * var(--key) - 24px));
+  min-height: 56px;
+  padding: 0.55em 0.9em;
+  border-radius: 1.2em;
+  background: #fff9df;
+  border: 2px solid #c65a29;
+  box-shadow:
+    inset 0 4px 0 #fff,
+    inset 0 -5px 0 #ffde9d,
+    0 4px 0 #ae4c23;
+  font-size: clamp(16px, 2.1vw, 24px);
+  font-weight: 800;
+  text-align: center;
+  color: #673327;
+}
+#atelier-stage,
+#gift-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: calc(var(--pad) + 8px) var(--pad) var(--pad);
+  gap: 8px;
+}
+#atelier-hero,
+#gift-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  padding-top: 92px;
+}
+#gift-hero {
+  justify-content: flex-end;
+  padding-right: 10%;
+}
+#atelier-hero .emi-svg,
+#gift-hero .emi-svg {
+  height: min(38vh, 320px);
+  width: auto;
+  filter: drop-shadow(0 10px 8px #6a3a2855);
+}
+#atelier-hero .pal,
+#gift-hero .pal {
+  width: min(18vw, 110px);
+  margin-bottom: 8%;
+}
+.choice-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 8px 8px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.choice-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.choice-tile,
+.keep-tile {
+  width: max(72px, 11vw);
+  height: max(72px, 11vw);
+  max-width: 108px;
+  max-height: 108px;
+  border-radius: 22px;
+  background: linear-gradient(#fffdf2, #ffe7b8);
+  border: 3px solid #ab5027;
+  box-shadow:
+    inset 0 3px 0 white,
+    0 4px 0 #b25325;
+  padding: 6px;
+}
+.choice-tile[aria-pressed="true"],
+.keep-tile[aria-pressed="true"] {
+  outline: 4px solid #176356;
+  outline-offset: 2px;
+  background: linear-gradient(#f3fff8, #c8f0df);
+}
+.choice-art,
+.keep-art {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+#atelier-done,
+#gift-wear,
+#gift-later,
+#wardrobe-close,
+#wardrobe-look {
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0.55em 1.1em;
+  border-radius: 999px;
+  background: linear-gradient(#3bceb0, #099982);
+  color: white;
+  border: max(2px, 0.22vmin) solid #0b6859;
+  text-shadow: 0 2px 0 #095e51;
+  font-size: clamp(18px, 2.4vw, 26px);
+  box-shadow:
+    inset 0 3px 1px #98f9c8,
+    0 4px 0 #125a47;
+}
+#gift-later,
+#wardrobe-look {
+  background: linear-gradient(#fffdf2, #ffefbd);
+  color: #673327;
+  border-color: #ab5027;
+  text-shadow: none;
+  box-shadow:
+    inset 0 3px 0 white,
+    0 4px 0 #b25325;
+}
+.gift-actions,
+.wardrobe-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#wardrobe-panel {
+  position: absolute;
+  left: 50%;
+  bottom: var(--pad);
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 2 * var(--pad)));
+  padding: 12px;
+  border-radius: 32px;
+  background:
+    linear-gradient(#fff6e4e8, #efc48ae8),
+    url(/wood.webp) center/cover;
+  border: 3px solid #a34b24;
+  box-shadow:
+    inset 0 3px 0 #ffe7bc,
+    0 8px 0 #8a3d1d;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#wardrobe-hero {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 180px;
+}
+#wardrobe-hero .emi-svg {
+  height: min(32vh, 240px);
+  width: auto;
+}
+#wardrobe-hero .pal {
+  width: 84px;
+}
+#land-note {
+  z-index: 7;
+  display: grid;
+  place-items: end center;
+  padding: 0 var(--pad) calc(var(--pad) + 8px);
+  background: #6a3a2822;
+}
+#land-note .note-card {
+  width: min(520px, calc(100vw - 2 * var(--pad)));
+  padding: 0.8em 1em 1em;
+  border-radius: 1.4em;
+  background: linear-gradient(#fffdf4, #ffe7b8);
+  border: 3px solid #c56a32;
+  box-shadow: 0 10px 0 #a34b24;
+  text-align: center;
+  font-weight: 800;
+}
+#land-note-close {
+  min-width: 56px;
+  min-height: 56px;
+  margin-top: 0.5em;
+  padding: 0.55em 1.1em;
+  border-radius: 999px;
+  background: linear-gradient(#3bceb0, #099982);
+  color: white;
+  border: max(2px, 0.22vmin) solid #0b6859;
+  font-size: clamp(18px, 2.4vw, 26px);
+}
+#home-ask {
+  z-index: 6;
+}
+body.kitchen-home #reset {
+  /* kitchen back now returns toward the island */
+}
+@media (min-aspect-ratio: 9/10) and (max-aspect-ratio: 5/4) {
+  #island-art,
+  #island-art-wardrobe {
+    background-image: url(/island-square.webp);
+    background-position: center;
+  }
+  #island-art.alive,
+  #island-art-wardrobe.alive {
+    background-image: url(/island-square-alive.webp);
+  }
+  #land-kitchen {
+    left: 2%;
+    top: 34%;
+    width: 32%;
+    height: 38%;
+  }
+  #land-lab {
+    left: 36%;
+    top: 14%;
+    width: 26%;
+    height: 28%;
+  }
+  #land-meadow {
+    left: 63%;
+    top: 18%;
+    width: 16%;
+    height: 26%;
+  }
+  #land-stage {
+    left: 80%;
+    top: 34%;
+    width: 18%;
+    height: 38%;
+  }
+  #island-emi {
+    bottom: 7%;
+  }
+}
+@media (max-aspect-ratio: 9/10), (max-width: 760px) and (orientation: portrait) {
+  #island-art,
+  #island-art-wardrobe {
+    background-image: url(/island-tall.webp);
+    background-size: auto 100%;
+    background-position: center bottom;
+    background-color: #f4c98a;
+  }
+  #island-art.alive,
+  #island-art-wardrobe.alive {
+    background-image: url(/island-tall-alive.webp);
+  }
+  #land-stage {
+    left: 22%;
+    top: 12%;
+    width: 56%;
+    height: 13%;
+  }
+  #land-lab {
+    left: 18%;
+    top: 27%;
+    width: 64%;
+    height: 14%;
+  }
+  #land-meadow {
+    left: 16%;
+    top: 43%;
+    width: 68%;
+    height: 13%;
+  }
+  #land-kitchen {
+    left: 12%;
+    top: 58%;
+    width: 76%;
+    height: 18%;
+  }
+  #island-emi {
+    width: min(38vw, 180px);
+    bottom: 1%;
+  }
+  .guest.one {
+    left: 6%;
+    bottom: 22%;
+  }
+  .guest.two {
+    left: auto;
+    right: 8%;
+    bottom: 22%;
+  }
+  .guest.three {
+    left: 38%;
+    bottom: 18%;
+  }
+  #atelier-hero .emi-svg,
+  #gift-hero .emi-svg {
+    height: min(34vh, 280px);
+  }
+  .choice-tile,
+  .keep-tile {
+    width: 72px;
+    height: 72px;
+  }
+}
+@media (max-width: 600px) {
+  #festival-speech,
+  #atelier-speech,
+  #gift-speech {
+    top: 10px;
+    font-size: 15px;
+    max-width: calc(100vw - 88px);
+  }
+  .land .plaque {
+    font-size: 11px;
+    padding: 0.22em 0.5em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guest,
+  .festival-glow {
+    transition: none;
+  }
+}

@@ -8,7 +8,7 @@ Emi to fikcyjna organizatorka wędrownego festiwalu. Cztery krainy mają własne
 
 Matematyka jest potrzebna do wykonania ruchu. Gracz przewiduje, układa, widzi skutek, może cofnąć i pokazać swój sposób. Zamknięty koszyk, gotowy szyk lub zagrany refren to rezultat działania. Nie ma quizu między scenami, punktów, rankingu, serii dni, reklam ani nagród za tempo. Głos i obraz mają prowadzić bez wymagania lektury.
 
-**Wdrożone:** Kuchnia Obłoczków i zamówienia `8 + 5`, `9 + 4` oraz `7 + 3`. Działa karteczka, przewidywanie, dotyk, przeciąganie, cofanie, pomoc z pokazem jednego ruchu, polski głos i gra offline po pierwszym pełnym pobraniu. Publiczne wdrożenie jest na GitHub Pages. **Do odbioru:** próby na docelowym tablecie i obserwacja poza ekranem. **Plan:** pozostałe misje i krainy, adaptacja, pełniejszy lokalny postęp i ewentualny Firebase Hosting.
+**Wdrożone:** Wyspa Festiwalu na Wyspach Pary, pracownia wyglądu organizatorki, pamiątki z kuchni oraz Kuchnia Obłoczków z zamówieniami `8 + 5`, `9 + 4` i `7 + 3`. Działa karteczka, przewidywanie, dotyk, przeciąganie, cofanie, pomoc z pokazem jednego ruchu, polski głos i gra offline po pierwszym pełnym pobraniu. Publiczne wdrożenie jest na GitHub Pages. **Do odbioru:** próby na docelowym tablecie i obserwacja poza ekranem. **Plan:** pozostałe misje i krainy, adaptacja, pełniejszy lokalny postęp i ewentualny Firebase Hosting.
 
 ## Cztery autorskie motywy
 

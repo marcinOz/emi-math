@@ -10,9 +10,9 @@
     <meta name="google" content="notranslate" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.png" />
-    <title>Kuchnia Obłoczków • Dostawa bao</title>
+    <title>Festiwal na Wyspach Pary</title>
   </head>
-  <body class="ticket">
+  <body class="atelier">
     <div id="room" aria-hidden="true">
       <div class="kitchen"></div>
       <div class="counter"></div>
@@ -30,7 +30,7 @@
     </div>
     <canvas id="scene" aria-hidden="true"></canvas>
     <header>
-      <button id="reset" title="Wróć na początek" aria-label="Wróć na początek">
+      <button id="reset" title="Wróć na wyspę" aria-label="Wróć na wyspę">
         <svg viewBox="0 0 32 32"><path d="M14 6 4 16l10 10 M5 16h22" /></svg>
       </button>
       <button id="mute" title="Wycisz" aria-label="Wycisz" aria-pressed="false">
@@ -99,23 +99,127 @@
       <div class="choices stack">
         <button id="next">Nowe zamówienie</button>
         <button id="again">Jeszcze raz</button>
-        <button id="finish">Koniec</button>
+        <button id="finish">Na wyspę</button>
       </div>
     </section>
     <section id="farewell" class="card" hidden aria-labelledby="farewell-title">
       <p class="from">Kucharz dziękuje</p>
       <h2 id="farewell-title">Dziękuję, że pomogłaś w kuchni!</h2>
       <p>Możesz wrócić, kiedy tylko zechcesz.</p>
-      <button id="replay">Zagraj jeszcze raz</button>
+      <button id="replay">Na wyspę</button>
     </section>
     <section id="restart" class="card" hidden aria-labelledby="restart-title">
-      <h2 id="restart-title">Zaczynamy od nowa?</h2>
-      <p>Możesz też wrócić do pakowania.</p>
+      <h2 id="restart-title">Wrócić na wyspę?</h2>
+      <p>Możesz też zostać w kuchni.</p>
       <div class="choices">
-        <button id="restart-yes">Tak, od nowa</button>
-        <button id="restart-no">Wracamy</button>
+        <button id="restart-yes">Na wyspę</button>
+        <button id="restart-no">Zostajemy</button>
       </div>
     </section>
+    <div id="atelier">
+      <div id="atelier-art" class="festival-bg"></div>
+      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+        <svg viewBox="0 0 32 32">
+          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
+          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path class="off" d="M22 12l7 8m0-8-7 8" />
+        </svg>
+      </button>
+      <button id="atelier-speech">Wybierz fryzurę, kolor stroju i przyjaciela.</button>
+      <div id="atelier-stage">
+        <div></div>
+        <div id="atelier-hero"></div>
+        <div class="choice-tray">
+          <div class="choice-row" id="hair-row"></div>
+          <div class="choice-row" id="outfit-row"></div>
+          <div class="choice-row" id="friend-row"></div>
+          <div class="gift-actions">
+            <button id="atelier-done">Na wyspę</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="festival" hidden data-awake="0">
+      <div id="island-art" class="festival-bg"></div>
+      <div class="festival-glow"></div>
+      <div class="guest one" aria-hidden="true"></div>
+      <div class="guest two" aria-hidden="true"></div>
+      <div class="guest three" aria-hidden="true"></div>
+      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+        <svg viewBox="0 0 32 32">
+          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
+          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path class="off" d="M22 12l7 8m0-8-7 8" />
+        </svg>
+      </button>
+      <button id="festival-speech">To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.</button>
+      <button class="land" id="land-kitchen" aria-label="Kuchnia Obłoczków">
+        <span class="plaque">Kuchnia Obłoczków</span>
+      </button>
+      <button class="land" id="land-stage" aria-label="Scena Iskier">
+        <span class="plaque">Scena Iskier</span>
+      </button>
+      <button class="land" id="land-lab" aria-label="Pracownia Eliksirów">
+        <span class="plaque">Pracownia Eliksirów</span>
+      </button>
+      <button class="land" id="land-meadow" aria-label="Mapa Polany i Lotów">
+        <span class="plaque">Mapa Polany i Lotów</span>
+      </button>
+      <button id="island-emi" aria-label="Zmień wygląd"></button>
+      <button id="wardrobe-open" title="Pamiątki" aria-label="Pamiątki">
+        <svg viewBox="0 0 32 32">
+          <path d="M6 12h20v14H6z" />
+          <path d="M6 12 10 6h12l4 6" />
+          <path d="M16 12v14" />
+        </svg>
+      </button>
+    </div>
+    <div id="wardrobe" hidden>
+      <div id="island-art-wardrobe" class="festival-bg"></div>
+      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+        <svg viewBox="0 0 32 32">
+          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
+          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path class="off" d="M22 12l7 8m0-8-7 8" />
+        </svg>
+      </button>
+      <div id="wardrobe-panel">
+        <div id="wardrobe-hero"></div>
+        <div class="choice-row" id="keep-row"></div>
+        <div class="wardrobe-actions">
+          <button id="wardrobe-look">Wygląd</button>
+          <button id="wardrobe-close">Na wyspę</button>
+        </div>
+      </div>
+    </div>
+    <div id="gift" hidden>
+      <div id="gift-art" class="festival-bg"></div>
+      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+        <svg viewBox="0 0 32 32">
+          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
+          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path class="off" d="M22 12l7 8m0-8-7 8" />
+        </svg>
+      </button>
+      <button id="gift-speech">Kucharz daje Ci prezent!</button>
+      <div id="gift-stage">
+        <div></div>
+        <div id="gift-hero"></div>
+        <div class="choice-tray">
+          <div class="choice-row" id="gift-keep"></div>
+          <div class="gift-actions">
+            <button id="gift-wear">Załóż</button>
+            <button id="gift-later">Później</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="land-note" hidden>
+      <div class="note-card">
+        <p id="land-note-copy">Ta kraina jeszcze odpoczywa.</p>
+        <button id="land-note-close">Wracamy</button>
+      </div>
+    </div>
     <div id="stamp" hidden aria-hidden="true">13</div>
     <footer>
       <button id="undo" title="Cofnij" aria-label="Cofnij">
