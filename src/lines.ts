@@ -27,7 +27,7 @@ export const islandAwake = {
 
 export const kitchenIntro = {
   caption:
-    "Tu jest Kuchnia Obłoczków. Pomóż kucharzowi, czerwonej pandzie, przygotować i spakować ciepłe bao dla gości festiwalu. Każdy czeka na swoje zamówienie!",
+    "Tu jest Kuchnia Obłoczków. Pomóż kucharzowi, czerwonej pandzie, przygotować i spakować ciepłe bao dla gości festiwalu. Każdy czeka na swoje zamówienie! Ukończ trzy różne zamówienia, a dostaniesz pamiątki kucharza.",
   recording: "kitchenland.mp3",
 } as const satisfies Prompt;
 

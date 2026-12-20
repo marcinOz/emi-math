@@ -54,6 +54,8 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
   assert.match(kitchenIntro.caption, /Kuchnia Obłoczków/);
   assert.match(kitchenIntro.caption, /czerwonej pandzie/);
   assert.match(kitchenIntro.caption, /bao/);
+  assert.match(kitchenIntro.caption, /trzy różne zamówienia/);
+  assert.match(kitchenIntro.caption, /pamiątki kucharza/);
   assert.equal(kitchenIntro.recording, "kitchenland.mp3");
   assert.equal(predictChoices.caption, "Wybierz liczbę albo nie wiem.");
   assert.equal(predictChoices.recording, "predictchoices.mp3");
@@ -78,9 +80,17 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
     predictChoices.recording,
     eightPlusFive.prompts.ticket.recording,
     eightPlusFive.prompts.predict.recording,
+    "leavehint.mp3",
   ]) {
     assert.equal(voice(recording), true, recording);
   }
+  const html = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
+  assert.match(html, /pamiątki kucharza/);
+  assert.equal(main.includes("leavehint.mp3"), true);
+  assert.equal(
+    main.includes("playAll([kitchenIntro, game.mission.prompts.ticket])"),
+    true,
+  );
 });
 
 test("Solved-order Chef lines congratulate, encourage a near miss, or celebrate a shared discovery", () => {
