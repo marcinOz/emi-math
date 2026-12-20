@@ -179,7 +179,7 @@ async function load() {
   await enterFestival();
   await enterKitchen();
   const start = await page.locator("#equation").getAttribute("aria-label");
-  assert.match(start ?? "", /^(8 \+ 5|9 \+ 4|7 \+ 3)$/);
+  assert.match(start ?? "", /^(8 \+ 5|9 \+ 4|7 \+ 3|6 \+ 4|9 \+ 5|7 \+ 6)$/);
 }
 async function solve() {
   const start = await page.locator("#equation").getAttribute("aria-label");
@@ -207,7 +207,10 @@ async function solve() {
     page.locator("#choice").waitFor(),
   ]);
   if (await page.locator("#gift").isVisible()) {
-    assert.match(await page.locator("#gift-title").textContent(), /Udało Ci się/);
+    assert.match(
+      await page.locator("#gift-title").textContent(),
+      /Udało Ci się/,
+    );
     await tap("gift-later");
     await page.locator("#land-kitchen").waitFor();
     return;
@@ -227,12 +230,18 @@ try {
   await waitSpoken("voice/haircolor.mp3");
   assert.match(await lastSpoken(), /voice\/haircolor\.mp3/);
   assert.doesNotMatch(await lastSpoken(), /voice\/hair\.mp3/);
-  assert.match(await page.locator("#atelier-speech").innerText(), /kolor włosów/i);
+  assert.match(
+    await page.locator("#atelier-speech").innerText(),
+    /kolor włosów/i,
+  );
   await tap("button[data-eye-color='blue']");
   await waitSpoken("voice/eyecolor.mp3");
   assert.match(await lastSpoken(), /voice\/eyecolor\.mp3/);
   assert.doesNotMatch(await lastSpoken(), /voice\/hair\.mp3/);
-  assert.match(await page.locator("#atelier-speech").innerText(), /kolor oczu/i);
+  assert.match(
+    await page.locator("#atelier-speech").innerText(),
+    /kolor oczu/i,
+  );
   await tap("button[data-outfit='mint']");
   await waitSpoken("voice/outfit.mp3");
   assert.match(await lastSpoken(), /voice\/outfit\.mp3/);
@@ -281,8 +290,9 @@ try {
   await tap("ticket-speech");
   await page.waitForFunction(
     () =>
-      (window.__spoken ?? []).filter((src) => src.includes("voice/ticket85.mp3"))
-        .length >= 2,
+      (window.__spoken ?? []).filter((src) =>
+        src.includes("voice/ticket85.mp3"),
+      ).length >= 2,
     null,
     { timeout: 20000 },
   );
@@ -290,7 +300,9 @@ try {
   await page.locator("#predict").waitFor();
   await waitSpoken("voice/predict.mp3");
   await waitSpoken("voice/predictchoices.mp3", 20000);
-  console.log("voice lines: creator, island intro, kitchen intro, making-to-10");
+  console.log(
+    "voice lines: creator, island intro, kitchen intro, making-to-10",
+  );
   await page.goto(origin);
   await enterFestival();
   await page.locator("#ticket").waitFor();
@@ -309,9 +321,15 @@ try {
     .filter(
       (path) =>
         /^(src|public|tests|tools|docs|node_modules)\//.test(path) ||
-        /(?:^|\/)(package(?:-lock)?|tsconfig[^/]*|firebase)\.json$|\.(?:ts|map|zip)$/.test(path),
+        /(?:^|\/)(package(?:-lock)?|tsconfig[^/]*|firebase)\.json$|\.(?:ts|map|zip)$/.test(
+          path,
+        ),
     );
-  assert.deepEqual(nonGameFiles, [], "Offline storage must only hold game assets");
+  assert.deepEqual(
+    nonGameFiles,
+    [],
+    "Offline storage must only hold game assets",
+  );
   assert(files.includes(`${scope}manifest.webmanifest`));
   assert(files.includes(`${scope}voice/found85.mp3`));
   console.log("worker cached", files.length, "assets in", scope);

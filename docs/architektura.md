@@ -10,7 +10,7 @@ Vite bierze [szablon `src/index.html`](../src/index.html) oraz moduły z `src/`;
 
 | Warstwa | Odpowiedzialność |
 |---|---|
-| `src/missions.ts` | Definicje misji i zakresy: koszyk 10 miejsc, tacka 5, `Slot` wynika z listy 15 pozycji. `Mission` przyjmuje start 5–9, dostawę 1–5, czysty warunek `ready` na `Counts` oraz komplet podpisów i nazw nagrań dla wszystkich `Cue`. Nazwa nagrania musi kończyć się na `.mp3`. Kuchnia ma trzy zamówienia: `eightPlusFive`, `ninePlusFour` i `sevenPlusThree`. |
+| `src/missions.ts` | Definicje misji i zakresy: koszyk 10 miejsc, tacka 6, `Slot` wynika z listy 16 pozycji. `Mission` przyjmuje start 5–9, dostawę 1–6, czysty warunek `ready` na `Counts` oraz komplet podpisów i nazw nagrań dla wszystkich `Cue`. Nazwa nagrania musi kończyć się na `.mp3`. Kuchnia ma sześć zamówień: `eightPlusFive`, `ninePlusFour`, `sevenPlusThree`, `sixPlusFour`, `ninePlusFive` i `sevenPlusSix`. |
 | `src/game.ts` | `initial` buduje stan i odrzuca cel nieosiągalny przy danej pojemności. Czysty i deterministyczny `reduce` przyjmuje `Game` i `Action`, zwraca nowy stan bez DOM, Three.js, zegara, losowości czy I/O. `counts`, `equation`, `split`, `stepOf` i `slotInfo` czytają tę samą planszę co akcje. |
 | `src/main.ts` | Prowadzi ekran tytułowy, zapisy gry, pracownię wyglądu, wyspę festiwalu, kuchnię i pamiątki. W kuchni obsługuje karteczkę, przewidywanie, pakowanie i wybór po dostawie, wywołuje `reduce`, synchronizuje scenę, równanie, podpisy i głos. Przerwanie gestu nie wykonuje ruchu. Przeładowanie wraca na ekran tytułowy. Zapis wyglądu, ukończonych karteczek i pamiątek trafia tylko do `localStorage`. |
 | `src/festival.ts`, `src/saves.ts`, `src/look.ts`, `src/festival-ui.ts`, `src/title-ui.ts` | Lokalny zapis festiwalu w trzech slotach, migracja starego pojedynczego zapisu, malowane postacie, przyjaciele i pamiątki oraz składanie ekranów tytułu, zapisów, wyspy, pracowni i prezentu. Kolor włosów i oczu powstaje z masek i przemalowania zachowującego światłocień. Runda kuchni wymaga trzech różnych zamówień; dopiero wtedy kucharz daje czapkę, przypinkę i fartuszek. Powtórka nie daje drugiej pamiątki. Wyjście przed końcem rundy nie przyznaje prezentu. Nowy start zajmuje wolny slot i nie nadpisuje istniejącego zapisu. |
@@ -22,14 +22,14 @@ Vite bierze [szablon `src/index.html`](../src/index.html) oraz moduły z `src/`;
 
 Kompilator działa w trybie `strict`, z `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` i sprawdzaniem zwrotów. `tsconfig.logic.json` ogranicza reguły do ES2022 bez DOM, `tsconfig.worker.json` sprawdza workera z biblioteką WebWorker, a główny `tsconfig.json` sprawdza aplikację i kontrakty testowe. Typowanie nie zastępuje testu osiągalności celu ani kontroli sensu poleceń, nagrań i układu na urządzeniu.
 
-## Zamówienia `9 + 4` i `7 + 3`
+## Zamówienia `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6`
 
-Oba warianty współdzielą planszę, modele i zasady z `8 + 5`.
+Wszystkie warianty współdzielą planszę, modele i zasady z `8 + 5`.
 
-1. W `src/missions.ts` `ninePlusFour` ma start 9 i dostawę 4; `sevenPlusThree` ma start 7 i dostawę 3. Cel zostaje `fillBasket`.
-2. Każde zamówienie ma własną karteczkę oraz nagranie `found`. Przy `9 + 4` jedna bułka jest w koszyku i trzy na tacce. Przy `7 + 3` wszystkie trzy listki mieszczą się w koszyku. Po odkryciu listków dymek kucharza mówi o typie dziecka: trafiony, inna liczba albo **Nie wiem**.
-3. Testy w `tests/game.test.ts` sprawdzają karteczkę, przewidywanie, pasek kroków, podpowiedź wolnych miejsc, zablokowane **Zapakuj**, rozkład `1 + 3` oraz dokładne `7 + 3 = 10`.
-4. Jeśli zmieniasz cel, np. na pozostawienie czterech sztuk na tacce, zachowaj czysty `ready` i dopasuj wskazówki, bo pełny koszyk nie musi już oznaczać sukcesu. Nowy rodzaj ruchu wymaga dodania przypadku w `Action` oraz w `reduce`. Inny układ, np. dostawa sześciu, wymaga najpierw rozszerzenia kontraktu pojemności, testów i widoku.
+1. W `src/missions.ts` `ninePlusFour` ma start 9 i dostawę 4; `sevenPlusThree` ma start 7 i dostawę 3; `sixPlusFour` ma start 6 i dostawę 4; `ninePlusFive` ma start 9 i dostawę 5; `sevenPlusSix` ma start 7 i dostawę 6. Cel zostaje `fillBasket`. Tacka ma sześć miejsc. Przy dostawie do 5 bao zostaje dotychczasowy układ 3+2; przy sześciu bao tacka układa 2×3.
+2. Każde zamówienie ma własną karteczkę oraz nagranie `found`. Przy `9 + 4` jedna bułka jest w koszyku i trzy na tacce. Przy `9 + 5` jedna jest w koszyku i cztery na tacce. Przy `7 + 6` trzy są w koszyku i trzy na tacce. Przy `7 + 3` i `6 + 4` wszystkie listki mieszczą się w koszyku. Po odkryciu listków dymek kucharza mówi o typie dziecka: trafiony, inna liczba albo **Nie wiem**.
+3. Testy w `tests/game.test.ts` sprawdzają karteczkę, przewidywanie, pasek kroków, podpowiedź wolnych miejsc, zablokowane **Zapakuj**, rozkłady `1 + 3`, `1 + 4` i `3 + 3` oraz dokładne `7 + 3 = 10` i `6 + 4 = 10`.
+4. Jeśli zmieniasz cel, np. na pozostawienie czterech sztuk na tacce, zachowaj czysty `ready` i dopasuj wskazówki, bo pełny koszyk nie musi już oznaczać sukcesu. Nowy rodzaj ruchu wymaga dodania przypadku w `Action` oraz w `reduce`. Dostawa większa niż sześć wymaga kolejnego rozszerzenia kontraktu pojemności, testów i widoku.
 5. Zbuduj wersję docelową i przejdź [testy dotyku, głosu i offline](tablet-i-testy.md).
 
 ## Zasoby
