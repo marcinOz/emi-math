@@ -146,6 +146,34 @@ export function steamerDoneSpeech(game: SteamerGame): Prompt {
   return doneMiss;
 }
 
+export function steamerTierLabel(tens: number): string {
+  if (tens === 1) return "pełne piętro";
+  if (tens >= 2 && tens <= 4) return "pełne piętra";
+  return "pełnych pięter";
+}
+
+export function steamerGuessReveal(
+  game: SteamerGame,
+): Readonly<{ match: boolean; text: string }> | null {
+  if (game.prediction === null) return null;
+  const total = game.mission.total;
+  const tens = steamerTens(total);
+  if (game.prediction === tens)
+    return {
+      match: true,
+      text: `Trafiłaś! Twój typ ${tens} to strzał w dziesiątkę!`,
+    };
+  if (game.prediction === "unknown")
+    return {
+      match: false,
+      text: `Razem jest ${total} — świetnie sprawdzone!`,
+    };
+  return {
+    match: false,
+    text: `Blisko! Twój typ to ${game.prediction}, a razem jest ${total} — świetnie sprawdzone!`,
+  };
+}
+
 export function steamerStep(game: SteamerGame): 1 | 2 | 3 {
   if (game.stage !== "play" && game.stage !== "packed" && game.stage !== "conserved")
     return 1;

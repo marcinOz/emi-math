@@ -91,7 +91,11 @@ export class SteamerDiorama {
     const speechH = speechVisible
       ? Math.max(speech.getBoundingClientRect().height, 64)
       : 0;
-    const top = headerBottom + speechH + 12;
+    const top =
+      headerBottom +
+      speechH +
+      12 +
+      (portrait ? 36 : 0);
     const cardStage = ["ticket", "predict", "choice", "farewell", "reset"].some(
       (name) => document.body.classList.contains(name),
     );
@@ -130,14 +134,15 @@ export class SteamerDiorama {
     const needH = portrait
       ? (showStack ? stackH + gap : 0) + vesselH + gap + looseRows
       : Math.max(vesselH, showStack ? stackH : 0, looseRows);
-    const availW = w - 28;
+    const margin = portrait ? 16 : 28;
+    const availW = w - 2 * margin;
     const availH = h - top - dock - 16;
     const minU = 64;
     let u = Math.min(availW / needW, availH / needH, portrait ? 78 : 86);
     u = Math.max(minU, u);
     const size = Math.max(56, Math.floor(0.943 * u - 9));
     const fittedW = needW * u;
-    const vesselScale = Math.min(1, Math.max(0.72, (availW - 8) / fittedW));
+    const vesselScale = Math.min(1, Math.max(0.62, availW / fittedW));
     this.renderer.setPixelRatio(
       Math.min(devicePixelRatio, 2, Math.sqrt(3100000 / (w * h))),
     );
@@ -205,11 +210,21 @@ export class SteamerDiorama {
       const left = showStack
         ? w / 2 + stackX * u - (vesselW * u * vesselScale) / 2
         : w / 2 + basketX * u - (vesselW * u * vesselScale) / 2;
-      const shift =
-        right > w - 12 ? (w - 12 - right) / u : left < 12 ? (12 - left) / u : 0;
+      let shift = 0;
+      if (left < margin) shift = (margin - left) / u;
+      else if (right > w - margin) shift = (w - margin - right) / u;
       stackX += shift;
       basketX += shift;
       looseX += shift;
+      const leftAfter = showStack
+        ? w / 2 + stackX * u - (vesselW * u * vesselScale) / 2
+        : w / 2 + basketX * u - (vesselW * u * vesselScale) / 2;
+      if (leftAfter < margin) {
+        const extra = (margin - leftAfter) / u;
+        stackX += extra;
+        basketX += extra;
+        looseX += extra;
+      }
     }
 
     this.slots = BASKET_SLOTS.map((slot) => {

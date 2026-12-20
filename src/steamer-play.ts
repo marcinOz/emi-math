@@ -3,10 +3,12 @@ import {
   reduceSteamer,
   steamerCounts,
   steamerEquation,
+  steamerGuessReveal,
   steamerPrompt,
   steamerReady,
   steamerStep,
   steamerStepLabels,
+  steamerTierLabel,
   type SteamerAction,
   type SteamerGame,
 } from "./steamer-game";
@@ -19,9 +21,6 @@ import {
 } from "./steamers";
 import { SteamerDiorama } from "./steamer-view";
 import type { Answer } from "./game";
-import { guessReveal } from "./game";
-import { steamerTens } from "./steamers";
-
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 
@@ -74,6 +73,8 @@ export function createSteamerPlay(hooks: {
     const counts = steamerCounts(game.board);
     $("#tens-count").textContent = String(counts.tens);
     $("#ones-count").textContent = String(counts.ones);
+    const tensLabel = $("#place-counter p span");
+    if (tensLabel) tensLabel.textContent = steamerTierLabel(counts.tens);
     const nums = steamerEquation(game);
     const eq = $("#equation");
     eq.setAttribute("aria-label", nums);
@@ -177,15 +178,13 @@ export function createSteamerPlay(hooks: {
     else if (game.prediction !== null)
       chip.textContent = `Twój typ: ${game.prediction}`;
     const reveal = $("#guess-reveal");
-    const tens = steamerTens(game.mission.total);
-    const outcome =
-      game.prediction === null ? null : guessReveal(game.prediction, tens);
+    const outcome = steamerGuessReveal(game);
     reveal.hidden =
       !(game.stage === "packed" || game.stage === "conserved") ||
       outcome === null ||
       game.confirmReset;
     if (outcome) {
-      reveal.textContent = outcome.text.replace("razem jest", "pełnych pięter jest");
+      reveal.textContent = outcome.text;
       reveal.dataset["match"] = String(outcome.match);
     }
     $("#place-counter").hidden =

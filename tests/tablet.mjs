@@ -453,6 +453,14 @@ try {
   );
   assert.equal(await page.locator("#tens-count").innerText(), "1");
   assert.equal(await page.locator("#ones-count").innerText(), "6");
+  assert.equal(
+    await page.locator("#place-counter p").first().locator("span").innerText(),
+    "pełne piętro",
+  );
+  assert.equal(
+    await page.locator("#guess-reveal").innerText(),
+    "Razem jest 16 — świetnie sprawdzone!",
+  );
   await tap("button.tier-spot[data-tier='0']");
   await waitSpoken("voice/same16.mp3", 20000);
   assert.equal(await page.locator("#ones-count").innerText(), "16");

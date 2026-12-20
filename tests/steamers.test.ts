@@ -7,8 +7,10 @@ import {
   reduceSteamer,
   steamerCounts,
   steamerEquation,
+  steamerGuessReveal,
   steamerPieces,
   steamerReady,
+  steamerTierLabel,
   type SteamerGame,
 } from "../src/steamer-game.ts";
 import {
@@ -192,6 +194,41 @@ test("Steamer progress stays compatible with older kitchen saves", () => {
   const again = completeSteamer(three.save, "16");
   assert.deepEqual(again.gifts, []);
   assert.deepEqual(completeSteamer(emptySave(), "16").save.completed, ["16"]);
+});
+
+test("Packed steamer banner names the bao total, not the tier count", () => {
+  const sixteen = seal(packCount(play(sixteenBao), 10));
+  const twelve = seal(packCount(play(twelveBao), 10));
+  let twenty = seal(packCount(play(twentyBao), 10));
+  twenty = seal(packCount(twenty, 10));
+  assert.equal(
+    steamerGuessReveal(sixteen)?.text,
+    "Razem jest 16 — świetnie sprawdzone!",
+  );
+  assert.equal(
+    steamerGuessReveal(twelve)?.text,
+    "Razem jest 12 — świetnie sprawdzone!",
+  );
+  assert.equal(
+    steamerGuessReveal(twenty)?.text,
+    "Razem jest 20 — świetnie sprawdzone!",
+  );
+  const missed = reduceSteamer(begin(initialSteamer(sixteenBao)), {
+    type: "predict",
+    answer: 0,
+  });
+  const packedMiss = seal(packCount(missed, 10));
+  assert.equal(
+    steamerGuessReveal(packedMiss)?.text,
+    "Blisko! Twój typ to 0, a razem jest 16 — świetnie sprawdzone!",
+  );
+});
+
+test("Steamer counter uses Polish singular and plural tier labels", () => {
+  assert.equal(steamerTierLabel(0), "pełnych pięter");
+  assert.equal(steamerTierLabel(1), "pełne piętro");
+  assert.equal(steamerTierLabel(2), "pełne piętra");
+  assert.equal(steamerTierLabel(5), "pełnych pięter");
 });
 
 test("Every steamer prompt has a matching Polish recording", () => {
