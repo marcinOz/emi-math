@@ -882,9 +882,6 @@ function paintRoundProgress() {
   $("#round-hint").textContent = progress.complete
     ? "Runda ukończona. Pamiątki są w szafie."
     : roundCopy.progress;
-  $("#ticket-rule").textContent = progress.complete
-    ? "Runda ukończona. Pamiątki są w szafie."
-    : roundCopy.progress;
 }
 function showGift(kinds: readonly Keepsake[]) {
   place = "gift";

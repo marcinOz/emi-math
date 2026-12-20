@@ -262,8 +262,9 @@ try {
   await tap("land-kitchen");
   await page.locator("#ticket").waitFor();
   await waitSpoken("voice/kitchenland.mp3");
-  assert.match(await page.locator("#ticket-rule").innerText(), /pamiątki kucharza/);
   assert.match(await page.locator("#line").innerText(), /trzy różne zamówienia/);
+  assert.match(await page.locator("#line").innerText(), /pamiątki kucharza/);
+  assert.equal(await page.locator("#speech").isVisible(), true);
   const kitchenIntroPlays = (await spoken()).filter((src) =>
     src.includes("voice/kitchenland.mp3"),
   ).length;

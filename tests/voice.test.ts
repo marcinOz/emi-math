@@ -85,7 +85,6 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
     assert.equal(voice(recording), true, recording);
   }
   const html = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
-  assert.match(html, /id="ticket-rule"/);
   assert.match(html, /pamiątki kucharza/);
   assert.equal(main.includes("leavehint.mp3"), true);
   assert.equal(

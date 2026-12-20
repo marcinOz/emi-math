@@ -222,7 +222,9 @@ export class Diorama {
     };
     const headerBottom =
       document.querySelector("header")?.getBoundingClientRect().bottom ?? 72;
-    const speechBox = visibleBox(document.getElementById("speech"));
+    const speechBox = document.body.classList.contains("kitchen-intro")
+      ? null
+      : visibleBox(document.getElementById("speech"));
     const speechReserve = speechBox ? Math.max(speechBox.height, 64) + 20 : 10;
     const minTopPx = Math.max(
       headerBottom + speechReserve,
