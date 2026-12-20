@@ -7,6 +7,7 @@ import {
   counts,
   equation,
   guessReveal,
+  kitchenPrompt,
   slotInfo,
   stepOf,
   stepLabels,
@@ -179,7 +180,7 @@ for (let i = 0; i < 29; i++) {
 }
 const scene = new Diorama(canvas, game.board, buttons);
 scene.rebuild(game.board, game.mission.flavor);
-const prompt = () => game.mission.prompts[game.cue];
+const prompt = () => kitchenPrompt(game);
 const repeat = () => {
   if (place === "kitchen" && game.cue === "predict")
     playAll([prompt(), predictChoices]);
@@ -258,12 +259,12 @@ function show(id: string, on: boolean) {
   $(id).hidden = !on;
 }
 function render() {
-  const { board, cue, mission, stage } = game;
+  const { board, mission, stage } = game;
   const packing = board.phase === "packing";
   const checked = board.phase !== "packing";
   const closed = board.phase === "closed";
   const celebrate = board.phase === "celebrate";
-  line.textContent = kitchenSpeech?.caption ?? mission.prompts[cue].caption;
+  line.textContent = kitchenSpeech?.caption ?? kitchenPrompt(game).caption;
   document.body.className = [
     stage,
     checked ? "checked" : "",

@@ -11,7 +11,13 @@ import {
   titleNewAdventure,
   titleWelcome,
 } from "../src/lines.ts";
-import { eightPlusFive } from "../src/missions.ts";
+import {
+  doneHit,
+  doneMiss,
+  doneUnknown,
+  eightPlusFive,
+  kitchenOrders,
+} from "../src/missions.ts";
 
 const voice = (name: string) =>
   existsSync(new URL(`../public/voice/${name}`, import.meta.url));
@@ -72,6 +78,34 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
     predictChoices.recording,
     eightPlusFive.prompts.ticket.recording,
     eightPlusFive.prompts.predict.recording,
+  ]) {
+    assert.equal(voice(recording), true, recording);
+  }
+});
+
+test("Solved-order Chef lines congratulate, encourage a near miss, or celebrate a shared discovery", () => {
+  assert.equal(doneHit.caption, "Gratulacje! Podałaś poprawną odpowiedź!");
+  assert.equal(doneHit.recording, "donehit.mp3");
+  assert.equal(doneMiss.caption, "Prawie! Teraz już znamy wynik!");
+  assert.equal(doneMiss.recording, "donemiss.mp3");
+  assert.equal(
+    doneUnknown.caption,
+    "Świetnie! Razem odkryliśmy poprawną odpowiedź!",
+  );
+  assert.equal(doneUnknown.recording, "doneunknown.mp3");
+  for (const mission of kitchenOrders) {
+    assert.equal(mission.prompts.done.recording, "doneunknown.mp3");
+    assert.equal(
+      mission.prompts.done.caption.includes("w koszyku i"),
+      false,
+    );
+  }
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.equal(main.includes("kitchenPrompt(game)"), true);
+  for (const recording of [
+    doneHit.recording,
+    doneMiss.recording,
+    doneUnknown.recording,
   ]) {
     assert.equal(voice(recording), true, recording);
   }

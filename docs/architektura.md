@@ -27,7 +27,7 @@ Kompilator działa w trybie `strict`, z `noUncheckedIndexedAccess`, `exactOption
 Oba warianty współdzielą planszę, modele i zasady z `8 + 5`.
 
 1. W `src/missions.ts` `ninePlusFour` ma start 9 i dostawę 4; `sevenPlusThree` ma start 7 i dostawę 3. Cel zostaje `fillBasket`.
-2. Każde zamówienie ma własną karteczkę oraz nagrania `found` i `done`. Przy `9 + 4` jedna bułka jest w koszyku i trzy na tacce. Przy `7 + 3` wszystkie trzy listki mieszczą się w koszyku.
+2. Każde zamówienie ma własną karteczkę oraz nagranie `found`. Przy `9 + 4` jedna bułka jest w koszyku i trzy na tacce. Przy `7 + 3` wszystkie trzy listki mieszczą się w koszyku. Po odkryciu listków dymek kucharza mówi o typie dziecka: trafiony, inna liczba albo **Nie wiem**.
 3. Testy w `tests/game.test.ts` sprawdzają karteczkę, przewidywanie, pasek kroków, podpowiedź wolnych miejsc, zablokowane **Zapakuj**, rozkład `1 + 3` oraz dokładne `7 + 3 = 10`.
 4. Jeśli zmieniasz cel, np. na pozostawienie czterech sztuk na tacce, zachowaj czysty `ready` i dopasuj wskazówki, bo pełny koszyk nie musi już oznaczać sukcesu. Nowy rodzaj ruchu wymaga dodania przypadku w `Action` oraz w `reduce`. Inny układ, np. dostawa sześciu, wymaga najpierw rozszerzenia kontraktu pojemności, testów i widoku.
 5. Zbuduj wersję docelową i przejdź [testy dotyku, głosu i offline](tablet-i-testy.md).
