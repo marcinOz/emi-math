@@ -68,16 +68,16 @@ export const keepsakeCopy = {
 } as const;
 
 export const roundCopy = {
-  progress: "Ukończ trzy różne zamówienia, a kucharz da Ci prezent.",
+  progress: "Ukończ trzy różne zamówienia, a dostaniesz pamiątki kucharza.",
   remaining: (left: number) =>
     left === 1
-      ? "Zostało jeszcze jedno zamówienie do prezentu kucharza."
-      : `Zostały jeszcze ${left} zamówienia do prezentu kucharza.`,
+      ? "Zostało jeszcze jedno zamówienie do pamiątek kucharza."
+      : `Zostały jeszcze ${left} zamówienia do pamiątek kucharza.`,
   celebration: "Udało Ci się!",
   celebrationDetail:
     "Kucharz daje Ci czapkę kucharską, przypinkę z bao i haftowany fartuszek!",
   leaveHint:
-    "Możesz wrócić na wyspę. Prezent kucharza czeka po trzech różnych zamówieniach.",
+    "Możesz wrócić na wyspę. Pamiątki kucharza dostaniesz po ukończeniu trzech różnych zamówień.",
 } as const;
 
 const orderIds = kitchenCatalog;

@@ -937,6 +937,11 @@ body.farewell #speech {
   visibility: hidden;
   pointer-events: none;
 }
+body.ticket.kitchen-intro #speech {
+  visibility: visible;
+  pointer-events: auto;
+  max-width: min(42%, 460px);
+}
 .card-speech {
   min-width: 56px;
   min-height: 56px;

@@ -51,7 +51,7 @@ for key, line in {
     "friend": "Wybierz przyjaciela.",
     "readylook": "Pięknie! Chodźmy na wyspę festiwalu.",
     "island": "Jesteś na Festiwalu na Wyspach Pary. Festiwal się szykuje i budzi. Pomagaj na wyspach, najpierw w Kuchni Obłoczków. Tak obudzisz festiwal i zbierzesz pamiątki.",
-    "kitchenland": "Tu jest Kuchnia Obłoczków. Pomóż kucharzowi, czerwonej pandzie, przygotować i spakować ciepłe bao dla gości festiwalu. Każdy czeka na swoje zamówienie!",
+    "kitchenland": "Tu jest Kuchnia Obłoczków. Pomóż kucharzowi, czerwonej pandzie, przygotować i spakować ciepłe bao dla gości festiwalu. Każdy czeka na swoje zamówienie! Ukończ trzy różne zamówienia, a dostaniesz pamiątki kucharza.",
     "predictchoices": "Wybierz liczbę albo nie wiem.",
     "stageland": "Scena Iskier jeszcze odpoczywa.",
     "lablan": "Pracownia Eliksirów jeszcze odpoczywa.",
@@ -63,6 +63,7 @@ for key, line in {
     "wear": "Możesz założyć pamiątkę.",
     "awake": "Festiwal budzi się, bo pomogłaś. Możesz znowu pomóc w Kuchni Obłoczków i założyć pamiątki.",
     "homeask": "Wrócić na wyspę festiwalu?",
+    "leavehint": "Możesz wrócić na wyspę. Pamiątki kucharza dostaniesz po ukończeniu trzech różnych zamówień.",
     "staykitchen": "Dobrze, zostajemy w kuchni.",
 }.items():
     data = BytesIO()

@@ -271,7 +271,21 @@ try {
   await tap("land-kitchen");
   await page.locator("#ticket").waitFor();
   await waitSpoken("voice/kitchenland.mp3");
-  await waitSpoken("voice/ticket85.mp3", 25000);
+  assert.match(await page.locator("#line").innerText(), /trzy różne zamówienia/);
+  assert.match(await page.locator("#line").innerText(), /pamiątki kucharza/);
+  assert.equal(await page.locator("#speech").isVisible(), true);
+  const kitchenIntroPlays = (await spoken()).filter((src) =>
+    src.includes("voice/kitchenland.mp3"),
+  ).length;
+  await tap("ticket-speech");
+  await page.waitForFunction(
+    (count) =>
+      (window.__spoken ?? []).filter((src) =>
+        src.includes("voice/kitchenland.mp3"),
+      ).length > count,
+    kitchenIntroPlays,
+  );
+  await waitSpoken("voice/ticket85.mp3", 35000);
   assert.match(await lastSpoken(), /voice\/ticket85\.mp3/);
   await tap("ticket-speech");
   await page.waitForFunction(

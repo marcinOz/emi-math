@@ -142,7 +142,14 @@ function paintCaptions(text: string) {
   }
   const note = document.querySelector("#land-note-copy");
   if (note && !$("#land-note").hidden) note.textContent = text;
-  if (place === "kitchen") line.textContent = text;
+  if (place === "kitchen") {
+    line.textContent = text;
+    document.body.classList.toggle(
+      "kitchen-intro",
+      game.stage === "ticket" &&
+        kitchenSpeech?.recording === kitchenIntro.recording,
+    );
+  }
 }
 function festivalCaption(text: string, recording: `${string}.mp3`) {
   paintCaptions(text);
@@ -185,6 +192,12 @@ const prompt = () => kitchenPrompt(game);
 const repeat = () => {
   if (place === "kitchen" && game.cue === "predict")
     playAll([prompt(), predictChoices]);
+  else if (
+    place === "kitchen" &&
+    game.stage === "ticket" &&
+    nowSpeaking?.recording === kitchenIntro.recording
+  )
+    playAll([kitchenIntro, game.mission.prompts.ticket]);
   else if (nowSpeaking) play(nowSpeaking);
   else play(prompt());
 };
@@ -279,6 +292,11 @@ function render() {
     document.body.classList.contains("hit") ? "hit" : "",
     document.body.classList.contains("ten") ? "ten" : "",
     document.body.classList.contains("served") ? "served" : "",
+    place === "kitchen" &&
+    game.stage === "ticket" &&
+    kitchenSpeech?.recording === kitchenIntro.recording
+      ? "kitchen-intro"
+      : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -529,7 +547,7 @@ function dispatch(action: Action) {
       roundProgress(save).complete
         ? "Wrócić na wyspę festiwalu?"
         : roundCopy.leaveHint,
-      "homeask.mp3",
+      roundProgress(save).complete ? "homeask.mp3" : "leavehint.mp3",
     );
   if (action.type === "cancelReset")
     festivalCaption("Dobrze, zostajemy w kuchni.", "staykitchen.mp3");
