@@ -22,7 +22,10 @@ test("Creator hair color and eye color use their own Polish lines", () => {
   assert.equal(creatorLines.hairColor.recording, "haircolor.mp3");
   assert.equal(creatorLines.eyeColor.caption, "Wybierz kolor oczu.");
   assert.equal(creatorLines.eyeColor.recording, "eyecolor.mp3");
-  assert.notEqual(creatorLines.hairColor.recording, creatorLines.hair.recording);
+  assert.notEqual(
+    creatorLines.hairColor.recording,
+    creatorLines.hair.recording,
+  );
   assert.notEqual(creatorLines.eyeColor.recording, creatorLines.hair.recording);
   assert.equal(creatorLines.outfit.recording, "outfit.mp3");
   assert.equal(creatorLines.friend.recording, "friend.mp3");
@@ -46,16 +49,21 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
   assert.match(kitchenIntro.caption, /czerwonej pandzie/);
   assert.match(kitchenIntro.caption, /bao/);
   assert.equal(kitchenIntro.recording, "kitchenland.mp3");
+  assert.equal(predictChoices.caption, "Wybierz liczbę albo nie wiem.");
   assert.equal(predictChoices.recording, "predictchoices.mp3");
   assert.match(titleWelcome.caption, /kontynuować/);
   assert.match(titleNewAdventure.caption, /nową przygodę/);
   assert.equal(titleWelcome.recording, "island.mp3");
   assert.equal(titleNewAdventure.recording, "island.mp3");
   assert.match(eightPlusFive.prompts.ticket.caption, /10 bao/);
+  assert.equal(eightPlusFive.prompts.predict.caption, "Ile bao będzie razem?");
   assert.equal(eightPlusFive.prompts.predict.recording, "predict.mp3");
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.equal(main.includes("showIsland(true)"), true);
-  assert.equal(main.includes("playAll([kitchenIntro, game.mission.prompts.ticket])"), true);
+  assert.equal(
+    main.includes("playAll([kitchenIntro, game.mission.prompts.ticket])"),
+    true,
+  );
   assert.equal(main.includes("playAll([prompt(), predictChoices])"), true);
   for (const recording of [
     islandIntro.recording,

@@ -6,6 +6,7 @@ import {
   reduce,
   counts,
   equation,
+  guessReveal,
   slotInfo,
   stepOf,
   stepLabels,
@@ -16,8 +17,10 @@ import {
   BASKET,
   SLOTS,
   eightPlusFive,
+  guessNumbers,
   nextOrder,
   orderById,
+  orderTotal,
   type Slot,
 } from "./missions";
 import { Diorama } from "./view";
@@ -119,13 +122,8 @@ let save: Save = activeSave(book);
 let draft: Character = save.character ?? defaultCharacter;
 let pendingGifts: Keepsake[] | null = null;
 let place:
-  | "title"
-  | "saves"
-  | "atelier"
-  | "island"
-  | "kitchen"
-  | "wardrobe"
-  | "gift" = "title";
+  "title" | "saves" | "atelier" | "island" | "kitchen" | "wardrobe" | "gift" =
+  "title";
 let eraseTarget: SlotIndex | null = null;
 let holdTimer = 0;
 const HOLD_MS = 2000;
@@ -133,7 +131,8 @@ function persist() {
   book = persistActive(book, save);
 }
 let nowSpeaking: { caption: string; recording: `${string}.mp3` } | null = null;
-let kitchenSpeech: { caption: string; recording: `${string}.mp3` } | null = null;
+let kitchenSpeech: { caption: string; recording: `${string}.mp3` } | null =
+  null;
 function paintCaptions(text: string) {
   for (const id of ["#atelier-speech", "#festival-speech", "#gift-speech"]) {
     const el = document.querySelector(id);
@@ -160,6 +159,8 @@ let game = initial(eightPlusFive);
 let spoken = "";
 let serveTimer = 0;
 let predictTimer = 0;
+let guessPayoff = false;
+let chipTimer = 0;
 let reactTimer = 0;
 let hitTimer = 0;
 let tenPlayed = "";
@@ -283,6 +284,17 @@ function render() {
   document.body.dataset["fill"] = String(counts(board).basket);
   show("#ticket", stage === "ticket" && !game.confirmReset);
   show("#predict", stage === "predict" && !game.confirmReset);
+  const guesses = guessNumbers(mission);
+  document
+    .querySelectorAll<HTMLButtonElement>("#predict [data-guess]")
+    .forEach((button, i) => {
+      const n = guesses[i];
+      if (n === undefined) return;
+      button.dataset["answer"] = String(n);
+      button.textContent = String(n);
+      button.setAttribute("aria-label", `Typ ${n}`);
+    });
+  $("#predict-title").textContent = mission.prompts.predict.caption;
   show("#choice", stage === "choice" && !game.confirmReset);
   show("#farewell", stage === "farewell" && !game.confirmReset);
   show("#restart", game.confirmReset);
@@ -310,9 +322,26 @@ function render() {
   $("#steamer-count").textContent = String(fill);
   meter.dataset["near"] = String(fill >= 9 && fill < 10);
   meter.dataset["full"] = String(fill === 10);
-  const tenNow =
-    stage === "play" && packing && mission.ready(counts(board));
+  const tenNow = stage === "play" && packing && mission.ready(counts(board));
   $("#ten-call").hidden = !tenNow || game.confirmReset;
+  const total = orderTotal(mission);
+  const guessed =
+    stage === "play" && game.prediction !== null && !game.confirmReset;
+  const solved = celebrate || closed;
+  const chip = $("#guess-chip");
+  chip.hidden = !guessed || solved;
+  if (game.prediction === "unknown") chip.textContent = "Twój typ: nie wiem";
+  else if (game.prediction !== null)
+    chip.textContent = `Twój typ: ${game.prediction}`;
+  const reveal = $("#guess-reveal");
+  const outcome =
+    game.prediction === null ? null : guessReveal(game.prediction, total);
+  reveal.hidden = !guessed || !solved || outcome === null;
+  if (outcome) {
+    reveal.textContent = outcome.text;
+    reveal.dataset["match"] = String(outcome.match);
+  }
+  placeGuessChip();
   $("#serve-show").hidden = !closed || stage === "choice" || game.confirmReset;
   $("#serve-copy").textContent = `${mission.flavorName} jedzie do gościa!`;
   if (!palReady) paintPal();
@@ -327,9 +356,8 @@ function render() {
     "call",
     stage === "play" && ((packing && ready) || celebrate),
   );
-  $("#check span").textContent = packing || board.phase === "checked"
-    ? "Sprawdź"
-    : "Zapakuj";
+  $("#check span").textContent =
+    packing || board.phase === "checked" ? "Sprawdź" : "Zapakuj";
   demo.hidden = !(stage === "play" && packing && game.offerDemo && !ready);
   const nums = equation(game);
   eq.setAttribute("aria-label", nums);
@@ -463,7 +491,21 @@ function dispatch(action: Action) {
   if (interaction || board !== prev.board || game.mission !== prevMission)
     scene.draw(board, undefined, fx());
   else scene.draw(board, undefined, fx());
+  if (prev.board.phase !== "celebrate" && board.phase === "celebrate")
+    guessPayoff = true;
   render();
+  if (guessPayoff) {
+    guessPayoff = false;
+    const reveal = $("#guess-reveal");
+    if (!reveal.hidden) {
+      const box = reveal.getBoundingClientRect();
+      if (reveal.dataset["match"] === "true") {
+        chime();
+        flashReact("ten");
+        burst(box.left + box.width / 2, box.top);
+      } else guessNote();
+    }
+  }
   if (
     game.stage !== prev.stage ||
     game.confirmReset !== prev.confirmReset ||
@@ -529,12 +571,48 @@ function placeSpeech() {
   if (box.top + shift < minTop) shift = minTop - box.top;
   if (shift) speech.style.marginTop = `${shift}px`;
 }
+function placeGuessChip() {
+  const chip = $("#guess-chip");
+  chip.style.bottom = "";
+  chip.style.left = "";
+  chip.style.transform = "";
+  const banner = ["#nudge", "#ten-call", "#guess-reveal"]
+    .map((selector) => $(selector))
+    .find((el) => !el.hidden);
+  const row = !chip.hidden && !!banner && banner.id !== "guess-reveal";
+  document.body.classList.toggle("banner-row", row);
+  if (chip.hidden || !banner || row) return;
+  const base =
+    getComputedStyle(document.documentElement).getPropertyValue(
+      "--banner-bottom",
+    ) || "0px";
+  const floor =
+    banner.id === "ten-call" ? 84 : banner.id === "guess-reveal" ? 52 : 44;
+  const lift = Math.ceil(
+    Math.max(banner.getBoundingClientRect().height, floor) + 10,
+  );
+  chip.style.bottom = `calc(${base.trim()} + ${lift}px)`;
+  window.clearTimeout(chipTimer);
+  chipTimer = window.setTimeout(() => {
+    if (
+      chip.hidden ||
+      banner.hidden ||
+      document.body.classList.contains("banner-row")
+    )
+      return;
+    const again = Math.ceil(
+      Math.max(banner.getBoundingClientRect().height, floor) + 10,
+    );
+    chip.style.bottom = `calc(${base.trim()} + ${again}px)`;
+  }, 600);
+}
 function layout() {
   cancel();
   render();
   scene.layout(game.board);
   render();
   placeSpeech();
+  placeGuessChip();
 }
 function hideFestival() {
   $("#title").hidden = true;
@@ -577,9 +655,10 @@ function showSaves() {
   hideFestival();
   $("#saves").hidden = false;
   document.body.className = "saves";
-  $("#saves-copy").textContent = firstEmptySlot(book) === null
-    ? "Wszystkie zapisy są zajęte. Wybierz przygodę albo poproś dorosłego, jeśli trzeba zwolnić miejsce."
-    : "Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.";
+  $("#saves-copy").textContent =
+    firstEmptySlot(book) === null
+      ? "Wszystkie zapisy są zajęte. Wybierz przygodę albo poproś dorosłego, jeśli trzeba zwolnić miejsce."
+      : "Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.";
   fillSaveSlots(book, openSlot, askErase);
 }
 function openSlot(slot: SlotIndex) {
@@ -719,9 +798,13 @@ function showAtelier() {
 }
 function islandBackdrop() {
   const ratio = window.innerWidth / window.innerHeight;
-  if (ratio < 0.9 || (window.innerWidth <= 760 && window.innerHeight > window.innerWidth))
+  if (
+    ratio < 0.9 ||
+    (window.innerWidth <= 760 && window.innerHeight > window.innerWidth)
+  )
     return { srcW: 720, srcH: 1280, x: 360, y: 1196, tall: true };
-  if (ratio <= 1.25) return { srcW: 1200, srcH: 1200, x: 600, y: 838, tall: false };
+  if (ratio <= 1.25)
+    return { srcW: 1200, srcH: 1200, x: 600, y: 838, tall: false };
   return { srcW: 1280, srcH: 720, x: 640, y: 572, tall: false };
 }
 function placeIslandHero() {
@@ -771,7 +854,9 @@ function paintRoundProgress() {
     .querySelectorAll("li")
     .forEach((item) => {
       const id = item.getAttribute("data-order");
-      const done = Boolean(id && progress.done.includes(id as (typeof kitchenRound)[number]));
+      const done = Boolean(
+        id && progress.done.includes(id as (typeof kitchenRound)[number]),
+      );
       item.setAttribute("data-done", String(done));
       item.toggleAttribute("aria-current", id === game.mission.id);
     });
@@ -856,7 +941,8 @@ function hit(target: EventTarget | null) {
     : undefined;
 }
 food.addEventListener("pointerdown", (e) => {
-  if (!e.isPrimary || e.button !== 0 || gesture || game.stage !== "play") return;
+  if (!e.isPrimary || e.button !== 0 || gesture || game.stage !== "play")
+    return;
   const i = hit(e.target);
   if (i === undefined) return;
   gesture = {
@@ -915,7 +1001,9 @@ function syncMute(off: boolean) {
   mute.setAttribute("aria-pressed", String(off));
   mute.title = off ? "Włącz dźwięk" : "Wycisz";
   mute.setAttribute("aria-label", mute.title);
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-mute]")) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-mute]",
+  )) {
     button.setAttribute("aria-pressed", String(off));
     button.title = mute.title;
     button.setAttribute("aria-label", mute.title);
@@ -926,7 +1014,9 @@ control(mute, () => {
   syncMute(off);
   if (!off && place === "kitchen") repeat();
 });
-for (const button of document.querySelectorAll<HTMLButtonElement>("[data-mute]")) {
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  "[data-mute]",
+)) {
   control(button, () => {
     const off = toggleMute();
     syncMute(off);
@@ -955,9 +1045,17 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     flashReact("hit");
     predictTimer = window.setTimeout(() => {
       predictTimer = 0;
+      const raw = button.dataset["answer"];
+      const answer: Answer | null =
+        raw === "unknown"
+          ? "unknown"
+          : Number.isInteger(Number(raw))
+            ? Number(raw)
+            : null;
+      if (answer === null) return;
       dispatch({
         type: "predict",
-        answer: button.dataset["answer"] as Answer,
+        answer,
       });
       for (const other of document.querySelectorAll<HTMLButtonElement>(
         "#predict [data-answer]",
@@ -1040,7 +1138,10 @@ control($("#island-emi"), () => {
 });
 control($("#wardrobe-open"), () => {
   showWardrobe();
-  festivalCaption("Tu możesz zmienić wygląd i założyć pamiątki.", "wardrobe.mp3");
+  festivalCaption(
+    "Tu możesz zmienić wygląd i założyć pamiątki.",
+    "wardrobe.mp3",
+  );
 });
 control($("#wardrobe-close"), () => showIsland(true));
 control($("#wardrobe-look"), () => {
@@ -1048,14 +1149,16 @@ control($("#wardrobe-look"), () => {
   showAtelier();
 });
 control($("#gift-speech"), () => {
-  if (pendingGifts?.length)
-    festivalCaption(roundCopy.celebration, "end.mp3");
+  if (pendingGifts?.length) festivalCaption(roundCopy.celebration, "end.mp3");
 });
 function afterGift(next: "island" | "wardrobe") {
   pendingGifts = null;
   if (next === "wardrobe") {
     showWardrobe();
-    festivalCaption("Tu możesz zmienić wygląd i założyć pamiątki.", "wardrobe.mp3");
+    festivalCaption(
+      "Tu możesz zmienić wygląd i założyć pamiątki.",
+      "wardrobe.mp3",
+    );
     return;
   }
   showIsland(true);

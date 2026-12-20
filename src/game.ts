@@ -9,7 +9,7 @@ import {
 
 type Leaf = Readonly<{ id: number; kind: "leaf" }>;
 export type Bao = Leaf | Readonly<{ id: number; kind: "plain" }>;
-export type Answer = "yes" | "no" | "unknown";
+export type Answer = number | "unknown";
 export type Stage = "ticket" | "predict" | "play" | "choice" | "farewell";
 export type Board = { readonly slots: readonly (Bao | null)[] } & (
   | Readonly<{ phase: "packing"; selected: Leaf | null; found: readonly [] }>
@@ -101,6 +101,26 @@ export function split({ board }: Game): Counts {
   return { basket, tray, total: basket + tray };
 }
 
+export function guessReveal(
+  prediction: Answer,
+  total: number,
+): Readonly<{ match: boolean; text: string }> {
+  if (prediction === total)
+    return {
+      match: true,
+      text: `Trafiłaś! Twój typ ${total} to strzał w dziesiątkę!`,
+    };
+  if (prediction === "unknown")
+    return {
+      match: false,
+      text: `Razem jest ${total} — świetnie sprawdzone!`,
+    };
+  return {
+    match: false,
+    text: `Blisko! Twój typ to ${prediction}, a razem jest ${total} — świetnie sprawdzone!`,
+  };
+}
+
 export function equation(game: Game): string {
   const { mission, board, stage } = game;
   const { basket, tray, total } = counts(board);
@@ -129,7 +149,10 @@ export function stepOf(game: Game): 1 | 2 | 3 {
 export function stepLabels(game: Game): readonly [string, string, string] {
   if (game.board.phase === "packing" || game.stage !== "play")
     return ["Weź bao z listkiem", "Połóż w wolnym miejscu", "Sprawdź koszyk"];
-  if (game.mission.delivery === counts(game.board).basket - game.mission.initial)
+  if (
+    game.mission.delivery ===
+    counts(game.board).basket - game.mission.initial
+  )
     return [
       "Znajdź listki w koszyku",
       "Policz wszystkie listki",
@@ -159,8 +182,7 @@ function cueFor(game: Game): Cue {
   if (stage === "farewell") return "end";
   if (board.phase === "closed") return "ready";
   if (board.phase === "celebrate") return "done";
-  if (board.phase === "checked")
-    return board.found.length ? "seek" : "found";
+  if (board.phase === "checked") return board.found.length ? "seek" : "found";
   if (mission.ready(counts(board))) return packingCue(game);
   return packingCue(game);
 }
@@ -406,8 +428,7 @@ export function reduce(game: Game, action: Action): Game {
       if (game.stage !== "play") return withCue(game);
       if (board.phase === "celebrate")
         return { ...game, hint: 1, cue: "pack", offerDemo: false };
-      if (board.phase === "checked")
-        return { ...game, hint: 1, cue: "found" };
+      if (board.phase === "checked") return { ...game, hint: 1, cue: "found" };
       if (board.phase !== "packing" || mission.ready(counts(board)))
         return { ...game, hint: 1, cue: cueFor(game) };
       if (game.offerDemo || game.hint === 3)

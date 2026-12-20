@@ -7,6 +7,7 @@ import {
   reduce,
   counts,
   equation,
+  guessReveal,
   slotInfo,
   split,
   stepOf,
@@ -22,9 +23,12 @@ import {
   sevenPlusThree,
   kitchenOrders,
   nextOrder,
+  guessNumbers,
+  orderTotal,
   type Slot,
   type Mission,
 } from "../src/missions.ts";
+import type { Answer } from "../src/game.ts";
 
 const tap = (game: Game, slot: Slot) => reduce(game, { type: "tap", slot });
 const drag = (game: Game, from: Slot, to: Slot) =>
@@ -32,7 +36,7 @@ const drag = (game: Game, from: Slot, to: Slot) =>
 const check = (game: Game) => reduce(game, { type: "check" });
 const undo = (game: Game) => reduce(game, { type: "undo" });
 const begin = (game: Game) => reduce(game, { type: "begin" });
-const predict = (game: Game, answer: "yes" | "no" | "unknown" = "unknown") =>
+const predict = (game: Game, answer: Answer = "unknown") =>
   reduce(game, { type: "predict", answer });
 const play = (mission: Mission) => predict(begin(initial(mission)));
 
@@ -90,7 +94,7 @@ test("Ticket, prediction and the first packing cue stay warm for every answer", 
   const asking = begin(start);
   assert.equal(asking.stage, "predict");
   assert.equal(asking.cue, "predict");
-  for (const answer of ["yes", "no", "unknown"] as const) {
+  for (const answer of [12, 13, "unknown"] as const) {
     const ready = predict(asking, answer);
     assert.equal(ready.stage, "play");
     assert.equal(ready.prediction, answer);
@@ -103,6 +107,20 @@ test("Ticket, prediction and the first packing cue stay warm for every answer", 
     assert.equal(slotInfo(ready, 10).pulse, true);
     assert.equal(slotInfo(ready, 8).pulse, true);
   }
+  assert.deepEqual(guessNumbers(eightPlusFive), [12, 13, 14]);
+  assert.deepEqual(guessNumbers(ninePlusFour), [12, 13, 14]);
+  assert.deepEqual(guessNumbers(sevenPlusThree), [9, 10, 11]);
+  assert.equal(orderTotal(eightPlusFive), 13);
+  assert.equal(
+    guessReveal(13, 13).text,
+    "Trafiłaś! Twój typ 13 to strzał w dziesiątkę!",
+  );
+  assert.equal(guessReveal(13, 13).match, true);
+  assert.equal(
+    guessReveal(12, 13).text,
+    "Blisko! Twój typ to 12, a razem jest 13 — świetnie sprawdzone!",
+  );
+  assert.equal(guessReveal(12, 13).match, false);
 });
 
 test("The starting eight stay put; an empty space never moves a bun automatically", () => {
@@ -150,11 +168,17 @@ test("Every ordered pair of leaves and both orders of seats conserve all 13 iden
         const other = seat === 8 ? 9 : 8;
         const start = play(eightPlusFive);
         const nine = tap(tap(start, first), seat);
-        assert.deepEqual(nine.board.slots, drag(start, first, seat).board.slots);
+        assert.deepEqual(
+          nine.board.slots,
+          drag(start, first, seat).board.slots,
+        );
         verify(start, 8);
         verify(nine, 9);
         assert.equal(nine.cue, "remain");
-        assert.equal(nine.mission.prompts[nine.cue].caption.includes("wolne"), true);
+        assert.equal(
+          nine.mission.prompts[nine.cue].caption.includes("wolne"),
+          true,
+        );
         assert.equal(pulseSlots(nine).leaf, null);
         assert.equal(check(nine).board.phase, "packing");
         assert.equal(equation(check(nine)), "9 + 4");
@@ -164,7 +188,10 @@ test("Every ordered pair of leaves and both orders of seats conserve all 13 iden
         assert.equal(equation(ten), "10 + 3");
         assert.equal(ten.cue, "full");
         assert.equal(stepOf(ten), 3);
-        assert.deepEqual(tap(tap(ten, other), second).board.slots, nine.board.slots);
+        assert.deepEqual(
+          tap(tap(ten, other), second).board.slots,
+          nine.board.slots,
+        );
         assert.deepEqual(undo(ten).board.slots, nine.board.slots);
         const ok = check(ten);
         assert.equal(equation(ok), "0 + 0 = 0");

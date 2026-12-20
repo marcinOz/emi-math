@@ -47,9 +47,18 @@ export type Mission = Readonly<{
 
 export const fillBasket: Mission["ready"] = ({ basket }) => basket === BASKET;
 
+export function orderTotal(mission: Mission): number {
+  return mission.initial + mission.delivery;
+}
+
+export function guessNumbers(mission: Mission): readonly number[] {
+  const total = orderTotal(mission);
+  return [total - 1, total, total + 1];
+}
+
 const shared = {
   predict: {
-    caption: "Czy wszystkie bao się zmieszczą?",
+    caption: "Ile bao będzie razem?",
     recording: "predict.mp3",
   },
   together: {

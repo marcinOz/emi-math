@@ -221,6 +221,8 @@ button[hidden],
 #steamer-meter[hidden],
 #ten-call[hidden],
 #nudge[hidden],
+#guess-chip[hidden],
+#guess-reveal[hidden],
 #sparkles[hidden],
 #serve-show[hidden] {
   display: none !important;
@@ -1105,14 +1107,19 @@ body.reset #round-hint {
   color: #8a4a2c;
   font-size: clamp(13px, 1.7vw, 17px);
 }
+#predict .choices button[data-guess] {
+  min-width: 64px;
+  font-size: clamp(22px, 3vw, 30px);
+}
 #predict .choices button[aria-pressed="true"] {
   background: linear-gradient(#8ee0b0, #2fa36a);
   color: #fffef4;
   border-color: #1d6d48;
+  transform: scale(1.06);
   box-shadow:
     inset 0 3px 0 #d9ffe8,
     0 4px 0 #1b6a45,
-    0 0 0 4px #d8f8c8;
+    0 0 0 5px #d8f8c8;
 }
 #predict .choices button[aria-pressed="true"]:after {
   content: " ✓";
@@ -1121,6 +1128,8 @@ body.reset #round-hint {
 #steamer-meter,
 #ten-call,
 #nudge,
+#guess-chip,
+#guess-reveal,
 #sparkles,
 #serve-show,
 #kitchen-pal {
@@ -1190,11 +1199,17 @@ body.reset #round-hint {
     0 0 0 4px #ffe9a0,
     0 4px 0 #c49212;
 }
+#ten-call,
+#nudge,
+#guess-chip,
+#guess-reveal {
+  left: 50%;
+  top: auto;
+  bottom: var(--banner-bottom, calc(var(--bar) + 54px));
+  transform: translate(-50%, 0);
+  z-index: 4;
+}
 #ten-call {
-  --ten-shift: -88%;
-  left: var(--basket);
-  top: var(--basket-top);
-  transform: translate(-50%, var(--ten-shift));
   display: grid;
   justify-items: center;
   gap: 0.08em;
@@ -1219,39 +1234,80 @@ body.reset #round-hint {
 }
 @keyframes ten-pop {
   from {
-    transform: translate(-50%, -40%) scale(0.7);
+    transform: translate(-50%, 10px) scale(0.7);
     opacity: 0;
   }
   to {
-    transform: translate(-50%, var(--ten-shift)) scale(1);
+    transform: translate(-50%, 0) scale(1);
     opacity: 1;
   }
 }
-#nudge {
-  --nudge-shift: -80%;
-  left: 50%;
-  top: calc(var(--board-top) - 6px);
-  transform: translate(-50%, var(--nudge-shift));
+#nudge,
+#guess-reveal {
   margin: 0;
   padding: 0.38em 0.8em;
   border-radius: 999px;
+  font-weight: 900;
+  font-size: clamp(14px, 1.8vw, 20px);
+  max-width: min(92vw, 520px);
+  text-align: center;
+}
+#nudge {
   background: #ffe7c4;
   border: 3px solid #e09a4a;
   color: #8a4318;
-  font-weight: 900;
-  font-size: clamp(14px, 1.8vw, 20px);
   box-shadow: 0 4px 0 #c67a32;
   animation: nudge-in 0.35s ease-out;
-  max-width: min(92vw, 340px);
-  text-align: center;
+}
+#guess-chip {
+  margin: 0;
+  padding: 0.22em 0.7em;
+  border-radius: 999px;
+  background: #fff8e4;
+  border: 3px solid #d0893a;
+  color: #7a3d1d;
+  font-weight: 900;
+  font-size: clamp(13px, 1.6vw, 18px);
+  box-shadow: 0 3px 0 #c67a32;
+  white-space: nowrap;
+}
+#guess-reveal[data-match="true"] {
+  background: linear-gradient(#e9ffe8, #ffe58a);
+  border: 3px solid #1f8a72;
+  color: #14634f;
+  box-shadow:
+    0 0 18px #ffe58a,
+    0 4px 0 #1b6a45;
+}
+#guess-reveal[data-match="false"] {
+  background: #ffe7c4;
+  border: 3px solid #e0a24a;
+  color: #8a4318;
+  box-shadow: 0 4px 0 #c67a32;
+}
+body:has(#nudge:not([hidden])) #guess-chip,
+body:has(#ten-call:not([hidden])) #guess-chip,
+body:has(#guess-reveal:not([hidden])) #guess-chip {
+  bottom: calc(var(--banner-bottom, calc(var(--bar) + 54px)) + 64px);
+}
+body.banner-row:has(#nudge:not([hidden])) #guess-chip,
+body.banner-row:has(#ten-call:not([hidden])) #guess-chip,
+body.banner-row:has(#guess-reveal:not([hidden])) #guess-chip {
+  left: 28%;
+  bottom: var(--banner-bottom, calc(var(--bar) + 54px));
+  transform: translate(-50%, 0);
+}
+body.banner-row #nudge,
+body.banner-row #ten-call {
+  left: 64%;
 }
 @keyframes nudge-in {
   from {
-    transform: translate(-50%, -50%) scale(0.86);
+    transform: translate(-50%, 8px) scale(0.86);
     opacity: 0;
   }
   to {
-    transform: translate(-50%, var(--nudge-shift)) scale(1);
+    transform: translate(-50%, 0) scale(1);
     opacity: 1;
   }
 }
@@ -1260,7 +1316,18 @@ body.reset #round-hint {
   width: 10px;
   height: 10px;
   background: #ffe58a;
-  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  clip-path: polygon(
+    50% 0,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
   animation: spark 0.8s ease-out forwards;
 }
 @keyframes spark {
@@ -1368,14 +1435,45 @@ body.served .steam path {
   left: 8%;
   height: min(18vw, 92px);
 }
-.portrait #nudge {
-  --nudge-shift: 18%;
-  top: var(--basket-top);
+.portrait #nudge,
+.portrait #guess-reveal {
   font-size: 15px;
   padding: 0.32em 0.7em;
 }
+@media (max-width: 600px) {
+  .portrait .napkin {
+    transform: translate(-50%, -50%) rotate(6deg) scaleY(0.64);
+  }
+  #nudge,
+  #guess-reveal {
+    max-width: min(94vw, 360px);
+    font-size: 14px;
+    padding: 0.22em 0.58em;
+  }
+  #guess-chip {
+    font-size: 13px;
+    padding: 0.16em 0.55em;
+  }
+  #guess-reveal {
+    max-width: 96vw;
+    font-size: 13px;
+    line-height: 1.12;
+    padding: 0.16em 0.5em;
+    bottom: calc(var(--banner-bottom, calc(var(--bar) + 54px)) - 12px);
+  }
+  #ten-call {
+    padding: 0.14em 0.55em 0.18em;
+  }
+  body.banner-row:has(#nudge:not([hidden])) #guess-chip,
+  body.banner-row:has(#ten-call:not([hidden])) #guess-chip {
+    left: 23%;
+  }
+  body.banner-row #nudge,
+  body.banner-row #ten-call {
+    max-width: 58vw;
+  }
+}
 .portrait #ten-call {
-  --ten-shift: -8%;
   padding: 0.18em 0.62em 0.22em;
 }
 .portrait #ten-call strong {
@@ -1383,7 +1481,6 @@ body.served .steam path {
 }
 @media (max-height: 780px) {
   #ten-call {
-    --ten-shift: -8%;
     padding: 0.18em 0.62em 0.22em;
   }
   #ten-call strong {
@@ -1424,6 +1521,7 @@ body.served .steam path {
   }
   #ten-call,
   #nudge,
+  #guess-reveal,
   #serve-show,
   #steamer-glow,
   #sparkles i,

@@ -86,6 +86,8 @@
       <span>Mamy 10!</span>
     </div>
     <p id="nudge" hidden>Prawie! Policzmy razem</p>
+    <p id="guess-chip" hidden>Twój typ: 13</p>
+    <p id="guess-reveal" hidden></p>
     <div id="sparkles" hidden aria-hidden="true"></div>
     <div id="serve-show" hidden aria-hidden="true">
       <div class="serve-plate"></div>
@@ -114,10 +116,11 @@
     </section>
     <section id="predict" class="card" hidden aria-labelledby="predict-title">
       <p class="from">Najpierw zgadnijmy razem</p>
-      <h2 id="predict-title">Czy wszystkie bao się zmieszczą?</h2>
+      <h2 id="predict-title">Ile bao będzie razem?</h2>
       <div class="choices">
-        <button data-answer="yes" aria-pressed="false">Tak</button>
-        <button data-answer="no" aria-pressed="false">Nie</button>
+        <button data-guess data-answer="12" aria-pressed="false" aria-label="Typ 12">12</button>
+        <button data-guess data-answer="13" aria-pressed="false" aria-label="Typ 13">13</button>
+        <button data-guess data-answer="14" aria-pressed="false" aria-label="Typ 14">14</button>
         <button data-answer="unknown" aria-pressed="false">Nie wiem</button>
         <button id="predict-speech" class="card-speech" aria-label="Powtórz głos">
           <svg viewBox="0 0 32 32">

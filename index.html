@@ -11,8 +11,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.png" />
     <title>Festiwal na Wyspach Pary</title>
-    <script type="module" crossorigin src="/emi-math/assets/index-Bwv2Jg-Z.js"></script>
-    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-Hf7wEL12.css">
+    <script type="module" crossorigin src="/emi-math/assets/index-C7OtbJmq.js"></script>
+    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-JKCIXwOO.css">
   </head>
   <body class="title">
     <div id="room" aria-hidden="true">
@@ -29,6 +29,7 @@
         <path d="M115 96 Q98 76 113 55 T105 6" />
       </svg>
       <img id="chef" src="/emi-math/assets/chef-DZ9DSEoQ.svg" alt="" />
+      <img id="kitchen-pal" alt="" />
     </div>
     <canvas id="scene" aria-hidden="true"></canvas>
     <header>
@@ -58,11 +59,13 @@
       </button>
     </header>
     <ol id="round-progress" aria-label="Runda zamówień w kuchni">
-      <li data-order="85"><b>1</b><span>8 + 5</span></li>
-      <li data-order="94"><b>2</b><span>9 + 4</span></li>
-      <li data-order="73"><b>3</b><span>7 + 3</span></li>
+      <li data-order="85"><b>1</b><span>Mango</span></li>
+      <li data-order="94"><b>2</b><span>Jagody</span></li>
+      <li data-order="73"><b>3</b><span>Matcha</span></li>
     </ol>
-    <p id="round-hint">Ukończ trzy różne zamówienia, a kucharz da Ci prezent.</p>
+    <p id="round-hint">
+      Ukończ trzy różne zamówienia, a kucharz da Ci prezent.
+    </p>
     <ol id="steps" aria-label="Kolejne kroki">
       <li data-step="1"><b>1</b><span>Weź bao z listkiem</span></li>
       <li data-step="2"><b>2</b><span>Połóż w wolnym miejscu</span></li>
@@ -78,9 +81,27 @@
       </svg>
     </button>
     <main id="food" aria-label="Koszyk i tacka"></main>
+    <div id="steamer-glow" hidden aria-hidden="true"></div>
+    <div id="steamer-meter" hidden aria-hidden="true">
+      <b id="steamer-count">8</b><span>/10</span>
+    </div>
+    <div id="ten-call" hidden aria-hidden="true">
+      <strong>DZIESIĘĆ!</strong>
+      <span>Mamy 10!</span>
+    </div>
+    <p id="nudge" hidden>Prawie! Policzmy razem</p>
+    <p id="guess-chip" hidden>Twój typ: 13</p>
+    <p id="guess-reveal" hidden></p>
+    <div id="sparkles" hidden aria-hidden="true"></div>
+    <div id="serve-show" hidden aria-hidden="true">
+      <div class="serve-plate"></div>
+      <p id="serve-copy">Zamówienie jedzie do gościa!</p>
+    </div>
     <section id="ticket" class="card" aria-labelledby="ticket-title">
       <p class="from">Zamówienie od kucharza</p>
+      <p id="ticket-flavor">Bao z mango</p>
       <h1 id="ticket-title">Koszyk na 10 bao</h1>
+      <p id="ticket-guest">Gość festiwalu marzy o bao z mango!</p>
       <p id="ticket-copy">
         W środku jest już 8 zwykłych bao. Na tacce czeka 5 bao z listkiem.
       </p>
@@ -90,23 +111,59 @@
           <span><b id="ticket-leaf">5</b> z listkiem</span>
         </div>
         <button id="begin">Zaczynamy!</button>
-        <button id="ticket-speech" class="card-speech" aria-label="Powtórz głos">
+        <button
+          id="ticket-speech"
+          class="card-speech"
+          aria-label="Powtórz głos"
+        >
           <svg viewBox="0 0 32 32">
-            <path d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10" stroke-width="3.5" />
+            <path
+              d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10"
+              stroke-width="3.5"
+            />
           </svg>
         </button>
       </div>
     </section>
     <section id="predict" class="card" hidden aria-labelledby="predict-title">
       <p class="from">Najpierw zgadnijmy razem</p>
-      <h2 id="predict-title">Czy wszystkie bao się zmieszczą?</h2>
+      <h2 id="predict-title">Ile bao będzie razem?</h2>
       <div class="choices">
-        <button data-answer="yes">Tak</button>
-        <button data-answer="no">Nie</button>
-        <button data-answer="unknown">Nie wiem</button>
-        <button id="predict-speech" class="card-speech" aria-label="Powtórz głos">
+        <button
+          data-guess
+          data-answer="12"
+          aria-pressed="false"
+          aria-label="Typ 12"
+        >
+          12
+        </button>
+        <button
+          data-guess
+          data-answer="13"
+          aria-pressed="false"
+          aria-label="Typ 13"
+        >
+          13
+        </button>
+        <button
+          data-guess
+          data-answer="14"
+          aria-pressed="false"
+          aria-label="Typ 14"
+        >
+          14
+        </button>
+        <button data-answer="unknown" aria-pressed="false">Nie wiem</button>
+        <button
+          id="predict-speech"
+          class="card-speech"
+          aria-label="Powtórz głos"
+        >
           <svg viewBox="0 0 32 32">
-            <path d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10" stroke-width="3.5" />
+            <path
+              d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10"
+              stroke-width="3.5"
+            />
           </svg>
         </button>
       </div>
@@ -114,9 +171,11 @@
     <section id="choice" class="card" hidden aria-labelledby="choice-title">
       <p class="from">Kuchnia Obłoczków</p>
       <h2 id="choice-title">Zamówienie gotowe!</h2>
-      <p id="choice-copy">Dokończ trzy różne zamówienia, a kucharz da Ci prezent.</p>
+      <p id="choice-copy">
+        Dokończ trzy różne zamówienia, a kucharz da Ci prezent.
+      </p>
       <div class="choices stack">
-        <button id="next">Następne zamówienie</button>
+        <button id="next">Następne</button>
         <button id="again">Jeszcze raz</button>
         <button id="finish">Na wyspę</button>
       </div>
@@ -129,7 +188,10 @@
     </section>
     <section id="restart" class="card" hidden aria-labelledby="restart-title">
       <h2 id="restart-title">Wrócić na wyspę?</h2>
-      <p id="restart-copy">Możesz też zostać w kuchni. Prezent kucharza czeka po trzech różnych zamówieniach.</p>
+      <p id="restart-copy">
+        Możesz też zostać w kuchni. Prezent kucharza czeka po trzech różnych
+        zamówieniach.
+      </p>
       <div class="choices">
         <button id="restart-yes">Na wyspę</button>
         <button id="restart-no">Zostajemy</button>
@@ -150,10 +212,24 @@
       </div>
       <div class="title-sparkles" id="title-sparkles" aria-hidden="true"></div>
       <div class="title-petals" id="title-petals" aria-hidden="true"></div>
-      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+      <button
+        class="festival-mute"
+        data-mute
+        title="Wycisz"
+        aria-label="Wycisz"
+        aria-pressed="false"
+      >
         <svg viewBox="0 0 32 32">
-          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
-          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path
+            d="M4 12h5l8-7v22l-8-7H4Z"
+            fill="currentColor"
+            stroke-width="2"
+          />
+          <path
+            class="on"
+            d="M22 11q4 5 0 10M26 6q8 10 0 20"
+            stroke-width="3"
+          />
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
@@ -177,17 +253,33 @@
     <div id="saves" hidden>
       <div id="saves-art" class="festival-bg"></div>
       <div class="title-veil" aria-hidden="true"></div>
-      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+      <button
+        class="festival-mute"
+        data-mute
+        title="Wycisz"
+        aria-label="Wycisz"
+        aria-pressed="false"
+      >
         <svg viewBox="0 0 32 32">
-          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
-          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path
+            d="M4 12h5l8-7v22l-8-7H4Z"
+            fill="currentColor"
+            stroke-width="2"
+          />
+          <path
+            class="on"
+            d="M22 11q4 5 0 10M26 6q8 10 0 20"
+            stroke-width="3"
+          />
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
       <div id="saves-stage">
         <div class="saves-banner">
           <h1>Zapisy gry</h1>
-          <p id="saves-copy">Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.</p>
+          <p id="saves-copy">
+            Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.
+          </p>
         </div>
         <div id="save-slots"></div>
         <div class="saves-actions">
@@ -196,7 +288,12 @@
       </div>
     </div>
     <div id="save-guard" hidden>
-      <div class="guard-card" role="dialog" aria-modal="true" aria-labelledby="guard-title">
+      <div
+        class="guard-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="guard-title"
+      >
         <h2 id="guard-title">Zostawić ten zapis?</h2>
         <p id="guard-copy">Ten zapis zostanie na swoim miejscu.</p>
         <div class="guard-actions" id="guard-step-ask">
@@ -214,14 +311,30 @@
     </div>
     <div id="atelier" hidden>
       <div id="atelier-art" class="festival-bg"></div>
-      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+      <button
+        class="festival-mute"
+        data-mute
+        title="Wycisz"
+        aria-label="Wycisz"
+        aria-pressed="false"
+      >
         <svg viewBox="0 0 32 32">
-          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
-          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path
+            d="M4 12h5l8-7v22l-8-7H4Z"
+            fill="currentColor"
+            stroke-width="2"
+          />
+          <path
+            class="on"
+            d="M22 11q4 5 0 10M26 6q8 10 0 20"
+            stroke-width="3"
+          />
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
-      <button id="atelier-speech">Wybierz fryzurę, kolor włosów, kolor oczu, kolor stroju i przyjaciela.</button>
+      <button id="atelier-speech">
+        Wybierz fryzurę, kolor włosów, kolor oczu, kolor stroju i przyjaciela.
+      </button>
       <div id="atelier-stage">
         <div id="atelier-hero"></div>
         <div class="choice-tray">
@@ -242,14 +355,32 @@
       <div class="guest one" aria-hidden="true"></div>
       <div class="guest two" aria-hidden="true"></div>
       <div class="guest three" aria-hidden="true"></div>
-      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+      <button
+        class="festival-mute"
+        data-mute
+        title="Wycisz"
+        aria-label="Wycisz"
+        aria-pressed="false"
+      >
         <svg viewBox="0 0 32 32">
-          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
-          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path
+            d="M4 12h5l8-7v22l-8-7H4Z"
+            fill="currentColor"
+            stroke-width="2"
+          />
+          <path
+            class="on"
+            d="M22 11q4 5 0 10M26 6q8 10 0 20"
+            stroke-width="3"
+          />
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
-      <button id="festival-speech">Jesteś na Festiwalu na Wyspach Pary. Festiwal się szykuje i budzi. Pomagaj na wyspach, najpierw w Kuchni Obłoczków. Tak obudzisz festiwal i zbierzesz pamiątki.</button>
+      <button id="festival-speech">
+        Jesteś na Festiwalu na Wyspach Pary. Festiwal się szykuje i budzi.
+        Pomagaj na wyspach, najpierw w Kuchni Obłoczków. Tak obudzisz festiwal i
+        zbierzesz pamiątki.
+      </button>
       <button class="land" id="land-kitchen" aria-label="Kuchnia Obłoczków">
         <span class="plaque">Kuchnia Obłoczków</span>
       </button>
@@ -262,7 +393,11 @@
       <button class="land" id="land-meadow" aria-label="Mapa Polany i Lotów">
         <span class="plaque">Mapa Polany i Lotów</span>
       </button>
-      <button id="title-return" title="Ekran tytułowy" aria-label="Ekran tytułowy">
+      <button
+        id="title-return"
+        title="Ekran tytułowy"
+        aria-label="Ekran tytułowy"
+      >
         <svg viewBox="0 0 32 32">
           <path d="M6 15 16 6l10 9" />
           <path d="M9 14v12h14V14" />
@@ -279,10 +414,24 @@
     </div>
     <div id="wardrobe" hidden>
       <div id="island-art-wardrobe" class="festival-bg"></div>
-      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+      <button
+        class="festival-mute"
+        data-mute
+        title="Wycisz"
+        aria-label="Wycisz"
+        aria-pressed="false"
+      >
         <svg viewBox="0 0 32 32">
-          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
-          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path
+            d="M4 12h5l8-7v22l-8-7H4Z"
+            fill="currentColor"
+            stroke-width="2"
+          />
+          <path
+            class="on"
+            d="M22 11q4 5 0 10M26 6q8 10 0 20"
+            stroke-width="3"
+          />
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
@@ -297,10 +446,24 @@
     </div>
     <div id="gift" hidden>
       <div id="gift-art" class="festival-bg"></div>
-      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+      <button
+        class="festival-mute"
+        data-mute
+        title="Wycisz"
+        aria-label="Wycisz"
+        aria-pressed="false"
+      >
         <svg viewBox="0 0 32 32">
-          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
-          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path
+            d="M4 12h5l8-7v22l-8-7H4Z"
+            fill="currentColor"
+            stroke-width="2"
+          />
+          <path
+            class="on"
+            d="M22 11q4 5 0 10M26 6q8 10 0 20"
+            stroke-width="3"
+          />
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
@@ -308,7 +471,10 @@
       <div id="gift-stage">
         <div class="gift-banner">
           <h1 id="gift-title">Udało Ci się!</h1>
-          <p id="gift-copy">Kucharz daje Ci czapkę kucharską, przypinkę z bao i haftowany fartuszek!</p>
+          <p id="gift-copy">
+            Kucharz daje Ci czapkę kucharską, przypinkę z bao i haftowany
+            fartuszek!
+          </p>
         </div>
         <div id="gift-keep" class="gift-keepsake"></div>
         <div class="choice-tray">

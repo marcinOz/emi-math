@@ -106,19 +106,13 @@ export class Diorama {
     const basketHalf = 1.46,
       trayHalf = 1.42,
       badge = 0.34,
-      gap = 0.4;
+      gap = portrait && w <= 600 ? 0.06 : 0.4;
     const compact = w <= 760 || h <= 540;
     const footer = document.querySelector("footer");
     const footerH = Math.max(64, footer?.getBoundingClientRect().height ?? 0);
     const footBottom =
       h *
-      (portrait && w <= 600
-        ? 0.05
-        : compact
-          ? 0.024
-          : portrait
-            ? 0.05
-            : 0.053);
+      (portrait && w <= 600 ? 0.05 : compact ? 0.024 : portrait ? 0.05 : 0.053);
     const bar = Math.ceil(footBottom + footerH + 12);
     const styles = document.documentElement.style;
     styles.setProperty("--bar", `${bar}px`);
@@ -138,13 +132,30 @@ export class Diorama {
       if (box) dock = Math.max(dock, Math.ceil(h - box.top + extra));
     };
     reserve(footer, 10);
-    reserve(document.getElementById("steps"), 10);
+    const steps = document.getElementById("steps");
+    reserve(steps, 10);
     reserve(document.getElementById("demo"), 10);
     for (const card of cards) reserve(card, 12);
     cards.forEach((card, i) => {
       card.style.maxHeight = previousMax[i] ?? "";
     });
     dock = Math.min(Math.max(dock, 120), Math.ceil(h * 0.56));
+    const stepsBox = steps?.getBoundingClientRect();
+    const stepsVisible =
+      !!steps &&
+      getComputedStyle(steps).visibility !== "hidden" &&
+      !!stepsBox &&
+      stepsBox.height > 0;
+    const banner = 124;
+    if (stepsVisible && stepsBox) {
+      dock = Math.max(dock, Math.ceil(h - stepsBox.top + 20 + banner));
+      styles.setProperty(
+        "--banner-bottom",
+        `${Math.ceil(h - stepsBox.top + 20)}px`,
+      );
+    } else {
+      styles.setProperty("--banner-bottom", `${bar + 54}px`);
+    }
     const minU = portrait ? 69 : 72;
     let u = Math.max(
       minU,
@@ -249,7 +260,10 @@ export class Diorama {
         break;
       }
       if (top < minTopPx) {
-        const drop = Math.min(minTopPx - top, Math.max(0, maxBottomPx - bottom));
+        const drop = Math.min(
+          minTopPx - top,
+          Math.max(0, maxBottomPx - bottom),
+        );
         if (drop > 0.5) {
           basketY += drop / u;
           trayY += drop / u;
@@ -298,7 +312,11 @@ export class Diorama {
       far: 32,
     });
     this.camera.updateProjectionMatrix();
-    this.basket.position.set(basketX, this.fx.present ? 0.42 : 0, basketY / sin);
+    this.basket.position.set(
+      basketX,
+      this.fx.present ? 0.42 : 0,
+      basketY / sin,
+    );
     this.glow.position.set(basketX, 0.02, basketY / sin);
     this.tray.position.set(trayX, 0, trayY / sin);
     this.slots = this.buttons.map((b, i) => {
@@ -400,9 +418,7 @@ export class Diorama {
       root.position.set(x, this.fx.present && loc < BASKET ? 0.42 : 0, y / sin);
       bun.position.set(0, 0.038 + jump + (held && this.drag ? 1 : 0), 0.055);
       bun.scale.set(1 + squeeze * 0.54, 1 - squeeze, 1 - squeeze * 0.44);
-      bun.rotation.z = moving
-        ? (end.x - start.x) * arc * 0.055
-        : shake;
+      bun.rotation.z = moving ? (end.x - start.x) * arc * 0.055 : shake;
       shadow.scale.setScalar(1 - 0.28 * jump);
       const active =
         held ||
@@ -475,7 +491,11 @@ export class Diorama {
     const now = performance.now();
     const looping =
       !reduced.matches &&
-      (fx.cheer || fx.shake !== null || fx.present || fx.ten || fx.pop !== null);
+      (fx.cheer ||
+        fx.shake !== null ||
+        fx.present ||
+        fx.ten ||
+        fx.pop !== null);
     const frame = () => {
       if (this.token !== seq) return;
       this.cheerClock = performance.now() / 1000;

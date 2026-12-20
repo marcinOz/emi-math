@@ -32,7 +32,7 @@ export const kitchenIntro = {
 } as const satisfies Prompt;
 
 export const predictChoices = {
-  caption: "Możesz wybrać: tak, nie albo nie wiem.",
+  caption: "Wybierz liczbę albo nie wiem.",
   recording: "predictchoices.mp3",
 } as const satisfies Prompt;
 
