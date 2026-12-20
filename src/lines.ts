@@ -36,6 +36,18 @@ export const predictChoices = {
   recording: "predictchoices.mp3",
 } as const satisfies Prompt;
 
+export const kitchenPick = {
+  caption:
+    "Wybierz zabawę. Możesz pakować zamówienia albo układać piętra parowara.",
+  recording: "kitchenpick.mp3",
+} as const satisfies Prompt;
+
+export const steamerIntro = {
+  caption:
+    "Tu układamy piętrowe parowary. Pełne piętro mieści dziesięć bao.",
+  recording: "steamerintro.mp3",
+} as const satisfies Prompt;
+
 export const titleWelcome = {
   caption:
     "Witaj na Festiwalu na Wyspach Pary. Możesz kontynuować przygodę albo otworzyć zapisy gry.",

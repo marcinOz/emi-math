@@ -166,7 +166,7 @@ export function fillKeepsakes(
 ) {
   const row = document.querySelector("#keep-row")!;
   if (!save.keepsakes.length) {
-    row.innerHTML = `<p>Pamiątki pojawią się, gdy ukończysz trzy różne zamówienia w kuchni.</p>`;
+    row.innerHTML = `<p>Pamiątki pojawią się, gdy ukończysz trzy różne zamówienia albo trzy parowary piętrowe.</p>`;
     return;
   }
   row.replaceChildren(

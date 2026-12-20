@@ -5,10 +5,12 @@ export const hairColors = ["chestnut", "blonde", "auburn", "espresso"] as const;
 export const eyeColors = ["brown", "blue", "green", "hazel"] as const;
 export const outfits = ["peach", "mint", "lilac", "honey"] as const;
 export const companions = ["panda", "kitten", "pony"] as const;
-export const keepsakes = ["hat", "pin", "apron"] as const;
+export const orderKeepsakes = ["hat", "pin", "apron"] as const;
+export const keepsakes = ["hat", "pin", "apron", "steamer"] as const;
 export const kitchenRound = ["85", "94", "73"] as const;
 export const kitchenEncore = ["64", "95", "76"] as const;
 export const kitchenCatalog = [...kitchenRound, ...kitchenEncore] as const;
+export const steamerRound = ["16", "12", "20"] as const;
 
 export type Hair = (typeof hairs)[number];
 export type HairColor = (typeof hairColors)[number];
@@ -18,6 +20,7 @@ export type Companion = (typeof companions)[number];
 export type Keepsake = (typeof keepsakes)[number];
 export type RoundOrder = (typeof kitchenRound)[number];
 export type CatalogOrder = (typeof kitchenCatalog)[number];
+export type SteamerOrder = (typeof steamerRound)[number];
 
 export type Character = Readonly<{
   hair: Hair;
@@ -65,6 +68,17 @@ export const keepsakeCopy = {
     caption: "Dostajesz haftowany fartuszek!",
     recording: "giftapron.mp3",
   },
+  steamer: {
+    name: "Bambusowy parowarek",
+    caption: "Kucharz daje Ci bambusowy parowarek!",
+    recording: "giftsteamer.mp3",
+  },
+} as const;
+
+export const steamerCopy = {
+  progress: "Ułóż trzy parowary: 16, 12 i 20 bao.",
+  celebration: "Udało Ci się!",
+  celebrationDetail: "Kucharz daje Ci bambusowy parowarek!",
 } as const;
 
 export const roundCopy = {
@@ -80,7 +94,7 @@ export const roundCopy = {
     "Możesz wrócić na wyspę. Pamiątki kucharza dostaniesz po ukończeniu trzech różnych zamówień.",
 } as const;
 
-const orderIds = kitchenCatalog;
+const saveIds = [...kitchenCatalog, ...steamerRound] as const;
 
 function isHair(value: unknown): value is Hair {
   return hairs.includes(value as Hair);
@@ -149,11 +163,20 @@ function grandfatherKeepsakes(
     ? parsedKeepsakes.filter(isKeepsake)
     : [];
   const roundDone = kitchenRound.every((id) => uniqueCompleted.includes(id));
-  if (roundDone) return [...new Set([...owned, ...keepsakes])];
+  const steamersDone = steamerRound.every((id) => uniqueCompleted.includes(id));
+  if (roundDone || steamersDone) {
+    return [
+      ...new Set([
+        ...owned,
+        ...(roundDone ? orderKeepsakes : []),
+        ...(steamersDone ? (["steamer"] as const) : []),
+      ]),
+    ];
+  }
   if (Array.isArray(parsedKeepsakes)) return [...new Set(owned)];
   const fromOrders = uniqueCompleted
     .map((id) => giftForOrder[id as keyof typeof giftForOrder])
-    .filter((gift): gift is Keepsake => Boolean(gift));
+    .filter((gift): gift is (typeof orderKeepsakes)[number] => Boolean(gift));
   return [...new Set(fromOrders)];
 }
 
@@ -164,7 +187,8 @@ export function parseSave(raw: string | null): Save {
     const completed = Array.isArray(parsed.completed)
       ? parsed.completed.filter(
           (id): id is string =>
-            typeof id === "string" && orderIds.includes(id as CatalogOrder),
+            typeof id === "string" &&
+            saveIds.includes(id as (typeof saveIds)[number]),
         )
       : [];
     const uniqueCompleted = [...new Set(completed)];
@@ -256,7 +280,7 @@ export function completeOrder(
     ? save.completed
     : [...save.completed, orderId];
   const next = { ...save, lastFinished: orderId, completed };
-  const missing = keepsakes.filter((item) => !save.keepsakes.includes(item));
+  const missing = orderKeepsakes.filter((item) => !save.keepsakes.includes(item));
   const gifts = roundProgress(next).complete ? missing : [];
   return {
     save: {
@@ -264,6 +288,47 @@ export function completeOrder(
       keepsakes: gifts.length ? [...save.keepsakes, ...gifts] : save.keepsakes,
     },
     gifts,
+  };
+}
+
+export function steamerProgress(save: Save): {
+  done: SteamerOrder[];
+  left: number;
+  complete: boolean;
+} {
+  const done = steamerRound.filter((id) => save.completed.includes(id));
+  return {
+    done,
+    left: steamerRound.length - done.length,
+    complete: done.length === steamerRound.length,
+  };
+}
+
+export function nextSteamerOrder(save: Save): SteamerOrder {
+  return steamerRound.find((id) => !save.completed.includes(id)) ?? "16";
+}
+
+export function completeSteamer(
+  save: Save,
+  steamerId: string,
+): {
+  save: Save;
+  gifts: Keepsake[];
+} {
+  const completed = save.completed.includes(steamerId)
+    ? save.completed
+    : [...save.completed, steamerId];
+  const next = { ...save, lastFinished: steamerId, completed };
+  const gifts =
+    steamerProgress(next).complete && !save.keepsakes.includes("steamer")
+      ? (["steamer"] as const)
+      : [];
+  return {
+    save: {
+      ...next,
+      keepsakes: gifts.length ? [...save.keepsakes, ...gifts] : save.keepsakes,
+    },
+    gifts: [...gifts],
   };
 }
 

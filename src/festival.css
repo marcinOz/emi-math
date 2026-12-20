@@ -109,7 +109,23 @@ body.island #kitchen-pal,
 body.gift #kitchen-pal,
 body.wardrobe #kitchen-pal,
 body.gift #round-hint,
-body.wardrobe #round-hint {
+body.wardrobe #round-hint,
+body.atelier #steamer-scene,
+body.island #steamer-scene,
+body.gift #steamer-scene,
+body.wardrobe #steamer-scene,
+body.atelier #steamer-food,
+body.island #steamer-food,
+body.gift #steamer-food,
+body.wardrobe #steamer-food,
+body.atelier #place-counter,
+body.island #place-counter,
+body.gift #place-counter,
+body.wardrobe #place-counter,
+body.atelier #kitchen-pick,
+body.island #kitchen-pick,
+body.gift #kitchen-pick,
+body.wardrobe #kitchen-pick {
   visibility: hidden !important;
   pointer-events: none !important;
 }
@@ -350,6 +366,12 @@ body.wardrobe #round-hint {
   left: 54.5%;
   top: 31.8%;
   width: 12%;
+  z-index: 3;
+}
+.wear-steamer {
+  left: 33%;
+  top: 33.4%;
+  width: 13%;
   z-index: 3;
 }
 .emi-figure:has(.wear-apron) .wear-pin {

@@ -30,6 +30,7 @@
       <img id="kitchen-pal" alt="" />
     </div>
     <canvas id="scene" aria-hidden="true"></canvas>
+    <canvas id="steamer-scene" aria-hidden="true" hidden></canvas>
     <header>
       <button id="reset" title="Wróć na wyspę" aria-label="Wróć na wyspę">
         <svg viewBox="0 0 32 32"><path d="M14 6 4 16l10 10 M5 16h22" /></svg>
@@ -77,6 +78,11 @@
       </svg>
     </button>
     <main id="food" aria-label="Koszyk i tacka"></main>
+    <main id="steamer-food" aria-label="Parowary piętrowe" hidden></main>
+    <div id="place-counter" hidden>
+      <p><b id="tens-count">0</b><span>pełnych pięter</span></p>
+      <p><b id="ones-count">16</b><span>luźne bao</span></p>
+    </div>
     <div id="steamer-glow" hidden aria-hidden="true"></div>
     <div id="steamer-meter" hidden aria-hidden="true">
       <b id="steamer-count">8</b><span>/10</span>
@@ -93,6 +99,15 @@
       <div class="serve-plate"></div>
       <p id="serve-copy">Zamówienie jedzie do gościa!</p>
     </div>
+    <section id="kitchen-pick" class="card" hidden aria-labelledby="kitchen-pick-title">
+      <p class="from">Kuchnia Obłoczków</p>
+      <h2 id="kitchen-pick-title">Co dziś robimy?</h2>
+      <p id="kitchen-pick-copy">Możesz pakować zamówienia albo układać piętra parowara.</p>
+      <div class="choices stack">
+        <button id="pick-orders">Zamówienia</button>
+        <button id="pick-steamers">Parowary piętrowe</button>
+      </div>
+    </section>
     <section id="ticket" class="card" aria-labelledby="ticket-title">
       <p class="from">Zamówienie od kucharza</p>
       <p id="ticket-flavor">Bao z mango</p>
@@ -136,6 +151,7 @@
       <div class="choices stack">
         <button id="next">Następne</button>
         <button id="again">Jeszcze raz</button>
+        <button id="switch-play">Inna zabawa</button>
         <button id="finish">Na wyspę</button>
       </div>
     </section>
