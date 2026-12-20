@@ -12,6 +12,11 @@ const p = await b.newPage({
 p.on("console", (m) => console.log(m.text()));
 p.on("pageerror", console.error);
 await p.goto(process.env.URL ?? "http://127.0.0.1:5173");
+if (await p.locator("#title").isVisible()) {
+  if (await p.locator("#title-continue").isVisible())
+    await p.locator("#title-continue").tap();
+  else await p.locator("#title-new").tap();
+}
 if (await p.locator("#atelier").isVisible()) await p.locator("#atelier-done").tap();
 await p.locator("#land-kitchen").waitFor({ timeout: 6000 });
 await p.locator("#land-kitchen").tap();

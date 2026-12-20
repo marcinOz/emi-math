@@ -8,6 +8,8 @@ import {
   islandIntro,
   kitchenIntro,
   predictChoices,
+  titleNewAdventure,
+  titleWelcome,
 } from "../src/lines.ts";
 import { eightPlusFive } from "../src/missions.ts";
 
@@ -45,6 +47,10 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
   assert.match(kitchenIntro.caption, /bao/);
   assert.equal(kitchenIntro.recording, "kitchenland.mp3");
   assert.equal(predictChoices.recording, "predictchoices.mp3");
+  assert.match(titleWelcome.caption, /kontynuować/);
+  assert.match(titleNewAdventure.caption, /nową przygodę/);
+  assert.equal(titleWelcome.recording, "island.mp3");
+  assert.equal(titleNewAdventure.recording, "island.mp3");
   assert.match(eightPlusFive.prompts.ticket.caption, /10 bao/);
   assert.equal(eightPlusFive.prompts.predict.recording, "predict.mp3");
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");

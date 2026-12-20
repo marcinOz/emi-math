@@ -8,7 +8,7 @@
 - Stuknij wyspę, pracownię, kuchnię albo dymek, aby uruchomić lub powtórzyć głos. Przeglądarka zwykle wymaga gestu do odtwarzania. Narracja jest po polsku, ma podpisy, a muzyka cichnie podczas mowy. Przycisk głośnika wycisza narrację i efekty; gra pozostaje możliwa bez dźwięku.
 - Stuknij bao i wolne miejsce. Przeciąganie to skrót, nie warunek. Gra ma przyciski HTML z opisami, reaguje na zmianę orientacji i uwzględnia ustawienie ograniczenia ruchu. Nie wymaga długiego przytrzymania, gestów wielopalczastych ani klawiatury.
 - Do offline potrzebne jest pierwsze pełne pobranie z HTTPS, zanim wyłączysz sieć. Następnie otwieraj ten sam adres w tym samym profilu. W trybie prywatnym, po usunięciu danych witryny lub po zmianie urządzenia pobranie może być potrzebne ponownie. Nie otwieraj `index.html` z dysku ani ze zwykłego HTTP pod adresem LAN. Lokalny `localhost` lub `127.0.0.1` na urządzeniu uruchamiającym test to wyjątek przeglądarek dla podglądu.
-- Odświeżenie wraca na wyspę i nie wznawia planszy kuchni. Wygląd i pamiątki zostają na urządzeniu. Po aktualizacji zamknij wszystkie karty z grą, aby nowa wersja mogła przejąć obsługę. Wyczyszczenie danych witryny usuwa kopię offline.
+- Odświeżenie wraca na ekran tytułowy i nie wznawia planszy kuchni. Wygląd, pamiątki i trzy zapisy zostają na urządzeniu. Po aktualizacji zamknij wszystkie karty z grą, aby nowa wersja mogła przejąć obsługę. Wyczyszczenie danych witryny usuwa kopię offline.
 
 ## Testy z katalogu głównego
 
