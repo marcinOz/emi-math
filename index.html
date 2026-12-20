@@ -11,8 +11,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.png" />
     <title>Festiwal na Wyspach Pary</title>
-    <script type="module" crossorigin src="/emi-math/assets/index-BiXe6PWU.js"></script>
-    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-BQ4MEHos.css">
+    <script type="module" crossorigin src="/emi-math/assets/index-CneLsjUU.js"></script>
+    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-DTODBrSu.css">
   </head>
   <body class="atelier">
     <div id="room" aria-hidden="true">
@@ -57,6 +57,12 @@
         </svg>
       </button>
     </header>
+    <ol id="round-progress" aria-label="Runda zamówień w kuchni">
+      <li data-order="85"><b>1</b><span>8 + 5</span></li>
+      <li data-order="94"><b>2</b><span>9 + 4</span></li>
+      <li data-order="73"><b>3</b><span>7 + 3</span></li>
+    </ol>
+    <p id="round-hint">Ukończ trzy różne zamówienia, a kucharz da Ci prezent.</p>
     <ol id="steps" aria-label="Kolejne kroki">
       <li data-step="1"><b>1</b><span>Weź bao z listkiem</span></li>
       <li data-step="2"><b>2</b><span>Połóż w wolnym miejscu</span></li>
@@ -108,8 +114,9 @@
     <section id="choice" class="card" hidden aria-labelledby="choice-title">
       <p class="from">Kuchnia Obłoczków</p>
       <h2 id="choice-title">Zamówienie gotowe!</h2>
+      <p id="choice-copy">Dokończ trzy różne zamówienia, a kucharz da Ci prezent.</p>
       <div class="choices stack">
-        <button id="next">Nowe zamówienie</button>
+        <button id="next">Następne zamówienie</button>
         <button id="again">Jeszcze raz</button>
         <button id="finish">Na wyspę</button>
       </div>
@@ -122,7 +129,7 @@
     </section>
     <section id="restart" class="card" hidden aria-labelledby="restart-title">
       <h2 id="restart-title">Wrócić na wyspę?</h2>
-      <p>Możesz też zostać w kuchni.</p>
+      <p id="restart-copy">Możesz też zostać w kuchni. Prezent kucharza czeka po trzech różnych zamówieniach.</p>
       <div class="choices">
         <button id="restart-yes">Na wyspę</button>
         <button id="restart-no">Zostajemy</button>
@@ -214,13 +221,18 @@
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
-      <button id="gift-speech">Kucharz daje Ci prezent!</button>
+      <button id="gift-speech">Udało Ci się!</button>
       <div id="gift-stage">
+        <div class="gift-banner">
+          <h1 id="gift-title">Udało Ci się!</h1>
+          <p id="gift-copy">Kucharz daje Ci czapkę kucharską, przypinkę z bao i haftowany fartuszek!</p>
+        </div>
         <div id="gift-keep" class="gift-keepsake"></div>
         <div class="choice-tray">
           <div class="gift-actions">
-            <button id="gift-wear">Załóż</button>
-            <button id="gift-later">Później</button>
+            <button id="gift-wear">Załóż wszystkie</button>
+            <button id="gift-wardrobe">Pamiątki</button>
+            <button id="gift-later">Na wyspę</button>
           </div>
         </div>
       </div>

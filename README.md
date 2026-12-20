@@ -21,7 +21,7 @@ Cztery autorskie światy 3D, w których matematyka jest częścią zabawy: pakow
 2. Kucharz podaje karteczkę zamówienia. Najpierw możesz zgadnąć: **Tak**, **Nie** albo **Nie wiem**. Każda odpowiedź jest dobra.
 3. Stuknij bao z listkiem, a potem wolne gniazdo w koszyku. Pasek pokazuje trzy kroki. Możesz też przeciągać lub cofnąć ruch. Dymek i głos prowadzą przez kolejne kroki, przycisk `?` podpowiada, a głośnik wyłącza dźwięk.
 4. Gdy koszyk jest pełny, wybierz **Sprawdź**. Wskaż bao z listkiem w koszyku i na tacce. Przy `8 + 5` zobaczysz `2 + 3 = 5`, przy `9 + 4` — `1 + 3 = 4`, a przy `7 + 3` wszystkie trzy listki są w koszyku.
-5. Dopiero po tym odkryciu możesz wybrać **Zapakuj**. Za pierwsze ukończenie zamówienia kucharz daje pamiątkę: czapkę, przypinkę albo fartuszek. Możesz ją założyć. Potem wybierz nowe zamówienie, powtórkę albo powrót na wyspę. Strzałka w kuchni pyta, czy wrócić na wyspę. Odświeżenie wraca na wyspę. Na urządzeniu zostają ukończone zamówienia, wygląd i pamiątki.
+5. Dopiero po tym odkryciu możesz wybrać **Zapakuj**. W kuchni widać trzy różne zamówienia rundy: `8 + 5`, `9 + 4` i `7 + 3`. Po jednym zamówieniu możesz wziąć następne albo wrócić na wyspę. Prezent kucharza — czapka, przypinka i fartuszek — pojawia się dopiero po ukończeniu wszystkich trzech. Wtedy widać ekran **Udało Ci się!** i możesz założyć pamiątki. Wcześniejsze wyjście nie daje prezentu. Strzałka w kuchni pyta, czy wrócić na wyspę. Odświeżenie wraca na wyspę. Na urządzeniu zostają ukończone zamówienia, wygląd i pamiątki.
 
 Na pierwsze uruchomienie włącz sieć i daj grze pobrać zasoby. Do gry offline otwieraj ten sam adres w tym samym profilu przeglądarki. [Wskazówki dla tabletu, dźwięku i offline](docs/tablet-i-testy.md).
 

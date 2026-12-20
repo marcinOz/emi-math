@@ -16,6 +16,7 @@ import {
   SLOTS,
   eightPlusFive,
   nextOrder,
+  orderById,
   type Slot,
 } from "./missions";
 import { Diorama } from "./view";
@@ -40,11 +41,15 @@ import {
   awakeLevel,
   completeOrder,
   defaultCharacter,
+  kitchenRound,
   keepsakeCopy,
   loadSave,
+  nextRoundOrder,
   rememberCharacter,
+  roundCopy,
+  roundProgress,
   toggleWear,
-  wearKeepsake,
+  wearKeepsakes,
   writeSave,
   type Character,
   type EyeColor,
@@ -85,7 +90,7 @@ if (
 
 let save: Save = loadSave();
 let draft: Character = save.character ?? defaultCharacter;
-let pendingGift: Keepsake | null = null;
+let pendingGifts: Keepsake[] | null = null;
 let place: "atelier" | "island" | "kitchen" | "wardrobe" | "gift" = save.character
   ? "island"
   : "atelier";
@@ -183,6 +188,14 @@ function render() {
   show("#choice", stage === "choice" && !game.confirmReset);
   show("#farewell", stage === "farewell" && !game.confirmReset);
   show("#restart", game.confirmReset);
+  paintRoundProgress();
+  const progress = roundProgress(save);
+  $("#choice-copy").textContent = progress.complete
+    ? "Możesz wziąć kolejne zamówienie albo wrócić na wyspę."
+    : roundCopy.remaining(progress.left);
+  $("#restart-copy").textContent = progress.complete
+    ? "Możesz też zostać w kuchni."
+    : roundCopy.leaveHint;
   placeSpeech();
   $("#ticket-copy").textContent = mission.prompts.ticket.caption;
   $("#ticket-plain").textContent = String(mission.initial);
@@ -277,7 +290,7 @@ function dispatch(action: Action) {
       const result = completeOrder(save, game.mission.id);
       save = result.save;
       persist();
-      pendingGift = result.gift;
+      pendingGifts = result.gifts.length ? result.gifts : pendingGifts;
     }
     window.clearTimeout(serveTimer);
     serveTimer = window.setTimeout(() => dispatch({ type: "serve" }), 900);
@@ -297,12 +310,21 @@ function dispatch(action: Action) {
     game.board.phase !== prev.board.phase
   )
     layout();
-  if (cue !== prev.cue || game.mission !== prevMission) speakIfNeeded();
+  if (
+    (cue !== prev.cue || game.mission !== prevMission) &&
+    !(action.type === "serve" && pendingGifts?.length)
+  )
+    speakIfNeeded();
   if (action.type === "askReset")
-    festivalCaption("Wrócić na wyspę festiwalu?", "homeask.mp3");
+    festivalCaption(
+      roundProgress(save).complete
+        ? "Wrócić na wyspę festiwalu?"
+        : roundCopy.leaveHint,
+      "homeask.mp3",
+    );
   if (action.type === "cancelReset")
     festivalCaption("Dobrze, zostajemy w kuchni.", "staykitchen.mp3");
-  if (action.type === "serve" && pendingGift) showGift(pendingGift);
+  if (action.type === "serve" && pendingGifts?.length) showGift(pendingGifts);
   if (game.shake !== null) {
     window.setTimeout(() => {
       if (game.shake !== null) {
@@ -456,19 +478,35 @@ function showWardrobe() {
   paintIsland();
   placeIslandHero();
 }
-function showGift(kind: Keepsake) {
+function paintRoundProgress() {
+  const progress = roundProgress(save);
+  $("#round-progress")
+    .querySelectorAll("li")
+    .forEach((item) => {
+      const id = item.getAttribute("data-order");
+      const done = Boolean(id && progress.done.includes(id as (typeof kitchenRound)[number]));
+      item.setAttribute("data-done", String(done));
+      item.toggleAttribute("aria-current", id === game.mission.id);
+    });
+  $("#round-hint").textContent = progress.complete
+    ? "Runda ukończona. Pamiątki są w szafie."
+    : roundCopy.progress;
+}
+function showGift(kinds: readonly Keepsake[]) {
   place = "gift";
   hideFestival();
   $("#gift").hidden = false;
   document.body.className = "gift";
-  showGiftArt(kind);
-  $("#gift-speech").textContent = keepsakeCopy[kind].caption;
-  festivalCaption(keepsakeCopy[kind].caption, keepsakeCopy[kind].recording);
+  showGiftArt(kinds);
+  $("#gift-title").textContent = roundCopy.celebration;
+  $("#gift-copy").textContent = roundCopy.celebrationDetail;
+  $("#gift-speech").textContent = roundCopy.celebration;
+  festivalCaption(roundCopy.celebration, "end.mp3");
 }
 function enterKitchen() {
   place = "kitchen";
   hideFestival();
-  game = initial(eightPlusFive);
+  game = initial(orderById(nextRoundOrder(save)));
   spoken = `${game.mission.id}:ticket:${game.mission.prompts.ticket.caption}`;
   kitchenSpeech = kitchenIntro;
   nowSpeaking = kitchenIntro;
@@ -481,6 +519,10 @@ function leaveKitchen() {
   window.clearTimeout(serveTimer);
   game = { ...game, confirmReset: false };
   kitchenSpeech = null;
+  if (pendingGifts?.length) {
+    showGift(pendingGifts);
+    return;
+  }
   showIsland(true);
 }
 paintGuests();
@@ -609,11 +651,18 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     }),
   );
 }
-control($("#next"), () => dispatch({ type: "next", mission: nextOrder(game.mission) }));
+control($("#next"), () =>
+  dispatch({
+    type: "next",
+    mission: roundProgress(save).complete
+      ? nextOrder(game.mission)
+      : orderById(nextRoundOrder(save)),
+  }),
+);
 control($("#again"), () => dispatch({ type: "again" }));
 control($("#finish"), () => {
   dispatch({ type: "end" });
-  if (pendingGift) showGift(pendingGift);
+  if (pendingGifts?.length) showGift(pendingGifts);
   else leaveKitchen();
 });
 control($("#replay"), () => leaveKitchen());
@@ -665,23 +714,33 @@ control($("#wardrobe-look"), () => {
   showAtelier();
 });
 control($("#gift-speech"), () => {
-  if (pendingGift)
-    festivalCaption(keepsakeCopy[pendingGift].caption, keepsakeCopy[pendingGift].recording);
+  if (pendingGifts?.length)
+    festivalCaption(roundCopy.celebration, "end.mp3");
 });
-function afterGift() {
-  pendingGift = null;
-  place = "kitchen";
-  hideFestival();
-  layout();
+function afterGift(next: "island" | "wardrobe") {
+  pendingGifts = null;
+  if (next === "wardrobe") {
+    showWardrobe();
+    festivalCaption("Tu możesz zmienić wygląd i założyć pamiątki.", "wardrobe.mp3");
+    return;
+  }
+  showIsland(true);
 }
 control($("#gift-wear"), () => {
-  if (pendingGift) {
-    save = wearKeepsake(save, pendingGift);
+  if (pendingGifts?.length) {
+    save = wearKeepsakes(save, pendingGifts);
     persist();
   }
-  afterGift();
+  afterGift("island");
 });
-control($("#gift-later"), () => afterGift());
+control($("#gift-wardrobe"), () => {
+  if (pendingGifts?.length) {
+    save = wearKeepsakes(save, pendingGifts);
+    persist();
+  }
+  afterGift("wardrobe");
+});
+control($("#gift-later"), () => afterGift("island"));
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker
     .register(`${import.meta.env.BASE_URL}sw.js`)

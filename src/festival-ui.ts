@@ -166,7 +166,7 @@ export function fillKeepsakes(
 ) {
   const row = document.querySelector("#keep-row")!;
   if (!save.keepsakes.length) {
-    row.innerHTML = `<p>Pamiątki pojawią się po pomocy w kuchni.</p>`;
+    row.innerHTML = `<p>Pamiątki pojawią się, gdy ukończysz trzy różne zamówienia w kuchni.</p>`;
     return;
   }
   row.replaceChildren(
@@ -193,7 +193,12 @@ export function paintGuests() {
   });
 }
 
-export function showGiftArt(kind: Keepsake) {
+export function showGiftArt(kinds: readonly Keepsake[]) {
   const row = document.querySelector("#gift-keep")!;
-  row.innerHTML = `<span class="keep-art gift-keep-art">${keepsakeArt(kind)}</span>`;
+  row.innerHTML = kinds
+    .map(
+      (kind) =>
+        `<figure class="gift-keep-card"><span class="keep-art gift-keep-art">${keepsakeArt(kind)}</span><figcaption>${keepsakeCopy[kind].name}</figcaption></figure>`,
+    )
+    .join("");
 }

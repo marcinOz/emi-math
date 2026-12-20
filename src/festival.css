@@ -65,7 +65,15 @@ body.wardrobe #stamp,
 body.atelier #demo,
 body.island #demo,
 body.gift #demo,
-body.wardrobe #demo {
+body.wardrobe #demo,
+body.atelier #round-progress,
+body.island #round-progress,
+body.gift #round-progress,
+body.wardrobe #round-progress,
+body.atelier #round-hint,
+body.island #round-hint,
+body.gift #round-hint,
+body.wardrobe #round-hint {
   visibility: hidden !important;
   pointer-events: none !important;
 }
@@ -270,6 +278,9 @@ body.wardrobe #demo {
 .pal-art {
   filter: drop-shadow(0 10px 7px #6a3a2855);
 }
+.emi-figure {
+  overflow: visible;
+}
 .wear {
   position: absolute;
   pointer-events: none;
@@ -278,33 +289,37 @@ body.wardrobe #demo {
 }
 .wear-hat {
   left: 50%;
-  top: -11%;
+  top: -7.5%;
   width: 48%;
   transform: translateX(-50%);
+  z-index: 4;
 }
 .emi-figure[data-hair="buns"] .wear-hat {
-  top: -13%;
-  width: 50%;
+  top: -4.5%;
+  width: 46%;
 }
+.emi-figure[data-hair="braid"] .wear-hat,
 .emi-figure[data-hair="waves"] .wear-hat {
-  top: -10%;
-  width: 50%;
+  top: -7.5%;
+  width: 48%;
 }
 .wear-apron {
   left: 50%;
-  top: 48%;
-  width: 42%;
+  top: 30.2%;
+  width: 56%;
   transform: translateX(-50%);
+  z-index: 2;
 }
 .wear-pin {
-  left: 58%;
-  top: 52%;
-  width: 15%;
+  left: 54.5%;
+  top: 31.8%;
+  width: 12%;
+  z-index: 3;
 }
 .emi-figure:has(.wear-apron) .wear-pin {
-  left: 56%;
-  top: 58%;
-  width: 14%;
+  left: 54.5%;
+  top: 35.5%;
+  width: 11.5%;
 }
 .choice-art img,
 .keep-art img,
@@ -394,12 +409,39 @@ body.wardrobe #demo {
   pointer-events: none;
 }
 #gift-stage {
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr auto;
   padding-bottom: calc(var(--pad) + 4px);
 }
 #gift-stage .choice-tray {
-  grid-row: 2;
+  grid-row: 3;
   justify-self: center;
+}
+.gift-banner {
+  grid-row: 1;
+  justify-self: center;
+  width: min(560px, calc(100vw - 2 * var(--pad)));
+  margin-top: 0;
+  padding: 0.55em 1em 0.65em;
+  border-radius: 1.4em;
+  background: #fff9dfee;
+  border: 3px solid #c65a29;
+  box-shadow:
+    inset 0 4px 0 #fff,
+    0 6px 0 #ae4c23;
+  text-align: center;
+  z-index: 5;
+}
+.gift-banner h1 {
+  margin: 0;
+  font-family: "Baloo 2", "Nunito Variable", sans-serif;
+  font-size: clamp(32px, 6vw, 56px);
+  line-height: 1;
+  color: #c4471d;
+}
+.gift-banner p {
+  margin: 0.35em 0 0;
+  font-weight: 800;
+  font-size: clamp(15px, 2.1vw, 22px);
 }
 #atelier-hero .emi-figure {
   height: min(32vh, 260px);
@@ -414,15 +456,34 @@ body.wardrobe #demo {
 }
 .gift-keepsake {
   position: absolute;
-  left: 51%;
-  bottom: 38%;
+  left: 50%;
+  bottom: 24%;
   transform: translateX(-50%);
-  width: min(22vw, 176px);
-  height: min(22vw, 176px);
+  width: min(72vw, 520px);
+  height: auto;
   z-index: 4;
-  display: grid;
-  place-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 12px;
   pointer-events: none;
+}
+.gift-keep-card {
+  margin: 0;
+  width: min(22vw, 148px);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.gift-keep-card figcaption {
+  padding: 0.2em 0.55em;
+  border-radius: 999px;
+  background: #fff6d8ee;
+  border: 2px solid #c9844a;
+  color: #673327;
+  font-weight: 800;
+  font-size: clamp(11px, 1.5vw, 15px);
+  text-align: center;
 }
 .gift-keepsake::before {
   content: "";
@@ -436,7 +497,7 @@ body.wardrobe #demo {
 .gift-keepsake .keep-img {
   position: relative;
   width: 100%;
-  height: 100%;
+  height: min(18vw, 132px);
   object-fit: contain;
   filter: drop-shadow(0 8px 10px #8a3d1d55);
 }
@@ -507,6 +568,7 @@ body.wardrobe #demo {
 #atelier-done,
 #gift-wear,
 #gift-later,
+#gift-wardrobe,
 #wardrobe-close,
 #wardrobe-look {
   min-width: 56px;
@@ -523,6 +585,7 @@ body.wardrobe #demo {
     0 4px 0 #125a47;
 }
 #gift-later,
+#gift-wardrobe,
 #wardrobe-look {
   background: linear-gradient(#fffdf2, #ffefbd);
   color: #673327;
@@ -750,10 +813,15 @@ body.kitchen-home #reset {
     gap: 8px;
   }
   .gift-keepsake {
-    left: 54%;
-    bottom: 40%;
-    width: min(26vw, 132px);
-    height: min(26vw, 132px);
+    left: 50%;
+    bottom: 30%;
+    width: min(92vw, 420px);
+  }
+  .gift-keep-card {
+    width: min(26vw, 112px);
+  }
+  .gift-banner h1 {
+    font-size: clamp(28px, 8vw, 42px);
   }
   .choice-tile,
   .keep-tile {
@@ -809,10 +877,13 @@ body.kitchen-home #reset {
     height: min(11.5vh, 96px);
   }
   .gift-keepsake {
-    left: 56%;
-    bottom: 42%;
-    width: 112px;
-    height: 112px;
+    left: 50%;
+    bottom: 32%;
+    width: min(94vw, 340px);
+    gap: 8px;
+  }
+  .gift-keep-card {
+    width: 96px;
   }
   #festival-speech,
   #atelier-speech,
