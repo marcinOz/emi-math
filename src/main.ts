@@ -1,5 +1,6 @@
 import "./style.css";
 import "./festival.css";
+import "./title.css";
 import {
   initial,
   reduce,
@@ -36,21 +37,21 @@ import {
   islandLine,
   kitchenIntro,
   predictChoices,
+  titleLine,
 } from "./lines";
 import {
   awakeLevel,
   completeOrder,
   defaultCharacter,
+  emptySave,
   kitchenRound,
   keepsakeCopy,
-  loadSave,
   nextRoundOrder,
   rememberCharacter,
   roundCopy,
   roundProgress,
   toggleWear,
   wearKeepsakes,
-  writeSave,
   type Character,
   type EyeColor,
   type HairColor,
@@ -64,6 +65,23 @@ import {
   paintHero,
   showGiftArt,
 } from "./festival-ui";
+import {
+  activateSlot,
+  activeSave,
+  claimEmptySlot,
+  continueSlot,
+  eraseSlot,
+  eraseWarning,
+  firstEmptySlot,
+  fromSlotRecord,
+  hasAnySave,
+  loadBook,
+  persistActive,
+  showcaseSlot,
+  type SaveBook,
+  type SlotIndex,
+} from "./saves";
+import { fillSaveSlots, paintTitleHero } from "./title-ui";
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -88,14 +106,23 @@ if (
   throw new Error("WebGL 2 jest niedostępny.");
 }
 
-let save: Save = loadSave();
+let book: SaveBook = loadBook();
+let save: Save = activeSave(book);
 let draft: Character = save.character ?? defaultCharacter;
 let pendingGifts: Keepsake[] | null = null;
-let place: "atelier" | "island" | "kitchen" | "wardrobe" | "gift" = save.character
-  ? "island"
-  : "atelier";
+let place:
+  | "title"
+  | "saves"
+  | "atelier"
+  | "island"
+  | "kitchen"
+  | "wardrobe"
+  | "gift" = "title";
+let eraseTarget: SlotIndex | null = null;
+let holdTimer = 0;
+const HOLD_MS = 2000;
 function persist() {
-  writeSave(save);
+  book = persistActive(book, save);
 }
 let nowSpeaking: { caption: string; recording: `${string}.mp3` } | null = null;
 let kitchenSpeech: { caption: string; recording: `${string}.mp3` } | null = null;
@@ -374,11 +401,135 @@ function layout() {
   placeSpeech();
 }
 function hideFestival() {
+  $("#title").hidden = true;
+  $("#saves").hidden = true;
+  $("#save-guard").hidden = true;
   $("#atelier").hidden = true;
   $("#festival").hidden = true;
   $("#wardrobe").hidden = true;
   $("#gift").hidden = true;
   $("#land-note").hidden = true;
+}
+function paintTitle() {
+  const slot = showcaseSlot(book);
+  const record = slot === null ? null : book.slots[slot];
+  const showHero = Boolean(record?.character);
+  $("#title-hero").dataset["empty"] = String(!showHero);
+  if (showHero && record) paintTitleHero($("#title-cast"), record);
+  else $("#title-cast").replaceChildren();
+  const anySave = hasAnySave(book);
+  $("#title-continue").hidden = !anySave;
+  $("#title-new").hidden = false;
+  $("#title-new").classList.toggle("secondary", anySave);
+  $("#title-saves").hidden = false;
+  $("#title-copy").textContent = anySave
+    ? "Twoja przygoda czeka. Możesz kontynuować albo wybrać zapis."
+    : "Wyspy czekają w słońcu. Zacznij nową przygodę.";
+}
+function showTitle(speakNow = false) {
+  place = "title";
+  hideFestival();
+  $("#title").hidden = false;
+  document.body.className = "title";
+  paintTitle();
+  const line = titleLine(hasAnySave(book));
+  nowSpeaking = line;
+  if (speakNow) speakLine(line);
+}
+function showSaves() {
+  place = "saves";
+  hideFestival();
+  $("#saves").hidden = false;
+  document.body.className = "saves";
+  $("#saves-copy").textContent = firstEmptySlot(book) === null
+    ? "Wszystkie zapisy są zajęte. Wybierz przygodę albo poproś dorosłego, jeśli trzeba zwolnić miejsce."
+    : "Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.";
+  fillSaveSlots(book, openSlot, askErase);
+}
+function openSlot(slot: SlotIndex) {
+  const record = book.slots[slot];
+  if (!record) {
+    const claimed = claimEmptySlot(book, slot);
+    if (!claimed) {
+      showSaves();
+      return;
+    }
+    book = claimed;
+    save = emptySave();
+    draft = defaultCharacter;
+    pendingGifts = null;
+    showAtelier();
+    speakLine(creatorLines.intro);
+    return;
+  }
+  book = activateSlot(book, slot);
+  save = fromSlotRecord(book.slots[slot]);
+  draft = save.character ?? defaultCharacter;
+  pendingGifts = null;
+  if (save.character) showIsland(true);
+  else {
+    showAtelier();
+    speakLine(creatorLines.intro);
+  }
+}
+function continueAdventure() {
+  const slot = continueSlot(book);
+  if (slot === null) {
+    startNewAdventure();
+    return;
+  }
+  openSlot(slot);
+}
+function startNewAdventure() {
+  const empty = firstEmptySlot(book);
+  if (empty === null) {
+    showSaves();
+    return;
+  }
+  openSlot(empty);
+}
+function cancelHold() {
+  window.clearTimeout(holdTimer);
+  holdTimer = 0;
+  $("#erase-hold").classList.remove("holding");
+}
+function closeErase() {
+  cancelHold();
+  eraseTarget = null;
+  $("#save-guard").hidden = true;
+}
+function askErase(slot: SlotIndex) {
+  const record = book.slots[slot];
+  if (!record) return;
+  eraseTarget = slot;
+  cancelHold();
+  $("#save-guard").hidden = false;
+  $("#guard-step-ask").hidden = false;
+  $("#guard-step-hold").hidden = true;
+  $("#guard-title").textContent = "Zostawić ten zapis?";
+  $("#guard-copy").textContent = eraseWarning(slot, fromSlotRecord(record));
+}
+function showEraseHold() {
+  if (eraseTarget === null) return;
+  $("#guard-step-ask").hidden = true;
+  $("#guard-step-hold").hidden = false;
+  $("#guard-title").textContent = "Na pewno usunąć?";
+  $("#guard-copy").textContent =
+    "Przytrzymaj przycisk przez chwilę, żeby usunąć ten zapis. Jeśli puścisz wcześniej, zapis zostanie.";
+}
+function finishErase() {
+  if (eraseTarget === null) return;
+  book = eraseSlot(book, eraseTarget);
+  save = activeSave(book);
+  draft = save.character ?? defaultCharacter;
+  closeErase();
+  showSaves();
+}
+function startHold() {
+  if (eraseTarget === null) return;
+  cancelHold();
+  $("#erase-hold").classList.add("holding");
+  holdTimer = window.setTimeout(() => finishErase(), HOLD_MS);
 }
 function paintIsland() {
   const look = save.character ?? defaultCharacter;
@@ -526,8 +677,15 @@ function leaveKitchen() {
   showIsland(true);
 }
 paintGuests();
-if (place === "atelier") showAtelier();
-else showIsland();
+for (let i = 0; i < 18; i++) {
+  const sparkle = document.createElement("i");
+  sparkle.style.cssText = `left:${(i * 17.3) % 100}%;top:${(i * 11.7) % 62}%;animation-delay:${-i * 0.28}s;`;
+  $("#title-sparkles").append(sparkle);
+  const petal = document.createElement("i");
+  petal.style.cssText = `left:${(i * 13.9) % 100}%;animation-delay:${-i * 0.7}s;animation-duration:${9 + (i % 5)}s;`;
+  $("#title-petals").append(petal);
+}
+showTitle();
 void document.fonts.ready.then(() => {
   if (place === "kitchen") layout();
 });
@@ -547,6 +705,8 @@ document.addEventListener("pointerdown", (e) => {
     if (place === "kitchen") speakIfNeeded();
     else if (place === "atelier") speakLine(creatorLines.intro);
     else if (place === "island") speakLine(islandLine(awakeLevel(save) > 0));
+    else if (place === "title" || place === "saves")
+      speakLine(titleLine(hasAnySave(book)));
   }
 });
 function hit(target: EventTarget | null) {
@@ -668,6 +828,25 @@ control($("#finish"), () => {
 control($("#replay"), () => leaveKitchen());
 control($("#restart-yes"), () => leaveKitchen());
 control($("#restart-no"), () => dispatch({ type: "cancelReset" }));
+control($("#title-continue"), () => continueAdventure());
+control($("#title-new"), () => startNewAdventure());
+control($("#title-saves"), () => showSaves());
+control($("#saves-back"), () => showTitle());
+control($("#erase-keep"), () => closeErase());
+control($("#erase-keep-hold"), () => closeErase());
+control($("#erase-next"), () => showEraseHold());
+control($("#title-return"), () => {
+  persist();
+  showTitle(true);
+});
+$("#erase-hold").addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  event.preventDefault();
+  unlock();
+  startHold();
+});
+for (const event of ["pointerup", "pointercancel", "pointerleave"])
+  $("#erase-hold").addEventListener(event, cancelHold);
 control($("#atelier-done"), () => {
   save = rememberCharacter(save, draft);
   persist();

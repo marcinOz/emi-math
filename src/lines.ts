@@ -36,6 +36,21 @@ export const predictChoices = {
   recording: "predictchoices.mp3",
 } as const satisfies Prompt;
 
+export const titleWelcome = {
+  caption:
+    "Witaj na Festiwalu na Wyspach Pary. Możesz kontynuować przygodę albo otworzyć zapisy gry.",
+  recording: "island.mp3",
+} as const satisfies Prompt;
+
+export const titleNewAdventure = {
+  caption: "Festiwal na Wyspach Pary czeka. Zacznij nową przygodę.",
+  recording: "island.mp3",
+} as const satisfies Prompt;
+
 export function islandLine(awake: boolean): Prompt {
   return awake ? islandAwake : islandIntro;
+}
+
+export function titleLine(hasSave: boolean): Prompt {
+  return hasSave ? titleWelcome : titleNewAdventure;
 }

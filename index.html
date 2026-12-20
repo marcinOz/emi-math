@@ -11,10 +11,10 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.png" />
     <title>Festiwal na Wyspach Pary</title>
-    <script type="module" crossorigin src="/emi-math/assets/index-CneLsjUU.js"></script>
-    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-DTODBrSu.css">
+    <script type="module" crossorigin src="/emi-math/assets/index-BX_0lJkG.js"></script>
+    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-BxJhp884.css">
   </head>
-  <body class="atelier">
+  <body class="title">
     <div id="room" aria-hidden="true">
       <div class="kitchen"></div>
       <div class="counter"></div>
@@ -135,7 +135,84 @@
         <button id="restart-no">Zostajemy</button>
       </div>
     </section>
-    <div id="atelier">
+    <div id="title">
+      <div id="title-art" class="festival-bg"></div>
+      <div class="title-veil" aria-hidden="true"></div>
+      <div class="title-clouds" aria-hidden="true">
+        <i class="title-cloud one"></i>
+        <i class="title-cloud two"></i>
+        <i class="title-cloud three"></i>
+      </div>
+      <div class="title-lanterns" aria-hidden="true">
+        <i class="title-lantern one"></i>
+        <i class="title-lantern two"></i>
+        <i class="title-lantern three"></i>
+      </div>
+      <div class="title-sparkles" id="title-sparkles" aria-hidden="true"></div>
+      <div class="title-petals" id="title-petals" aria-hidden="true"></div>
+      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+        <svg viewBox="0 0 32 32">
+          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
+          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path class="off" d="M22 12l7 8m0-8-7 8" />
+        </svg>
+      </button>
+      <div id="title-stage">
+        <div class="title-banner">
+          <p class="title-kicker">Emi Math</p>
+          <h1>Festiwal na Wyspach Pary</h1>
+          <p id="title-copy">Wyspy czekają w słońcu. Zacznij nową przygodę.</p>
+        </div>
+        <div id="title-hero" data-empty="true">
+          <div class="title-vista" aria-hidden="true"></div>
+          <div id="title-cast"></div>
+        </div>
+        <div class="title-actions">
+          <button id="title-continue" hidden>Kontynuuj</button>
+          <button id="title-new">Nowa przygoda</button>
+          <button id="title-saves">Zapisy gry</button>
+        </div>
+      </div>
+    </div>
+    <div id="saves" hidden>
+      <div id="saves-art" class="festival-bg"></div>
+      <div class="title-veil" aria-hidden="true"></div>
+      <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
+        <svg viewBox="0 0 32 32">
+          <path d="M4 12h5l8-7v22l-8-7H4Z" fill="currentColor" stroke-width="2" />
+          <path class="on" d="M22 11q4 5 0 10M26 6q8 10 0 20" stroke-width="3" />
+          <path class="off" d="M22 12l7 8m0-8-7 8" />
+        </svg>
+      </button>
+      <div id="saves-stage">
+        <div class="saves-banner">
+          <h1>Zapisy gry</h1>
+          <p id="saves-copy">Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.</p>
+        </div>
+        <div id="save-slots"></div>
+        <div class="saves-actions">
+          <button id="saves-back">Wróć</button>
+        </div>
+      </div>
+    </div>
+    <div id="save-guard" hidden>
+      <div class="guard-card" role="dialog" aria-modal="true" aria-labelledby="guard-title">
+        <h2 id="guard-title">Zostawić ten zapis?</h2>
+        <p id="guard-copy">Ten zapis zostanie na swoim miejscu.</p>
+        <div class="guard-actions" id="guard-step-ask">
+          <button id="erase-keep">Zostaw zapis</button>
+          <button id="erase-next">Chcę usunąć</button>
+        </div>
+        <div class="guard-actions" id="guard-step-hold" hidden>
+          <button id="erase-keep-hold">Zostaw zapis</button>
+          <button id="erase-hold">
+            <span class="hold-fill" aria-hidden="true"></span>
+            Przytrzymaj, aby usunąć
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="atelier" hidden>
       <div id="atelier-art" class="festival-bg"></div>
       <button class="festival-mute" data-mute title="Wycisz" aria-label="Wycisz" aria-pressed="false">
         <svg viewBox="0 0 32 32">
@@ -184,6 +261,12 @@
       </button>
       <button class="land" id="land-meadow" aria-label="Mapa Polany i Lotów">
         <span class="plaque">Mapa Polany i Lotów</span>
+      </button>
+      <button id="title-return" title="Ekran tytułowy" aria-label="Ekran tytułowy">
+        <svg viewBox="0 0 32 32">
+          <path d="M6 15 16 6l10 9" />
+          <path d="M9 14v12h14V14" />
+        </svg>
       </button>
       <button id="island-emi" aria-label="Zmień wygląd"></button>
       <button id="wardrobe-open" title="Pamiątki" aria-label="Pamiątki">

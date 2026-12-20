@@ -159,6 +159,11 @@ async function enterKitchen() {
   await page.locator(".spot").first().waitFor();
 }
 async function enterFestival() {
+  if (await page.locator("#title").isVisible()) {
+    if (await page.locator("#title-continue").isVisible())
+      await tap("title-continue");
+    else await tap("title-new");
+  }
   const atelier = page.locator("#atelier");
   if (await atelier.isVisible()) {
     await page.locator("#atelier-done").waitFor();
@@ -206,6 +211,8 @@ async function solve() {
 }
 try {
   await page.goto(origin);
+  await page.locator("#title").waitFor();
+  await tap("title-new");
   await page.locator("#atelier").waitFor();
   await page.locator("button[data-hair-color='blonde']").waitFor();
   await tap("button[data-hair='braid']");
