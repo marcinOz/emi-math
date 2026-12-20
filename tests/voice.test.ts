@@ -20,7 +20,7 @@ import {
   eightPlusFive,
   kitchenOrders,
   ninePlusFive,
-  sevenPlusSix,
+  ninePlusSix,
   sixPlusFour,
 } from "../src/missions.ts";
 
@@ -117,8 +117,8 @@ test("Solved-order Chef lines congratulate, encourage a near miss, or celebrate 
   assert.equal(sixPlusFour.prompts.ticket.recording, "ticket64.mp3");
   assert.equal(ninePlusFive.prompts.ticket.recording, "ticket95.mp3");
   assert.equal(ninePlusFive.prompts.full.recording, "full95.mp3");
-  assert.equal(sevenPlusSix.prompts.ticket.recording, "ticket76.mp3");
-  assert.equal(sevenPlusSix.prompts.found.recording, "found76.mp3");
+  assert.equal(ninePlusSix.prompts.ticket.recording, "ticket96.mp3");
+  assert.equal(ninePlusSix.prompts.found.recording, "found76.mp3");
   for (const mission of kitchenOrders) {
     assert.equal(mission.prompts.done.recording, "doneunknown.mp3");
     for (const { recording } of Object.values(mission.prompts)) {

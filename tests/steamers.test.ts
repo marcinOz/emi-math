@@ -69,9 +69,9 @@ test("B3 tickets keep the total visible and hide the tens-and-ones split", () =>
   assert.equal(steamerEquation(start), "16");
   assert.equal(steamerCounts(start.board).ones, 16);
   assert.equal(steamerCounts(start.board).tens, 0);
-  assert.deepEqual(steamerGuesses(sixteenBao), [0, 1, 2]);
+  assert.deepEqual(steamerGuesses(sixteenBao), [1, 2, 3]);
   assert.deepEqual(steamerGuesses(twelveBao), [0, 1, 2]);
-  assert.deepEqual(steamerGuesses(twentyBao), [1, 2, 3]);
+  assert.deepEqual(steamerGuesses(twentyBao), [0, 1, 2]);
   assert.equal(steamerTens(16), 1);
   assert.equal(steamerOnes(16), 6);
   assert.equal(steamerTens(12), 1);
@@ -111,7 +111,8 @@ test("Sixteen bao pack into one sealed ten and six loose ones", () => {
   assert.equal(opened.cue, "same");
   assert.equal(steamerCounts(opened.board).tens, 0);
   assert.equal(steamerCounts(opened.board).ones, 16);
-  assert.equal(opened.board.loose.length, 16);
+  assert.equal(steamerCounts(opened.board).basket, 10);
+  assert.equal(opened.board.loose.length, 6);
   assert.match(opened.mission.prompts.same.caption, /szesnaście bao/);
   assert.equal(steamerEquation(opened), "16");
 });
@@ -132,7 +133,8 @@ test("Twelve bao leave two loose after one sealed tier", () => {
   const opened = unpack(game);
   conserve(opened);
   assert.equal(steamerCounts(opened.board).total, 12);
-  assert.equal(opened.board.loose.length, 12);
+  assert.equal(steamerCounts(opened.board).basket, 10);
+  assert.equal(opened.board.loose.length, 2);
 });
 
 test("Twenty bao need two sealed tiers and unpacking still keeps twenty", () => {
@@ -158,6 +160,7 @@ test("Twenty bao need two sealed tiers and unpacking still keeps twenty", () => 
   const opened = unpack(game, 1);
   conserve(opened);
   assert.equal(steamerCounts(opened.board).tens, 1);
+  assert.equal(steamerCounts(opened.board).basket, 10);
   assert.equal(steamerCounts(opened.board).ones, 10);
   assert.equal(steamerCounts(opened.board).total, 20);
 });
@@ -175,9 +178,30 @@ test("Undo restores packing and unpacking without losing bao", () => {
   assert.equal(restored.board.loose.length, 6);
 });
 
+test("B3 steps stay clear while packing, sealing, and checking conservation", async () => {
+  const { steamerStep, steamerStepLabels } = await import("../src/steamer-game.ts");
+  const packing = play(sixteenBao);
+  assert.deepEqual(steamerStepLabels(packing), [
+    "Włóż 10 bao do koszyka",
+    "Zamknij pełne piętro",
+    "Rozpakuj i sprawdź",
+  ]);
+  assert.equal(steamerStep(packing), 1);
+  const full = packCount(packing, 10);
+  assert.equal(steamerStep(full), 2);
+  const packed = seal(full);
+  assert.equal(steamerStep(packed), 3);
+  const opened = unpack(packed);
+  assert.equal(steamerStep(opened), 3);
+  assert.equal(steamerStepLabels(opened)[2], "Sprawdź wynik");
+  assert.equal(sixteenBao.flavor, "mango");
+  assert.equal(twelveBao.flavor, "berry");
+  assert.equal(twentyBao.flavor, "matcha");
+});
+
 test("Steamer progress stays compatible with older kitchen saves", () => {
   const old = parseSave(
-    JSON.stringify({ completed: ["85", "94", "73"], keepsakes: ["hat", "pin", "apron"] }),
+    JSON.stringify({ completed: ["85", "93", "73"], keepsakes: ["hat", "pin", "apron"] }),
   );
   assert.deepEqual(old.keepsakes, ["hat", "pin", "apron"]);
   assert.equal(steamerProgress(old).complete, false);

@@ -222,6 +222,8 @@ button[hidden],
 #steamer-scene[hidden],
 #steamer-food[hidden],
 #place-counter[hidden],
+#tier-badges[hidden],
+#unpack-cue[hidden],
 #kitchen-pick[hidden],
 #ten-call[hidden],
 #nudge[hidden],
@@ -400,10 +402,8 @@ button:active > span {
   min-height: 56px;
 }
 .loose-bao[data-picked="true"]:after,
-.basket-slot[data-space="true"]:after,
 .loose-bao[data-hint="true"]:after,
-.basket-slot[data-hint="true"]:after,
-.tier-spot[data-hint="true"]:after {
+.basket-slot[data-hint="true"]:after {
   content: "";
   position: absolute;
   inset: 4px;
@@ -412,8 +412,60 @@ button:active > span {
     0 0 18px 4px #fffcafac,
     inset 0 0 0 4px #fff3b2;
 }
+.basket-slot[data-space="true"]:after,
+.basket-slot[data-pulse="true"]:after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: max(3px, 0.033 * var(--unit)) dashed #fffce4;
+  box-shadow:
+    0 0 0 3px #844223ba,
+    inset 0 0 15px #fffa8a;
+  animation: pulse 1.1s infinite alternate ease-in-out;
+}
 .tier-spot {
-  border-radius: 28px;
+  border-radius: 42%;
+  background: transparent;
+}
+.tier-spot[data-ready="true"] {
+  box-shadow: 0 0 0 3px #ffe08a88;
+  animation: steamer-gold 1.1s ease-in-out infinite alternate;
+}
+#tier-badges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+#tier-badges span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 2.1em;
+  padding: 0.12em 0.42em 0.16em;
+  border-radius: 999px;
+  background: linear-gradient(#fff6c8, #ffe08a);
+  border: 2px solid #d4a017;
+  color: #7a3d1d;
+  font:
+    800 clamp(16px, 2.2vw, 24px)/1 "Baloo 2",
+    sans-serif;
+  box-shadow: 0 3px 0 #c49212;
+}
+#unpack-cue {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(var(--bar) + 86px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.28em 0.8em;
+  border-radius: 999px;
+  background: #fff6d8ee;
+  border: 2px solid #c9844a;
+  color: #7a4330;
+  font-weight: 800;
+  pointer-events: none;
 }
 #place-counter {
   position: absolute;
@@ -425,13 +477,15 @@ button:active > span {
   gap: 10px;
   pointer-events: none;
 }
-body.steamers #steps {
-  visibility: hidden;
-  pointer-events: none;
-}
 body.steamers #guess-chip,
 body.steamers #guess-reveal {
-  bottom: calc(var(--bar) + 78px);
+  bottom: calc(var(--bar) + 118px);
+}
+body.steamers #place-counter {
+  bottom: calc(var(--bar) + 58px);
+}
+body.steamers #unpack-cue {
+  bottom: calc(var(--bar) + 168px);
 }
 #place-counter p {
   margin: 0;
@@ -460,6 +514,8 @@ body.kitchen-pick footer,
 body.kitchen-pick #steps,
 body.kitchen-pick #round-progress,
 body.kitchen-pick #place-counter,
+body.kitchen-pick #tier-badges,
+body.kitchen-pick #unpack-cue,
 body.steamers #scene {
   visibility: hidden;
   pointer-events: none;
@@ -472,10 +528,14 @@ body.steamers #scene {
 }
 body.steamers .ticket-counts,
 body.steamers #food,
-body.steamers #round-progress,
-body.steamers #steamer-meter,
-body.steamers #steamer-glow,
-body.steamers #ten-call {
+body.steamers #round-progress {
+  visibility: hidden;
+  pointer-events: none;
+}
+body.kitchen-pick #tier-badges,
+body.kitchen-pick #unpack-cue,
+body.ticket.steamers #tier-badges,
+body.predict.steamers #tier-badges {
   visibility: hidden;
   pointer-events: none;
 }
@@ -498,9 +558,25 @@ body.farewell.steamers footer,
 body.ticket.steamers #steps,
 body.predict.steamers #steps,
 body.choice.steamers #steps,
-body.farewell.steamers #steps {
+body.farewell.steamers #steps,
+body.ticket.steamers #unpack-cue,
+body.predict.steamers #unpack-cue,
+body.choice.steamers #unpack-cue,
+body.farewell.steamers #unpack-cue {
   visibility: hidden;
   pointer-events: none;
+}
+body.steamers .napkin {
+  width: calc(var(--napkin-w, 5.6) * var(--unit));
+  height: calc(var(--napkin-h, 3.4) * var(--unit));
+  object-fit: fill;
+  transform: translate(-50%, -50%);
+}
+body.steamers.no-loose .napkin {
+  visibility: hidden;
+}
+body.steamers.portrait .napkin {
+  width: calc(var(--napkin-w, 5.8) * var(--unit));
 }
 .spot:hover,
 .spot:active {
@@ -1108,11 +1184,20 @@ body.puff .steam path {
   padding: 0.88em 0.82em 0.98em 1.02em;
 }
 body.steamers.portrait #speech {
-  max-width: min(46%, 340px);
+  max-width: min(46%, 312px);
   left: auto;
   right: var(--pad);
   transform: none;
-  top: calc(var(--pad) + 64px);
+  top: calc(var(--pad) + 58px);
+  padding: 0.62em 0.7em 0.72em 0.84em;
+  font-size: clamp(15px, 2.2vw, 20px);
+}
+body.steamers.portrait #steamer-meter {
+  top: var(--basket-top);
+  transform: translate(-50%, -118%);
+}
+body.steamers:not(.portrait) #kitchen-pal {
+  left: 11%;
 }
 .portrait #steps li span {
   max-width: 7.4em;
