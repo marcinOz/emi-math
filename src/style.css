@@ -881,6 +881,23 @@ body.farewell #speech {
   visibility: hidden;
   pointer-events: none;
 }
+.card-speech {
+  min-width: 56px;
+  min-height: 56px;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: linear-gradient(#fffdf2, #ffefbd);
+  border: 3px solid #ab5027;
+  box-shadow:
+    inset 0 3px 0 #fff6dc,
+    0 4px 0 #b25325;
+  color: #b65023;
+}
+.card-speech svg {
+  width: 28px;
+  height: 28px;
+}
 body.puff .steam path {
   animation-duration: 1.1s;
   stroke-width: 18;

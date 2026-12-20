@@ -1,0 +1,64 @@
+/// <reference types="node" />
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import {
+  creatorLines,
+  islandAwake,
+  islandIntro,
+  kitchenIntro,
+  predictChoices,
+} from "../src/lines.ts";
+import { eightPlusFive } from "../src/missions.ts";
+
+const voice = (name: string) =>
+  existsSync(new URL(`../public/voice/${name}`, import.meta.url));
+
+test("Creator hair color and eye color use their own Polish lines", () => {
+  assert.equal(creatorLines.hair.recording, "hair.mp3");
+  assert.equal(creatorLines.hairColor.caption, "Wybierz kolor włosów.");
+  assert.equal(creatorLines.hairColor.recording, "haircolor.mp3");
+  assert.equal(creatorLines.eyeColor.caption, "Wybierz kolor oczu.");
+  assert.equal(creatorLines.eyeColor.recording, "eyecolor.mp3");
+  assert.notEqual(creatorLines.hairColor.recording, creatorLines.hair.recording);
+  assert.notEqual(creatorLines.eyeColor.recording, creatorLines.hair.recording);
+  assert.equal(creatorLines.outfit.recording, "outfit.mp3");
+  assert.equal(creatorLines.friend.recording, "friend.mp3");
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.equal(main.includes('Wybierz kolor włosów.", "hair.mp3"'), false);
+  assert.equal(main.includes('Wybierz kolor oczu.", "hair.mp3"'), false);
+  assert.equal(main.includes("creatorLines.hairColor"), true);
+  assert.equal(main.includes("creatorLines.eyeColor"), true);
+  for (const line of Object.values(creatorLines)) {
+    assert.equal(voice(line.recording), true, line.recording);
+  }
+});
+
+test("Festival Island and Cloud Kitchen story intros have matching recordings", () => {
+  assert.match(islandIntro.caption, /Festiwalu na Wyspach Pary/);
+  assert.match(islandIntro.caption, /Kuchni Obłoczków/);
+  assert.match(islandIntro.caption, /pamiątki/);
+  assert.equal(islandIntro.recording, "island.mp3");
+  assert.equal(islandAwake.recording, "awake.mp3");
+  assert.match(kitchenIntro.caption, /Kuchnia Obłoczków/);
+  assert.match(kitchenIntro.caption, /czerwonej pandzie/);
+  assert.match(kitchenIntro.caption, /bao/);
+  assert.equal(kitchenIntro.recording, "kitchenland.mp3");
+  assert.equal(predictChoices.recording, "predictchoices.mp3");
+  assert.match(eightPlusFive.prompts.ticket.caption, /10 bao/);
+  assert.equal(eightPlusFive.prompts.predict.recording, "predict.mp3");
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  assert.equal(main.includes("showIsland(true)"), true);
+  assert.equal(main.includes("playAll([kitchenIntro, game.mission.prompts.ticket])"), true);
+  assert.equal(main.includes("playAll([prompt(), predictChoices])"), true);
+  for (const recording of [
+    islandIntro.recording,
+    islandAwake.recording,
+    kitchenIntro.recording,
+    predictChoices.recording,
+    eightPlusFive.prompts.ticket.recording,
+    eightPlusFive.prompts.predict.recording,
+  ]) {
+    assert.equal(voice(recording), true, recording);
+  }
+});

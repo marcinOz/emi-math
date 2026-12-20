@@ -5,7 +5,10 @@ const output = audio.createGain();
 output.connect(audio.destination);
 let started = false,
   muted = false,
-  playId = 0;
+  playId = 0,
+  advancing = false;
+let queued: Prompt[] = [];
+let heard: ((prompt: Prompt) => void) | undefined;
 function bell(
   hz: number,
   end: number,
@@ -39,22 +42,45 @@ export function steam() {
   bell(330, 180, 0.05, 0.5, 0.04);
   bell(510, 240, 0.04, 0.36, 0.08);
 }
-export function play({ recording }: Prompt) {
+export function onNarration(listener: (prompt: Prompt) => void) {
+  heard = listener;
+}
+export function play(prompt: Prompt) {
   if (muted) return;
+  if (!advancing) queued = [];
   const id = ++playId;
+  const src = `${import.meta.env.BASE_URL}voice/${prompt.recording}`;
   narrate.pause();
-  narrate.src = `${import.meta.env.BASE_URL}voice/${recording}`;
+  if (narrate.getAttribute("src") !== src) {
+    narrate.src = src;
+    narrate.load();
+  } else narrate.currentTime = 0;
+  heard?.(prompt);
   void narrate.play().catch(() => {
     if (id === playId) document.body.classList.remove("talk");
   });
 }
+export function playAll(prompts: readonly Prompt[]) {
+  const [first, ...rest] = prompts;
+  if (!first) return;
+  play(first);
+  queued = rest;
+}
 export function silence() {
   playId += 1;
+  queued = [];
   narrate.pause();
 }
 narrate.onplaying = () => document.body.classList.add("talk");
-narrate.onpause = narrate.onended = () =>
+narrate.onpause = () => document.body.classList.remove("talk");
+narrate.onended = () => {
   document.body.classList.remove("talk");
+  const next = queued.shift();
+  if (!next || muted) return;
+  advancing = true;
+  play(next);
+  advancing = false;
+};
 export function unlock() {
   if (audio.state !== "running") void audio.resume();
   if (started) return false;
