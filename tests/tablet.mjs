@@ -158,6 +158,32 @@ async function enterKitchen() {
   await tap("predict [data-answer='unknown']");
   await page.locator(".spot").first().waitFor();
 }
+async function pickOrder(id) {
+  await tap(`button[data-order="${id}"]`);
+  await page.locator("#ticket").waitFor();
+}
+async function sampleBao() {
+  return page.evaluate(() => {
+    const canvas = document.querySelector("#scene");
+    const slot = document.querySelector('[data-slot="0"]');
+    if (!(canvas instanceof HTMLCanvasElement) || !slot) return null;
+    const copy = document.createElement("canvas");
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const ctx = copy.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(canvas, 0, 0);
+    const box = slot.getBoundingClientRect();
+    const x = Math.round(
+      ((box.left + box.width / 2) * canvas.width) / innerWidth,
+    );
+    const y = Math.round(
+      ((box.top + box.height / 2) * canvas.height) / innerHeight,
+    );
+    const pixel = ctx.getImageData(x, y, 1, 1).data;
+    return [pixel[0], pixel[1], pixel[2], document.body.dataset.flavor];
+  });
+}
 async function enterFestival() {
   if (await page.locator("#title").isVisible()) {
     if (await page.locator("#title-continue").isVisible())
@@ -271,7 +297,10 @@ try {
   await tap("land-kitchen");
   await page.locator("#ticket").waitFor();
   await waitSpoken("voice/kitchenland.mp3");
-  assert.match(await page.locator("#line").innerText(), /trzy różne zamówienia/);
+  assert.match(
+    await page.locator("#line").innerText(),
+    /trzy różne zamówienia/,
+  );
   assert.match(await page.locator("#line").innerText(), /pamiątki kucharza/);
   assert.equal(await page.locator("#speech").isVisible(), true);
   const kitchenIntroPlays = (await spoken()).filter((src) =>
@@ -339,6 +368,41 @@ try {
   await tap("mute");
   await page.waitForSelector(".talk", { state: "detached" });
   await enterKitchen();
+  assert.equal(
+    await page.locator("#round-progress button[data-order]").count(),
+    6,
+  );
+  for (const id of ["85", "94", "73", "64", "95", "76"]) {
+    assert.equal(
+      await page.locator(`button[data-order="${id}"]`).isVisible(),
+      true,
+    );
+  }
+  await pickOrder("64");
+  await enterKitchen();
+  await equation("6 + 4");
+  await pickOrder("95");
+  await enterKitchen();
+  await equation("9 + 5");
+  await pickOrder("76");
+  await enterKitchen();
+  await equation("7 + 6");
+  const matcha = await sampleBao();
+  assert.equal(matcha?.[3], "matcha");
+  assert.equal((matcha?.[1] ?? 0) > (matcha?.[0] ?? 0), true);
+  await pickOrder("94");
+  await enterKitchen();
+  await equation("9 + 4");
+  const berry = await sampleBao();
+  assert.equal(berry?.[3], "berry");
+  assert.equal((berry?.[2] ?? 0) > (berry?.[1] ?? 0), true);
+  await pickOrder("85");
+  await enterKitchen();
+  await equation("8 + 5");
+  const mango = await sampleBao();
+  assert.equal(mango?.[3], "mango");
+  assert.equal((mango?.[0] ?? 0) > (mango?.[2] ?? 0), true);
+  assert.equal((mango?.[1] ?? 0) > (mango?.[2] ?? 0), true);
   for (const size of [wide, tall]) {
     await page.setViewportSize(size);
     await page.waitForTimeout(310);

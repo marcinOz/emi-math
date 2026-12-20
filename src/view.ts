@@ -226,15 +226,18 @@ export class Diorama {
         ),
       };
     };
-    const headerBottom =
-      document.querySelector("header")?.getBoundingClientRect().bottom ?? 72;
+    const headerBottom = Math.max(
+      document.querySelector("header")?.getBoundingClientRect().bottom ?? 72,
+      document.querySelector("#round-progress")?.getBoundingClientRect()
+        .bottom ?? 0,
+    );
     const speechBox = document.body.classList.contains("kitchen-intro")
       ? null
       : visibleBox(document.getElementById("speech"));
-    const speechReserve = speechBox ? Math.max(speechBox.height, 64) + 20 : 10;
+    const speechReserve = speechBox ? Math.max(speechBox.height, 64) + 24 : 10;
     const minTopPx = Math.max(
-      headerBottom + speechReserve,
-      speechBox ? speechBox.bottom + 12 : 0,
+      headerBottom + 10,
+      speechBox ? speechBox.bottom + 10 : headerBottom + speechReserve,
     );
     const hardMinTop = headerBottom + 10;
     const maxBottomPx = h - dock;
@@ -275,6 +278,14 @@ export class Diorama {
         if (drop > 0.5) {
           basketY += drop / u;
           trayY += drop / u;
+          continue;
+        }
+        if (u > minU + 0.05) {
+          u = Math.max(minU, u * 0.96);
+          fitWidth();
+          placeBoard();
+          liftBoard(minTopPx);
+          continue;
         }
         break;
       }

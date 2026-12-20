@@ -22,8 +22,10 @@ import {
   nextOrder,
   orderById,
   orderTotal,
+  type OrderId,
   type Slot,
 } from "./missions";
+import { flavorChipName } from "./bao-look";
 import { Diorama } from "./view";
 import {
   play,
@@ -56,6 +58,7 @@ import {
   completeOrder,
   defaultCharacter,
   emptySave,
+  kitchenCatalog,
   kitchenEncore,
   keepsakeCopy,
   nextRoundOrder,
@@ -63,7 +66,6 @@ import {
   roundCopy,
   roundProgress,
   toggleWear,
-  visibleKitchenSet,
   wearKeepsakes,
   type Character,
   type EyeColor,
@@ -149,6 +151,7 @@ function paintCaptions(text: string) {
       game.stage === "ticket" &&
         kitchenSpeech?.recording === kitchenIntro.recording,
     );
+    layout();
   }
 }
 function festivalCaption(text: string, recording: `${string}.mp3`) {
@@ -581,19 +584,24 @@ function cancel() {
 function placeSpeech() {
   const speech = $("#speech");
   speech.style.marginTop = "";
-  if (speech.checkVisibility({ checkVisibilityCSS: true }) === false) return;
+  speech.style.top = "";
+  speech.style.transform = "none";
+  if (speech.checkVisibility({ checkVisibilityCSS: true }) === false) {
+    speech.style.transform = "";
+    return;
+  }
   const headerBottom = $("header").getBoundingClientRect().bottom;
-  const boardTop = Number.parseFloat(
-    getComputedStyle(document.documentElement).getPropertyValue("--board-top"),
-  );
+  const orderBottom =
+    $("#round-progress").getBoundingClientRect().bottom || headerBottom;
+  const minTop = Math.max(headerBottom, orderBottom) + 10;
+  void speech.offsetHeight;
   const box = speech.getBoundingClientRect();
-  const minTop = headerBottom + 10;
-  const maxBottom = boardTop - 10;
-  let shift = 0;
-  if (box.top < minTop) shift = minTop - box.top;
-  if (box.bottom + shift > maxBottom) shift -= box.bottom + shift - maxBottom;
-  if (box.top + shift < minTop) shift = minTop - box.top;
-  if (shift) speech.style.marginTop = `${shift}px`;
+  if (box.top >= minTop) {
+    speech.style.transform = "";
+    if (speech.getBoundingClientRect().top >= minTop) return;
+  }
+  speech.style.transform = "none";
+  speech.style.top = `${minTop}px`;
 }
 function placeGuessChip() {
   const chip = $("#guess-chip");
@@ -630,13 +638,22 @@ function placeGuessChip() {
     chip.style.bottom = `calc(${base.trim()} + ${again}px)`;
   }, 600);
 }
+let layingOut = false;
 function layout() {
-  cancel();
-  render();
-  scene.layout(game.board);
-  render();
-  placeSpeech();
-  placeGuessChip();
+  if (layingOut) return;
+  layingOut = true;
+  try {
+    cancel();
+    render();
+    placeSpeech();
+    scene.layout(game.board);
+    render();
+    placeSpeech();
+    scene.layout(game.board);
+    placeGuessChip();
+  } finally {
+    layingOut = false;
+  }
 }
 function hideFestival() {
   $("#title").hidden = true;
@@ -874,30 +891,50 @@ function showWardrobe() {
 }
 function paintRoundProgress() {
   const progress = roundProgress(save);
-  const visible = visibleKitchenSet(save, game.mission.id);
   $("#round-progress")
     .querySelectorAll("li")
-    .forEach((item, index) => {
-      const id = visible[index];
+    .forEach((item) => {
+      const button = item.querySelector("button");
+      const id = button?.getAttribute("data-order");
       const order = id ? orderById(id) : undefined;
-      if (id) item.setAttribute("data-order", id);
       const done = Boolean(id && save.completed.includes(id));
       item.setAttribute("data-done", String(done));
-      item.toggleAttribute("aria-current", id === game.mission.id);
-      const flavor = item.querySelector("span");
-      if (flavor && order)
-        flavor.textContent =
-          order.flavor === "berry"
-            ? "Jagody"
-            : order.flavor === "matcha"
-              ? "Matcha"
-              : "Mango";
+      if (!button || !order) return;
+      button.dataset["flavor"] = order.flavor;
+      button.dataset["done"] = String(done);
+      button.toggleAttribute("aria-current", order.id === game.mission.id);
+      button.setAttribute(
+        "aria-label",
+        `${flavorChipName(order.flavor)}, ${order.initial} plus ${order.delivery}`,
+      );
+      const flavor = button.querySelector("span");
+      if (flavor) flavor.textContent = flavorChipName(order.flavor);
+      const pair = button.querySelector("small");
+      if (pair) pair.textContent = `${order.initial}+${order.delivery}`;
     });
   $("#round-hint").textContent = progress.complete
     ? kitchenEncore.every((id) => save.completed.includes(id))
       ? "Runda ukończona. Pamiątki są w szafie."
       : "Kolejne zamówienia czekają w kuchni."
     : roundCopy.progress;
+}
+function pickOrder(id: string | null) {
+  if (place !== "kitchen" || game.confirmReset) return;
+  if (!id || !kitchenCatalog.includes(id as (typeof kitchenCatalog)[number]))
+    return;
+  const mission = orderById(id as OrderId);
+  if (mission.id === game.mission.id && game.stage === "ticket") return;
+  window.clearTimeout(serveTimer);
+  window.clearTimeout(predictTimer);
+  hideNudge();
+  game = initial(mission);
+  spoken = "";
+  kitchenSpeech = mission.prompts.ticket;
+  nowSpeaking = mission.prompts.ticket;
+  tenPlayed = "";
+  scene.rebuild(game.board, game.mission.flavor, game.mission.delivery);
+  layout();
+  play(mission.prompts.ticket);
 }
 function showGift(kinds: readonly Keepsake[]) {
   place = "gift";
@@ -1067,6 +1104,11 @@ control(reset, () => {
 control(confirm, () => dispatch({ type: "check" }));
 control(demo, () => dispatch({ type: "demo" }));
 control($("#begin"), () => dispatch({ type: "begin" }));
+for (const button of document.querySelectorAll<HTMLButtonElement>(
+  "#round-progress [data-order]",
+)) {
+  control(button, () => pickOrder(button.getAttribute("data-order")));
+}
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   "#predict [data-answer]",
 )) {
