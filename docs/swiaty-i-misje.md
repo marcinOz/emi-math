@@ -12,7 +12,7 @@ Każda kraina ma własne postacie, nazwy, muzykę i ilustracje, bez zapożyczony
 
 **Stan:** działają zamówienia `8 + 5`, `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6` oraz Parowary piętrowe `16`, `12` i `20`. Ramka dziesiątkowa jest już częścią tych misji. Tacka mieści do 6 bao. W kuchni można od razu wybrać zamówienia albo parowary. Układ 34 zostaje planem; pozostałe pomysły to dalszy rozwój.
 
-**Klimat i oprawa 3D.** Kawaii kuchnia o skali domku dla lalek: miodowe światło, drewniany blat, bambusowy koszyk, seledynowa tacka i miękkie bao. Kamera ortograficzna pokazuje dwa rzędy po pięć gniazd. W pionie tacka przesuwa się pod koszyk. Listek odróżnia nową dostawę po przeniesieniu; para nie zasłania bułek. Piętrowe parowary działają obok zamówień. Bar z cenami i deska do krojenia to planowane elementy tej samej krainy.
+**Klimat i oprawa 3D.** Kawaii kuchnia o skali domku dla lalek: miodowe światło, drewniany blat, bambusowy koszyk, seledynowa tacka i miękkie bao. Bao mango są złociste, bao jagodowe lawendowe, a bao matcha pastelowo zielone. Kamera ortograficzna pokazuje dwa rzędy po pięć gniazd. W pionie tacka przesuwa się pod koszyk. Listek z kremowym rantem odróżnia nową dostawę po przeniesieniu, także na zielonym bao matcha; para nie zasłania bułek. U góry widać wszystkie sześć zamówień i można wybrać dowolne z nich. Piętrowe parowary działają obok zamówień. Bar z cenami i deska do krojenia to planowane elementy tej samej krainy.
 
 **Rdzenny ruch.** Gracz przenosi, pakuje, łączy dziesiątki, płaci, dzieli porcje i przygotowuje zestawy. Zamówienie jest gotowe dopiero wtedy, gdy rzeczywiście mieści się w koszykach, cena się zgadza albo posiłek został podzielony na równe porcje. Liczby opisują te ograniczenia.
 

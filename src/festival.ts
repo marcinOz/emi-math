@@ -126,15 +126,15 @@ export function emptySave(): Save {
 }
 
 export function roundProgress(save: Save): {
-  done: RoundOrder[];
+  done: CatalogOrder[];
   left: number;
   complete: boolean;
 } {
-  const done = kitchenRound.filter((id) => save.completed.includes(id));
+  const done = kitchenCatalog.filter((id) => save.completed.includes(id));
   return {
     done,
-    left: kitchenRound.length - done.length,
-    complete: done.length === kitchenRound.length,
+    left: Math.max(0, kitchenRound.length - done.length),
+    complete: done.length >= kitchenRound.length,
   };
 }
 
@@ -142,17 +142,8 @@ export function nextRoundOrder(save: Save): CatalogOrder {
   return kitchenCatalog.find((id) => !save.completed.includes(id)) ?? "85";
 }
 
-export function visibleKitchenSet(
-  save: Save,
-  currentId: string,
-): readonly CatalogOrder[] {
-  const giftDone = kitchenRound.every((id) => save.completed.includes(id));
-  if (!giftDone) return kitchenRound;
-  const encoreDone = kitchenEncore.every((id) => save.completed.includes(id));
-  if (!encoreDone) return kitchenEncore;
-  return kitchenEncore.includes(currentId as (typeof kitchenEncore)[number])
-    ? kitchenEncore
-    : kitchenRound;
+export function visibleKitchenSet(): readonly CatalogOrder[] {
+  return kitchenCatalog;
 }
 
 function grandfatherKeepsakes(
@@ -162,7 +153,12 @@ function grandfatherKeepsakes(
   const owned = Array.isArray(parsedKeepsakes)
     ? parsedKeepsakes.filter(isKeepsake)
     : [];
-  const roundDone = kitchenRound.every((id) => uniqueCompleted.includes(id));
+  const catalogDone = kitchenCatalog.filter((id) =>
+    uniqueCompleted.includes(id),
+  ).length;
+  const roundDone =
+    catalogDone >= kitchenRound.length ||
+    kitchenRound.every((id) => uniqueCompleted.includes(id));
   const steamersDone = steamerRound.every((id) => uniqueCompleted.includes(id));
   if (roundDone || steamersDone) {
     return [

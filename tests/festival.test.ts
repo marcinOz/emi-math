@@ -51,6 +51,20 @@ test("The chef gift arrives only after three varied orders", () => {
   assert.deepEqual(again.save.keepsakes, ["hat", "pin", "apron"]);
 });
 
+test("Any three distinct kitchen orders unlock the chef keepsakes", () => {
+  const one = completeOrder(emptySave(), "64").save;
+  const two = completeOrder(one, "95");
+  assert.deepEqual(two.gifts, []);
+  const three = completeOrder(two.save, "76");
+  assert.deepEqual(three.gifts, ["hat", "pin", "apron"]);
+  assert.equal(roundProgress(three.save).complete, true);
+  const mixed = completeOrder(
+    completeOrder(completeOrder(emptySave(), "85").save, "64").save,
+    "95",
+  );
+  assert.deepEqual(mixed.gifts, ["hat", "pin", "apron"]);
+});
+
 test("Character and worn keepsakes survive a save round trip", () => {
   const start = rememberCharacter(emptySave(), {
     hair: "braid",
@@ -118,13 +132,23 @@ test("Older character saves gain chestnut hair and brown eyes", () => {
   });
 });
 
+test("All six kitchen orders stay visible before and after the gift round", () => {
+  assert.deepEqual(
+    [...visibleKitchenSet()],
+    ["85", "94", "73", "64", "95", "76"],
+  );
+});
+
 test("After the gift round, the next kitchen visit opens the encore orders", () => {
   const gifted = completeOrder(
     completeOrder(completeOrder(emptySave(), "85").save, "94").save,
     "73",
   ).save;
   assert.equal(nextRoundOrder(gifted), "64");
-  assert.deepEqual([...visibleKitchenSet(gifted, "64")], ["64", "95", "76"]);
+  assert.deepEqual(
+    [...visibleKitchenSet()],
+    ["85", "94", "73", "64", "95", "76"],
+  );
   const encore = completeOrder(gifted, "64");
   assert.deepEqual(encore.gifts, []);
   assert.deepEqual(encore.save.completed, ["85", "94", "73", "64"]);

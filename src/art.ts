@@ -1,6 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Bao } from "./game";
+import { baoLook } from "./bao-look";
 import { BASKET, type Flavor } from "./missions";
 
 type Pen = CanvasRenderingContext2D;
@@ -43,10 +44,11 @@ function noise(c: Pen, amount: number) {
   }
   c.putImageData(data, 0, 0);
 }
-function face(mood: number) {
+function face(mood: number, flavor: Flavor) {
+  const look = baoLook(flavor);
   return texture(384, 384, (c) => {
     c.scale(1.5, 1.5);
-    c.fillStyle = "#fffefa";
+    c.fillStyle = look.face;
     c.fillRect(0, 0, 256, 256);
     c.lineCap = "round";
     c.strokeStyle = "#542629";
@@ -131,7 +133,8 @@ function face(mood: number) {
 
 // Hand modelled pleats tighten and spiral towards a pinched top. The facial UVs
 // follow the camera projection; the expression stays readable at tablet scale.
-function dough() {
+function dough(flavor: Flavor) {
+  const look = baoLook(flavor);
   const pts: number[] = [],
     uv: number[] = [],
     colors: number[] = [],
@@ -167,16 +170,16 @@ function dough() {
         0.23 * Math.max(0, -t) ** 2 -
         0.09 * pleat * weight -
         0.11 * Math.exp((-i * i) / 10);
-      const color = new T.Color("#d47958")
-        .lerp(new T.Color("#ffc085"), Math.min(1, v * 2.4))
-        .lerp(new T.Color("#fff3d4"), Math.max(0, (v - 0.15) * 1.48))
-        .lerp(new T.Color("#fffefa"), Math.max(0, (v - 0.64) * 2.75))
+      const color = new T.Color(look.shadow)
+        .lerp(new T.Color(look.mid), Math.min(1, v * 2.4))
+        .lerp(new T.Color(look.light), Math.max(0, (v - 0.15) * 1.48))
+        .lerp(new T.Color(look.highlight), Math.max(0, (v - 0.64) * 2.75))
         .lerp(
-          new T.Color("#d78339"),
+          new T.Color(look.pleat),
           0.58 * pleat * weight + 0.52 * Math.exp((-i * i) / 4),
         );
       // warm bounced light at the silhouette
-      color.lerp(new T.Color("#ffdaa6"), 0.66 * Math.max(0, -light) ** 3);
+      color.lerp(new T.Color(look.bounce), 0.66 * Math.max(0, -light) ** 3);
       colors.push(...color.multiplyScalar(ao).toArray());
       if (i < m && j < n) {
         const k = i * (n + 1) + j;
@@ -214,13 +217,43 @@ function plane(
   parent.add(mesh);
   return mesh;
 }
-function sprout() {
+function sprout(flavor: Flavor) {
+  const look = baoLook(flavor);
   const g = new T.Group();
+  const halo = new T.Mesh(
+    new T.CircleGeometry(flavor === "matcha" ? 0.118 : 0.1, 22),
+    new T.MeshBasicMaterial({
+      color: look.leafRim,
+      transparent: true,
+      opacity: flavor === "matcha" ? 0.92 : 0.7,
+      depthWrite: false,
+    }),
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.set(0, -0.018, 0.004);
+  halo.renderOrder = 3;
+  g.add(halo);
   for (const side of [-1, 1]) {
     const leaf = new T.Shape();
     leaf.moveTo(0, 0);
     leaf.bezierCurveTo(-0.148, 0.03, -0.08, 0.162, 0, 0.218);
     leaf.bezierCurveTo(0.082, 0.16, 0.141, 0.036, 0, 0);
+    const rim = new T.Mesh(
+      new T.ExtrudeGeometry(leaf, {
+        depth: 0.008,
+        bevelSize: 0.012,
+        bevelThickness: 0.007,
+        bevelSegments: 2,
+        curveSegments: 12,
+      }),
+      new T.MeshBasicMaterial({ color: look.leafRim }),
+    );
+    rim.rotation.order = "YXZ";
+    rim.rotation.x = -1.27;
+    rim.rotation.y = side * 0.94 + 0.15;
+    rim.scale.setScalar(side > 0 ? 0.9 : 1.08);
+    rim.position.y = -0.006;
+    g.add(rim);
     const geo = new T.ExtrudeGeometry(leaf, {
       depth: 0.012,
       bevelSize: 0.008,
@@ -233,11 +266,11 @@ function sprout() {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i),
         y = pos.getY(i);
-      const color = new T.Color(x > 0 ? "#168544" : "#6ac542").lerp(
-        new T.Color("#dcf24e"),
-        y * 2.4,
+      const color = new T.Color(x > 0 ? look.leafDark : look.leafLight).lerp(
+        new T.Color(look.leafVein),
+        y * (flavor === "matcha" ? 1.35 : 2.1),
       );
-      if (pos.getZ(i) < 0.01) color.set("#146d43");
+      if (pos.getZ(i) < 0.01) color.set(look.leafDark);
       colors.push(...color.toArray());
     }
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -248,25 +281,18 @@ function sprout() {
     if (side > 0) m.scale.setScalar(0.81);
     const vein = new T.Mesh(
       new T.CapsuleGeometry(0.005, 0.143, 3, 6),
-      new T.MeshBasicMaterial({ color: "#e1f972" }),
+      new T.MeshBasicMaterial({ color: look.leafVein }),
     );
     vein.position.set(0, 0.092, 0.021);
     m.add(vein);
     g.add(m);
   }
   g.position.set(0, 0.753, -0.054);
+  g.scale.setScalar(flavor === "matcha" ? 1.16 : 1.08);
   return g;
 }
-const glazePaint: Record<
-  Flavor,
-  { glaze: string; topping: string; speck: string }
-> = {
-  mango: { glaze: "#ffb347cc", topping: "#ff8a2a", speck: "#ffe08a" },
-  berry: { glaze: "#c45b8acc", topping: "#8d2f62", speck: "#f3b7d4" },
-  matcha: { glaze: "#8fbf62cc", topping: "#4f8a38", speck: "#d7efb0" },
-};
 function glazeMap(flavor: Flavor) {
-  const paint = glazePaint[flavor];
+  const paint = baoLook(flavor);
   return texture(256, 256, (c) => {
     disk(
       c,
@@ -290,17 +316,26 @@ function glazeMap(flavor: Flavor) {
       disk(c, x, y, r, r * 0.82, paint.topping);
       disk(c, x - 1.4, y - 1.6, r * 0.35, r * 0.28, paint.speck);
     }
+    if (flavor === "berry") {
+      for (const [x, y, r] of [
+        [96, 132, 3.2],
+        [148, 136, 2.8],
+        [118, 96, 2.6],
+        [160, 112, 2.4],
+      ] as const)
+        disk(c, x, y, r, r * 0.9, "#6a4aa8aa");
+    }
   });
 }
 export function characters(pieces: readonly Bao[], flavor: Flavor = "mango") {
   const glaze = glazeMap(flavor);
-  const geo = dough(),
-    leaves = sprout();
+  const geo = dough(flavor),
+    leaves = sprout(flavor);
   const faces = Array.from(
     { length: 6 },
     (_, i) =>
       new T.MeshBasicMaterial({
-        map: face(i),
+        map: face(i, flavor),
         vertexColors: true,
         side: T.DoubleSide,
       }),
@@ -333,11 +368,17 @@ export function characters(pieces: readonly Bao[], flavor: Flavor = "mango") {
     root.add(bun);
     const body = new T.Mesh(geo, idle);
     bun.add(body);
-    if (kind === "leaf") {
-      bun.add(leaves.clone());
-      const topping = plane(bun, 0.42, 0.28, basic(glaze, true), 0.02, 0.62, 0.08);
-      topping.renderOrder = 3;
-    }
+    const topping = plane(
+      bun,
+      0.42,
+      0.28,
+      basic(glaze, true),
+      0.02,
+      0.62,
+      0.08,
+    );
+    topping.renderOrder = 3;
+    if (kind === "leaf") bun.add(leaves.clone());
     bun.rotation.y =
       [
         -0.06, 0.08, -0.09, 0.04, 0.1, 0.08, 0, -0.07, 0.07, -0.09, 0.06, -0.1,
