@@ -29,6 +29,14 @@ import {
   knock,
   puff,
   steam,
+  tapSoft,
+  pickBun,
+  plop,
+  hmm,
+  chime,
+  tenFanfare,
+  serveStamp,
+  guessNote,
   onNarration,
 } from "./audio";
 import {
@@ -124,6 +132,11 @@ onNarration((prompt) => {
 let game = initial(eightPlusFive);
 let spoken = "";
 let serveTimer = 0;
+let predictTimer = 0;
+let reactTimer = 0;
+let hitTimer = 0;
+let tenPlayed = "";
+let palReady = false;
 const buttons = SLOTS.map((slot) => {
   const b = document.createElement("button");
   b.className = "spot";
@@ -137,6 +150,7 @@ for (let i = 0; i < 29; i++) {
   $("#dust").append(mote);
 }
 const scene = new Diorama(canvas, game.board, buttons);
+scene.rebuild(game.board, game.mission.flavor);
 const prompt = () => game.mission.prompts[game.cue];
 const repeat = () => {
   if (place === "kitchen" && game.cue === "predict")
@@ -154,12 +168,63 @@ function speakIfNeeded() {
 }
 function fx() {
   const shakeSlot = game.shake;
+  const hitSlot = game.hit;
   const piece = shakeSlot === null ? null : game.board.slots[shakeSlot];
+  const hitPiece = hitSlot === null ? null : game.board.slots[hitSlot];
+  const fill = counts(game.board).basket;
   return {
     shake: piece?.id ?? null,
-    cheer: game.board.phase === "celebrate" || game.board.phase === "closed",
+    cheer:
+      game.board.phase === "celebrate" ||
+      game.board.phase === "closed" ||
+      game.hit !== null,
     present: game.board.phase === "closed" || game.stage === "choice",
+    fill,
+    ten:
+      game.stage === "play" &&
+      game.board.phase === "packing" &&
+      game.mission.ready(counts(game.board)),
+    pop: hitPiece?.id ?? game.board.selected?.id ?? null,
   };
+}
+function paintPal() {
+  const pal = $<HTMLImageElement>("#kitchen-pal");
+  const kind = (save.character ?? defaultCharacter).companion;
+  pal.src = `${import.meta.env.BASE_URL}art/pal-${kind}.webp`;
+  palReady = true;
+}
+function burst(x: number, y: number) {
+  const box = $("#sparkles");
+  box.hidden = false;
+  box.replaceChildren();
+  for (let i = 0; i < 8; i++) {
+    const star = document.createElement("i");
+    star.style.left = `${x + (i - 4) * 10}px`;
+    star.style.top = `${y - 8 - (i % 3) * 8}px`;
+    star.style.animationDelay = `${i * 0.03}s`;
+    box.append(star);
+  }
+  window.setTimeout(() => {
+    box.hidden = true;
+  }, 820);
+}
+function flashReact(kind: "nudge" | "hit" | "ten" | "served") {
+  document.body.classList.remove("nudge", "hit", "ten", "served");
+  document.body.classList.add(kind);
+  window.clearTimeout(reactTimer);
+  reactTimer = window.setTimeout(() => {
+    document.body.classList.remove("hit");
+  }, 900);
+}
+function showNudge(text: string) {
+  const nudge = $("#nudge");
+  nudge.hidden = false;
+  nudge.textContent = text;
+  flashReact("nudge");
+}
+function hideNudge() {
+  $("#nudge").hidden = true;
+  document.body.classList.remove("nudge");
 }
 function show(id: string, on: boolean) {
   $(id).hidden = !on;
@@ -180,9 +245,15 @@ function render() {
     document.body.classList.contains("talk") ? "talk" : "",
     document.body.classList.contains("puff") ? "puff" : "",
     document.body.classList.contains("portrait") ? "portrait" : "",
+    document.body.classList.contains("nudge") ? "nudge" : "",
+    document.body.classList.contains("hit") ? "hit" : "",
+    document.body.classList.contains("ten") ? "ten" : "",
+    document.body.classList.contains("served") ? "served" : "",
   ]
     .filter(Boolean)
     .join(" ");
+  document.body.dataset["flavor"] = mission.flavor;
+  document.body.dataset["fill"] = String(counts(board).basket);
   show("#ticket", stage === "ticket" && !game.confirmReset);
   show("#predict", stage === "predict" && !game.confirmReset);
   show("#choice", stage === "choice" && !game.confirmReset);
@@ -198,8 +269,26 @@ function render() {
     : roundCopy.leaveHint;
   placeSpeech();
   $("#ticket-copy").textContent = mission.prompts.ticket.caption;
+  $("#ticket-flavor").textContent = mission.flavorName;
+  $("#ticket-guest").textContent = mission.guest;
   $("#ticket-plain").textContent = String(mission.initial);
   $("#ticket-leaf").textContent = String(mission.delivery);
+  const fill = counts(board).basket;
+  const meter = $("#steamer-meter");
+  meter.hidden = stage !== "play" || closed || game.confirmReset;
+  const glow = $("#steamer-glow");
+  glow.hidden = stage !== "play" || closed || game.confirmReset;
+  glow.dataset["full"] = String(fill === 10);
+  glow.dataset["near"] = String(fill >= 9);
+  $("#steamer-count").textContent = String(fill);
+  meter.dataset["near"] = String(fill >= 9 && fill < 10);
+  meter.dataset["full"] = String(fill === 10);
+  const tenNow =
+    stage === "play" && packing && mission.ready(counts(board));
+  $("#ten-call").hidden = !tenNow || game.confirmReset;
+  $("#serve-show").hidden = !closed || stage === "choice" || game.confirmReset;
+  $("#serve-copy").textContent = `${mission.flavorName} jedzie do gościa!`;
+  if (!palReady) paintPal();
   stamp.hidden = !(celebrate || closed || stage === "choice");
   stamp.textContent = String(mission.initial + mission.delivery);
   const ready = mission.ready(counts(board));
@@ -249,6 +338,7 @@ function render() {
       highlight,
       pulse,
       shake,
+      hit,
     } = slotInfo(game, slot);
     b.dataset["picked"] = String(picked);
     b.dataset["fixed"] = String(!empty && !leaf);
@@ -258,6 +348,7 @@ function render() {
     b.dataset["marked"] = String(marked);
     b.dataset["pulse"] = String(pulse);
     b.dataset["shake"] = String(shake);
+    b.dataset["hit"] = String(hit);
     b.style.visibility = closed || stage !== "play" ? "hidden" : "visible";
     b.setAttribute(
       "aria-label",
@@ -270,9 +361,13 @@ function render() {
 function dispatch(action: Action) {
   const prev = game;
   const prevMission = game.mission;
+  hideNudge();
   game = reduce(game, action);
   const { board, cue } = game;
-  if (game.mission !== prevMission) scene.rebuild(board);
+  if (game.mission !== prevMission) {
+    tenPlayed = "";
+    scene.rebuild(board, game.mission.flavor);
+  }
   const interaction = action.type === "tap" || action.type === "drag";
   const moved = interaction && prev.board.slots !== board.slots;
   if (action.type === "undo" || action.type === "cancelReset") {
@@ -280,11 +375,49 @@ function dispatch(action: Action) {
     puff();
   } else if (interaction) {
     if (moved && prev.mission.ready(counts(prev.board))) silence();
-    if (board.selected || prev.board.found !== board.found) puff();
-    if (game.shake !== null) puff();
+    if (moved) {
+      plop(counts(board).basket);
+      const spot = buttons[action.type === "tap" ? action.slot : action.to];
+      if (spot) {
+        const box = spot.getBoundingClientRect();
+        burst(box.left + box.width / 2, box.top);
+      }
+      flashReact("hit");
+      if (game.mission.ready(counts(board)) && tenPlayed !== game.mission.id) {
+        tenPlayed = game.mission.id;
+        tenFanfare();
+        steam();
+        flashReact("ten");
+        document.body.classList.add("puff");
+      }
+    } else if (board.selected) {
+      pickBun();
+      flashReact("hit");
+    } else if (prev.board.found !== board.found) {
+      chime();
+      flashReact(board.phase === "celebrate" ? "ten" : "hit");
+      const slot = game.hit;
+      const spot = slot === null ? null : buttons[slot];
+      if (spot) {
+        const box = spot.getBoundingClientRect();
+        burst(box.left + box.width / 2, box.top);
+      }
+    } else if (game.shake !== null || game.cue === "space") {
+      hmm();
+      showNudge(
+        board.phase === "checked"
+          ? "Prawie! Szukamy bao z listkiem"
+          : "Prawie! Policzmy razem",
+      );
+    } else tapSoft();
+  } else if (action.type === "check" && board.phase === "packing") {
+    hmm();
+    showNudge("Prawie! Policzmy razem");
   } else if (action.type === "check" && board.phase === "closed") {
     knock();
     steam();
+    serveStamp();
+    flashReact("served");
     document.body.classList.add("puff");
     {
       const result = completeOrder(save, game.mission.id);
@@ -293,14 +426,15 @@ function dispatch(action: Action) {
       pendingGifts = result.gifts.length ? result.gifts : pendingGifts;
     }
     window.clearTimeout(serveTimer);
-    serveTimer = window.setTimeout(() => dispatch({ type: "serve" }), 900);
+    serveTimer = window.setTimeout(() => dispatch({ type: "serve" }), 1400);
   } else if (action.type === "check" && board.phase !== "packing") {
-    knock();
+    chime();
+    flashReact("hit");
   } else if (action.type === "demo") {
-    puff();
+    plop(counts(board).basket);
   }
   if (interaction || board !== prev.board || game.mission !== prevMission)
-    scene.draw(board, moved ? knock : undefined, fx());
+    scene.draw(board, undefined, fx());
   else scene.draw(board, undefined, fx());
   render();
   if (
@@ -325,14 +459,16 @@ function dispatch(action: Action) {
   if (action.type === "cancelReset")
     festivalCaption("Dobrze, zostajemy w kuchni.", "staykitchen.mp3");
   if (action.type === "serve" && pendingGifts?.length) showGift(pendingGifts);
-  if (game.shake !== null) {
-    window.setTimeout(() => {
-      if (game.shake !== null) {
-        game = { ...game, shake: null };
+  if (game.hit !== null) {
+    const hit = game.hit;
+    window.clearTimeout(hitTimer);
+    hitTimer = window.setTimeout(() => {
+      if (game.hit === hit) {
+        game = { ...game, hit: null };
         render();
         scene.draw(game.board, undefined, fx());
       }
-    }, 420);
+    }, 1200);
   }
 }
 
@@ -510,13 +646,18 @@ function enterKitchen() {
   spoken = `${game.mission.id}:ticket:${game.mission.prompts.ticket.caption}`;
   kitchenSpeech = kitchenIntro;
   nowSpeaking = kitchenIntro;
-  scene.rebuild(game.board);
+  tenPlayed = "";
+  paintPal();
+  scene.rebuild(game.board, game.mission.flavor);
   layout();
   playAll([kitchenIntro, game.mission.prompts.ticket]);
 }
 function leaveKitchen() {
   silence();
   window.clearTimeout(serveTimer);
+  window.clearTimeout(predictTimer);
+  hideNudge();
+  $("#sparkles").hidden = true;
   game = { ...game, confirmReset: false };
   kitchenSpeech = null;
   if (pendingGifts?.length) {
@@ -644,12 +785,26 @@ control($("#begin"), () => dispatch({ type: "begin" }));
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   "#predict [data-answer]",
 )) {
-  control(button, () =>
-    dispatch({
-      type: "predict",
-      answer: button.dataset["answer"] as Answer,
-    }),
-  );
+  control(button, () => {
+    if (predictTimer) return;
+    for (const other of document.querySelectorAll<HTMLButtonElement>(
+      "#predict [data-answer]",
+    ))
+      other.setAttribute("aria-pressed", String(other === button));
+    guessNote();
+    flashReact("hit");
+    predictTimer = window.setTimeout(() => {
+      predictTimer = 0;
+      dispatch({
+        type: "predict",
+        answer: button.dataset["answer"] as Answer,
+      });
+      for (const other of document.querySelectorAll<HTMLButtonElement>(
+        "#predict [data-answer]",
+      ))
+        other.setAttribute("aria-pressed", "false");
+    }, 640);
+  });
 }
 control($("#next"), () =>
   dispatch({

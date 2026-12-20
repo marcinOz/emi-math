@@ -33,10 +33,14 @@ export type Cue =
   | "stay";
 export type Prompt = Readonly<{ caption: string; recording: `${string}.mp3` }>;
 export type OrderId = "85" | "94" | "73";
+export type Flavor = "mango" | "berry" | "matcha";
 export type Mission = Readonly<{
   id: OrderId;
   initial: 5 | 6 | 7 | 8 | 9;
   delivery: 1 | 2 | 3 | 4 | 5;
+  flavor: Flavor;
+  flavorName: string;
+  guest: string;
   ready: (counts: Counts) => boolean;
   prompts: Readonly<Record<Cue, Prompt>>;
 }>;
@@ -105,6 +109,9 @@ export const eightPlusFive = {
   id: "85",
   initial: 8,
   delivery: 5,
+  flavor: "mango",
+  flavorName: "Bao z mango",
+  guest: "Gość festiwalu marzy o bao z mango!",
   ready: fillBasket,
   prompts: {
     ...shared,
@@ -136,6 +143,9 @@ export const ninePlusFour = {
   id: "94",
   initial: 9,
   delivery: 4,
+  flavor: "berry",
+  flavorName: "Bao z jagodami",
+  guest: "Ktoś czeka na ciepłe bao z jagodami!",
   ready: fillBasket,
   prompts: {
     ...shared,
@@ -167,6 +177,9 @@ export const sevenPlusThree = {
   id: "73",
   initial: 7,
   delivery: 3,
+  flavor: "matcha",
+  flavorName: "Bao z matchą",
+  guest: "Na koniec kuchni: bao z matchą!",
   ready: fillBasket,
   prompts: {
     ...shared,

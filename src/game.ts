@@ -32,6 +32,7 @@ export type Game = Readonly<{
   stuck: number;
   offerDemo: boolean;
   shake: Slot | null;
+  hit: Slot | null;
   confirmReset: boolean;
 }>;
 export type Action =
@@ -78,6 +79,7 @@ export function initial(mission: Mission): Game {
     stuck: 0,
     offerDemo: false,
     shake: null,
+    hit: null,
     confirmReset: false,
   };
 }
@@ -224,11 +226,12 @@ export function slotInfo(game: Game, slot: Slot) {
             ((leaf && slot >= BASKET) || (vacant && slot < BASKET))),
     pulse: pulse.leaf === slot || pulse.empty === slot,
     shake: game.shake === slot,
+    hit: game.hit === slot,
   };
 }
 
 function withCue(game: Game, cue = cueFor(game)): Game {
-  return { ...game, cue, shake: null };
+  return { ...game, cue, shake: null, hit: null };
 }
 
 // Only committed board changes create an undo step; selections and hints do not.
@@ -242,6 +245,7 @@ function commit(game: Game, board: Board, cue?: Cue): Game {
     stuck: 0,
     offerDemo: false,
     shake: null,
+    hit: null,
     confirmReset: false,
     cue: "together",
   };
@@ -265,12 +269,15 @@ function move(game: Game, piece: Bao | null | undefined, to: Slot): Game {
 
 function bumpStuck(game: Game, cue: Cue, shake: Slot | null): Game {
   const stuck = game.stuck + 1;
+  const packing = game.board.phase === "packing";
+  const ready = game.mission.ready(counts(game.board));
   return {
     ...game,
     stuck,
     offerDemo: game.offerDemo || stuck >= 2,
     shake,
-    hint: 0,
+    hit: null,
+    hint: packing && !ready ? 1 : game.board.phase === "checked" ? 1 : 0,
     cue,
     confirmReset: false,
   };
@@ -286,13 +293,17 @@ function tap(game: Game, slot: Slot): Game {
     if (piece?.kind === "leaf" && !board.found.includes(piece.id)) {
       const found = [...board.found, piece.id];
       const done = found.length === mission.delivery;
-      return commit(
-        game,
-        { ...board, found, phase: done ? "celebrate" : "checked" },
-        done ? "done" : "seek",
-      );
+      return {
+        ...commit(
+          game,
+          { ...board, found, phase: done ? "celebrate" : "checked" },
+          done ? "done" : "seek",
+        ),
+        hit: slot,
+      };
     }
-    return withCue(game, cueFor(game));
+    if (piece?.kind === "leaf") return { ...withCue(game, "seek"), hit: slot };
+    return bumpStuck(game, cueFor(game), slot);
   }
   if (piece === null && board.selected) return move(game, board.selected, slot);
   if (piece?.kind === "leaf") {
@@ -300,7 +311,13 @@ function tap(game: Game, slot: Slot): Game {
       ...board,
       selected: piece === board.selected ? null : piece,
     };
-    const next: Game = { ...game, board: nextBoard, hint: 0, shake: null };
+    const next: Game = {
+      ...game,
+      board: nextBoard,
+      hint: 0,
+      shake: null,
+      hit: nextBoard.selected ? slot : null,
+    };
     return {
       ...next,
       cue: nextBoard.selected ? "place" : cueFor(next),
@@ -377,6 +394,7 @@ export function reduce(game: Game, action: Action): Game {
         history: nextHistory,
         hint: 0,
         shake: null,
+        hit: null,
         moved: nextHistory.length > 0,
         offerDemo: false,
         confirmReset: false,

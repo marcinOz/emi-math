@@ -110,11 +110,36 @@ test("The starting eight stay put; an empty space never moves a bun automaticall
   verify(b, 8);
   assert.equal(tap(b, 0).cue, "wrong");
   assert.equal(tap(b, 0).shake, 0);
+  assert.equal(tap(b, 0).hint, 1);
+  assert.equal(slotInfo(tap(b, 0), 10).highlight, true);
   assert.equal(tap(b, 8).cue, "empty");
   assert.equal(drag(b, 2, 8), b);
   assert.equal(check(b).board.phase, "packing");
   assert.equal(check(b).cue, "space");
   assert.deepEqual(tap(tap(b, 11), 11).board.selected, null);
+});
+
+test("A missed leaf tap wobbles and a found leaf lights up", () => {
+  const packed = fill(play(eightPlusFive));
+  const checked = check(packed);
+  const missed = tap(checked, 0);
+  assert.equal(missed.shake, 0);
+  assert.equal(missed.board.found.length, 0);
+  assert.equal(missed.hint, 1);
+  const found = tap(checked, 8);
+  assert.equal(found.hit, 8);
+  assert.equal(found.board.phase, "checked");
+  assert.deepEqual([...found.board.found], [8]);
+  assert.equal(slotInfo(found, 8).marked, true);
+});
+
+test("Kitchen orders keep making-to-10 math and add festival flavors", () => {
+  assert.equal(eightPlusFive.flavorName, "Bao z mango");
+  assert.equal(ninePlusFour.flavorName, "Bao z jagodami");
+  assert.equal(sevenPlusThree.flavorName, "Bao z matchą");
+  assert.equal(eightPlusFive.initial + eightPlusFive.delivery, 13);
+  assert.equal(ninePlusFour.initial + ninePlusFour.delivery, 13);
+  assert.equal(sevenPlusThree.initial + sevenPlusThree.delivery, 10);
 });
 
 test("Every ordered pair of leaves and both orders of seats conserve all 13 identities", () => {
