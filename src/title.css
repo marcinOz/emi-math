@@ -52,7 +52,21 @@ body.saves #demo,
 body.title #round-progress,
 body.saves #round-progress,
 body.title #round-hint,
-body.saves #round-hint {
+body.saves #round-hint,
+body.title #steamer-glow,
+body.saves #steamer-glow,
+body.title #steamer-meter,
+body.saves #steamer-meter,
+body.title #ten-call,
+body.saves #ten-call,
+body.title #nudge,
+body.saves #nudge,
+body.title #sparkles,
+body.saves #sparkles,
+body.title #serve-show,
+body.saves #serve-show,
+body.title #kitchen-pal,
+body.saves #kitchen-pal {
   visibility: hidden !important;
   pointer-events: none !important;
 }
