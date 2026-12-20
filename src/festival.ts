@@ -6,6 +6,7 @@ export const eyeColors = ["brown", "blue", "green", "hazel"] as const;
 export const outfits = ["peach", "mint", "lilac", "honey"] as const;
 export const companions = ["panda", "kitten", "pony"] as const;
 export const keepsakes = ["hat", "pin", "apron"] as const;
+export const kitchenRound = ["85", "94", "73"] as const;
 
 export type Hair = (typeof hairs)[number];
 export type HairColor = (typeof hairColors)[number];
@@ -13,6 +14,7 @@ export type EyeColor = (typeof eyeColors)[number];
 export type Outfit = (typeof outfits)[number];
 export type Companion = (typeof companions)[number];
 export type Keepsake = (typeof keepsakes)[number];
+export type RoundOrder = (typeof kitchenRound)[number];
 
 export type Character = Readonly<{
   hair: Hair;
@@ -62,7 +64,20 @@ export const keepsakeCopy = {
   },
 } as const;
 
-const orderIds = ["85", "94", "73"] as const;
+export const roundCopy = {
+  progress: "Ukończ trzy różne zamówienia, a kucharz da Ci prezent.",
+  remaining: (left: number) =>
+    left === 1
+      ? "Zostało jeszcze jedno zamówienie do prezentu kucharza."
+      : `Zostały jeszcze ${left} zamówienia do prezentu kucharza.`,
+  celebration: "Udało Ci się!",
+  celebrationDetail:
+    "Kucharz daje Ci czapkę kucharską, przypinkę z bao i haftowany fartuszek!",
+  leaveHint:
+    "Możesz wrócić na wyspę. Prezent kucharza czeka po trzech różnych zamówieniach.",
+} as const;
+
+const orderIds = kitchenRound;
 
 function isHair(value: unknown): value is Hair {
   return hairs.includes(value as Hair);
@@ -93,6 +108,39 @@ export function emptySave(): Save {
   };
 }
 
+export function roundProgress(save: Save): {
+  done: RoundOrder[];
+  left: number;
+  complete: boolean;
+} {
+  const done = kitchenRound.filter((id) => save.completed.includes(id));
+  return {
+    done,
+    left: kitchenRound.length - done.length,
+    complete: done.length === kitchenRound.length,
+  };
+}
+
+export function nextRoundOrder(save: Save): RoundOrder {
+  return kitchenRound.find((id) => !save.completed.includes(id)) ?? "85";
+}
+
+function grandfatherKeepsakes(
+  parsedKeepsakes: unknown,
+  uniqueCompleted: string[],
+): Keepsake[] {
+  const owned = Array.isArray(parsedKeepsakes)
+    ? parsedKeepsakes.filter(isKeepsake)
+    : [];
+  const roundDone = kitchenRound.every((id) => uniqueCompleted.includes(id));
+  if (roundDone) return [...new Set([...owned, ...keepsakes])];
+  if (Array.isArray(parsedKeepsakes)) return [...new Set(owned)];
+  const fromOrders = uniqueCompleted
+    .map((id) => giftForOrder[id as keyof typeof giftForOrder])
+    .filter((gift): gift is Keepsake => Boolean(gift));
+  return [...new Set(fromOrders)];
+}
+
 export function parseSave(raw: string | null): Save {
   if (!raw) return emptySave();
   try {
@@ -100,17 +148,11 @@ export function parseSave(raw: string | null): Save {
     const completed = Array.isArray(parsed.completed)
       ? parsed.completed.filter(
           (id): id is string =>
-            typeof id === "string" && orderIds.includes(id as (typeof orderIds)[number]),
+            typeof id === "string" && orderIds.includes(id as RoundOrder),
         )
       : [];
     const uniqueCompleted = [...new Set(completed)];
-    const owned = Array.isArray(parsed.keepsakes)
-      ? parsed.keepsakes.filter(isKeepsake)
-      : [];
-    const fromOrders = uniqueCompleted
-      .map((id) => giftForOrder[id as keyof typeof giftForOrder])
-      .filter((gift): gift is Keepsake => Boolean(gift));
-    const keepsakeList = [...new Set([...owned, ...fromOrders])];
+    const keepsakeList = grandfatherKeepsakes(parsed.keepsakes, uniqueCompleted);
     const wearing = Array.isArray(parsed.wearing)
       ? parsed.wearing.filter(
           (item): item is Keepsake => isKeepsake(item) && keepsakeList.includes(item),
@@ -187,29 +229,20 @@ export function rememberCharacter(save: Save, character: Character): Save {
 
 export function completeOrder(save: Save, orderId: string): {
   save: Save;
-  gift: Keepsake | null;
+  gifts: Keepsake[];
 } {
-  const gift =
-    orderId in giftForOrder
-      ? giftForOrder[orderId as keyof typeof giftForOrder]
-      : null;
   const completed = save.completed.includes(orderId)
     ? save.completed
     : [...save.completed, orderId];
-  const alreadyOwned = gift !== null && save.keepsakes.includes(gift);
-  const firstFinish = !save.completed.includes(orderId);
-  const keepsakesNext =
-    gift && firstFinish && !alreadyOwned
-      ? [...save.keepsakes, gift]
-      : save.keepsakes;
+  const next = { ...save, lastFinished: orderId, completed };
+  const missing = keepsakes.filter((item) => !save.keepsakes.includes(item));
+  const gifts = roundProgress(next).complete ? missing : [];
   return {
     save: {
-      ...save,
-      lastFinished: orderId,
-      completed,
-      keepsakes: keepsakesNext,
+      ...next,
+      keepsakes: gifts.length ? [...save.keepsakes, ...gifts] : save.keepsakes,
     },
-    gift: gift && firstFinish && !alreadyOwned ? gift : null,
+    gifts,
   };
 }
 
@@ -227,8 +260,12 @@ export function wearKeepsake(save: Save, keepsake: Keepsake): Save {
   return { ...save, wearing: [...save.wearing, keepsake] };
 }
 
+export function wearKeepsakes(save: Save, items: readonly Keepsake[]): Save {
+  return items.reduce((next, item) => wearKeepsake(next, item), save);
+}
+
 export function awakeLevel(save: Save): 0 | 1 | 2 | 3 {
-  const n = save.completed.length;
+  const n = roundProgress(save).done.length;
   if (n >= 3) return 3;
   if (n === 2) return 2;
   if (n === 1) return 1;

@@ -6,7 +6,7 @@
 
 Gra nie wymaga konta. Nie prowadzi analityki, nie korzysta z kamery, mikrofonu, rozpoznawania mowy, lokalizacji, czatu ani modelu językowego. Polskie nagrania są gotowymi plikami, a stan planszy i cofanie żyją tylko w pamięci otwartej strony. Po przeładowaniu gra wraca na wyspę festiwalu.
 
-W `localStorage` zostaje klucz `kuchnia-bao:progress`. Są w nim: identyfikator ostatniej ukończonej karteczki (`85`, `94` albo `73`), lista ukończonych karteczek, wybrany wygląd organizatorki (fryzura, kolor włosów, kolor oczu, kolor stroju, przyjaciel) oraz pamiątki i to, które z nich są założone. Nie ma imienia, historii dotknięć, głosu, nastroju ani synchronizacji. Brak zapisu nie blokuje zabawy. Wyczyszczenie danych witryny usuwa ten wpis razem z kopią offline.
+W `localStorage` zostaje klucz `kuchnia-bao:progress`. Są w nim: identyfikator ostatniej ukończonej karteczki (`85`, `94` albo `73`), lista ukończonych karteczek rundy, wybrany wygląd organizatorki (fryzura, kolor włosów, kolor oczu, kolor stroju, przyjaciel) oraz pamiątki i to, które z nich są założone. Pamiątki z kuchni zapisują się po ukończeniu trzech różnych zamówień. Nie ma imienia, historii dotknięć, głosu, nastroju ani synchronizacji. Brak zapisu nie blokuje zabawy. Wyczyszczenie danych witryny usuwa ten wpis razem z kopią offline.
 
 GitHub Pages udostępnia publiczne pliki przez HTTPS. Pobranie tych plików to zwykłe żądania do hostingu, odrębne od danych rozgrywki. Zasady przetwarzania danych technicznych przez usługodawcę opisuje [polityka prywatności GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 

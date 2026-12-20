@@ -18,11 +18,14 @@ export function companionArt(kind: Companion) {
   return img(`pal-${kind}`, "pal-art");
 }
 
+const wearOrder = ["apron", "pin", "hat"] as const;
+
 export function characterArt(
   look: Character,
   wearing: readonly Keepsake[] = [],
 ) {
-  const layers = wearing
+  const layers = wearOrder
+    .filter((item) => wearing.includes(item))
     .map((item) => img(`keep-${item}`, `wear wear-${item}`))
     .join("");
   return `<span class="emi-figure" data-hair="${look.hair}">${img(

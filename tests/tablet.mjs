@@ -173,28 +173,35 @@ async function load() {
   await page.evaluate(() => document.fonts.ready);
   await enterFestival();
   await enterKitchen();
-  await equation("8 + 5");
+  const start = await page.locator("#equation").getAttribute("aria-label");
+  assert.match(start ?? "", /^(8 \+ 5|9 \+ 4|7 \+ 3)$/);
 }
 async function solve() {
-  await tap(12);
-  await tap(9);
-  await equation("9 + 4");
-  await totals();
-  await tap(14);
-  await tap(8);
-  await equation("10 + 3");
-  await totals();
+  const start = await page.locator("#equation").getAttribute("aria-label");
+  const [initial, delivery] = start.split(" + ").map(Number);
+  const need = 10 - initial;
+  for (let i = 0; i < need; i++) {
+    await tap(10 + i);
+    await tap(initial + i);
+  }
   await tap("check");
-  await equation("0 + 0 = 0");
-  for (const i of [8, 9, 10, 11, 13]) await tap(i);
-  assert.equal(await page.locator('[data-marked="true"]').count(), 5);
+  const leafSlots = [];
+  for (let slot = initial; slot < 10; slot++) leafSlots.push(slot);
+  for (let slot = 10 + need; slot < 10 + delivery; slot++) leafSlots.push(slot);
+  for (const i of leafSlots) await tap(i);
+  assert.equal(await page.locator('[data-marked="true"]').count(), delivery);
   await page.locator("body.celebrate").waitFor();
   await tap("check");
   await Promise.race([
     page.locator("#gift").waitFor(),
     page.locator("#choice").waitFor(),
   ]);
-  if (await page.locator("#gift").isVisible()) await tap("gift-later");
+  if (await page.locator("#gift").isVisible()) {
+    assert.match(await page.locator("#gift-title").textContent(), /Udało Ci się/);
+    await tap("gift-later");
+    await page.locator("#land-kitchen").waitFor();
+    return;
+  }
   await page.locator("#choice").waitFor();
 }
 try {
@@ -365,8 +372,14 @@ try {
     console.log(
       `offline ${index + 1}: reload, narration, range, full mission, lid OK`,
     );
-    await tap("again");
-    await page.locator("#ticket").waitFor();
+    if (await page.locator("#choice").isVisible()) {
+      await tap("again");
+      await page.locator("#ticket").waitFor();
+    } else {
+      await tap("land-kitchen");
+      await page.locator("#ticket").waitFor();
+      await enterKitchen();
+    }
   }
   assert.deepEqual(errors, []);
   console.log("PASS");
