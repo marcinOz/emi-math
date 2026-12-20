@@ -414,7 +414,7 @@ export function formatPlayedAt(iso: string, now = new Date()): string {
 
 export function eraseWarning(slot: SlotIndex, save: Save): string {
   const who = save.character
-    ? "postać, przyjaciela, pamiątki i ukończone zamówienia"
+    ? "postać, przyjaciel, pamiątki i ukończone zamówienia"
     : "cały postęp tej przygody";
-  return `Usunąć ${slotLabel(slot)}? Zniknie ${who}. Tego nie da się cofnąć.`;
+  return `Usunąć ${slotLabel(slot)}? ${save.character ? "Znikną" : "Zniknie"} ${who}. Tego nie da się cofnąć.`;
 }

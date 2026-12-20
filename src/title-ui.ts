@@ -40,7 +40,7 @@ export function fillSaveSlots(
         open.setAttribute("aria-label", `${slotLabel(slot)}: Nowa przygoda`);
         open.innerHTML = `
           <span class="save-slot-name">${slotLabel(slot)}</span>
-          <span class="save-empty-art" aria-hidden="true"></span>
+          <span class="save-empty-art" aria-hidden="true"><span class="save-empty-plus">+</span></span>
           <span class="save-copy">
             <strong>Nowa przygoda</strong>
             <span class="save-meta">Wolne miejsce na nową historię</span>

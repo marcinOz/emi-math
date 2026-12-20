@@ -184,7 +184,7 @@ test("Protected deletion clears only the chosen slot", () => {
   );
   const warning = eraseWarning(0, filledSave());
   assert.match(warning, /Zapis 1/);
-  assert.match(warning, /postać, przyjaciela, pamiątki/);
+  assert.match(warning, /Znikną postać, przyjaciel, pamiątki/);
   assert.match(warning, /nie da się cofnąć/);
   book = eraseSlot(book, 0, storage);
   assert.equal(book.slots[0], null);
