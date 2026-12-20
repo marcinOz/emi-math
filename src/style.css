@@ -937,6 +937,16 @@ body.farewell #speech {
   visibility: hidden;
   pointer-events: none;
 }
+body.ticket.kitchen-intro #speech {
+  visibility: visible;
+  pointer-events: auto;
+}
+#ticket-rule {
+  margin: 0.18em 0 0.08em;
+  color: #9a4a1d;
+  font-weight: 900;
+  font-size: clamp(13px, 1.7vw, 17px);
+}
 .card-speech {
   min-width: 56px;
   min-height: 56px;
@@ -1489,7 +1499,8 @@ body.served .steam path {
 }
 @media (max-width: 760px), (max-height: 540px) {
   #ticket-guest,
-  #ticket-copy {
+  #ticket-copy,
+  #ticket-rule {
     font-size: 13px;
   }
   #steamer-meter {
