@@ -461,9 +461,63 @@ try {
     await page.locator("#guess-reveal").innerText(),
     "Razem jest 16 — świetnie sprawdzone!",
   );
+  const packedLoose = await page.evaluate(() => {
+    const napkin = document.querySelector(".napkin").getBoundingClientRect();
+    const basketRight = Math.max(
+      ...[...document.querySelectorAll("button.basket-slot")].map(
+        (el) => el.getBoundingClientRect().right,
+      ),
+    );
+    const boxes = [10, 11, 12, 13, 14, 15].map((id) => {
+      const box = document
+        .querySelector(`button.loose-bao[data-bao="${id}"]`)
+        .getBoundingClientRect();
+      return {
+        left: box.left,
+        right: box.right,
+        top: box.top,
+        bottom: box.bottom,
+      };
+    });
+    return { napkin, basketRight, boxes };
+  });
+  assert.equal(packedLoose.boxes.length, 6);
+  assert(
+    packedLoose.boxes.every(
+      (box) =>
+        box.left >= packedLoose.basketRight + 8 &&
+        box.left >= packedLoose.napkin.left + 12 &&
+        box.right <= packedLoose.napkin.right - 12 &&
+        box.right <= 1024 - 28 &&
+        box.top >= packedLoose.napkin.top + 8 &&
+        box.bottom <= packedLoose.napkin.bottom - 8 &&
+        box.top >= 0 &&
+        box.bottom <= 768,
+    ),
+  );
+  await geometry();
   await tap("button.tier-spot[data-tier='0']");
   await waitSpoken("voice/same16.mp3", 20000);
   assert.equal(await page.locator("#ones-count").innerText(), "16");
+  const unpackedLoose = await page.evaluate(() =>
+    Array.from({ length: 16 }, (_, id) => {
+      const box = document
+        .querySelector(`button.loose-bao[data-bao="${id}"]`)
+        .getBoundingClientRect();
+      return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    }),
+  );
+  assert.equal(unpackedLoose.length, 16);
+  assert(
+    unpackedLoose.every(
+      (box) =>
+        box.left >= 16 &&
+        box.right <= 1024 - 16 &&
+        box.top >= 0 &&
+        box.bottom <= 768,
+    ),
+  );
+  await geometry();
   await page.setViewportSize(tall);
   await page.waitForTimeout(250);
   await geometry();

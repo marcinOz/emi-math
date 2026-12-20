@@ -82,6 +82,7 @@ export class SteamerDiorama {
         12,
     );
     const styles = document.documentElement.style;
+    styles.setProperty("--unit", `${w * 0.1}px`);
     styles.setProperty("--bar", `${bar}px`);
     const headerBottom =
       document.querySelector("header")?.getBoundingClientRect().bottom ?? 72;
@@ -124,10 +125,10 @@ export class SteamerDiorama {
     const vesselH = basketHalf * 2;
     const gap = 0.38;
     const looseCount = Math.max(board.loose.length, 1);
-    const looseCols = 5;
+    const showStack = board.tiers.length > 0;
+    const looseCols = portrait || !showStack ? 5 : 3;
     const looseRows = Math.ceil(looseCount / looseCols);
     const stackH = vesselH + (board.tiers.length > 1 ? 0.72 : 0);
-    const showStack = board.tiers.length > 0;
     const needW = portrait
       ? Math.max(vesselW, looseCols)
       : (showStack ? vesselW + gap : 0) + vesselW + gap + looseCols;
@@ -194,6 +195,8 @@ export class SteamerDiorama {
         : Math.min(topY, originY - totalH / 2 + vesselH / 2);
       looseX = 0;
       looseY = basketY + basketHalf + gap + 0.5;
+      styles.removeProperty("--tray");
+      styles.removeProperty("--tray-top");
     } else {
       const totalW =
         (showStack ? vesselW + gap : 0) + vesselW + gap + looseCols;
@@ -206,24 +209,63 @@ export class SteamerDiorama {
       stackY = originY;
       basketY = originY;
       looseY = originY - (looseRows - 1) / 2;
-      const right = w / 2 + (looseX + (looseCols - 1) / 2) * u + size / 2;
-      const left = showStack
-        ? w / 2 + stackX * u - (vesselW * u * vesselScale) / 2
-        : w / 2 + basketX * u - (vesselW * u * vesselScale) / 2;
-      let shift = 0;
-      if (left < margin) shift = (margin - left) / u;
-      else if (right > w - margin) shift = (w - margin - right) / u;
-      stackX += shift;
-      basketX += shift;
-      looseX += shift;
-      const leftAfter = showStack
-        ? w / 2 + stackX * u - (vesselW * u * vesselScale) / 2
-        : w / 2 + basketX * u - (vesselW * u * vesselScale) / 2;
-      if (leftAfter < margin) {
-        const extra = (margin - leftAfter) / u;
-        stackX += extra;
-        basketX += extra;
-        looseX += extra;
+      const looseRight = () =>
+        w / 2 + (looseX + (looseCols - 1) / 2) * u + size / 2;
+      const groupLeft = () =>
+        showStack
+          ? w / 2 + stackX * u - (vesselW * u * vesselScale) / 2
+          : w / 2 + basketX * u - (vesselW * u * vesselScale) / 2;
+      const shiftBy = (delta: number) => {
+        stackX += delta;
+        basketX += delta;
+        looseX += delta;
+      };
+      if (groupLeft() < margin) shiftBy((margin - groupLeft()) / u);
+      if (looseRight() > w - margin) shiftBy((w - margin - looseRight()) / u);
+      if (looseRight() > w - margin && groupLeft() > margin) {
+        shiftBy(
+          Math.max(
+            (margin - groupLeft()) / u,
+            (w - margin - looseRight()) / u,
+          ),
+        );
+      }
+      if (showStack && board.loose.length) {
+        const napkinUnit = w * 0.1;
+        const napkinHalf = 2.08 * napkinUnit;
+        const napkinPad = Math.max(18, napkinHalf * 0.1);
+        const minNapkinX = margin + napkinHalf + napkinPad;
+        const maxNapkinX = w - margin - napkinHalf - napkinPad;
+        let napkinX = Math.min(maxNapkinX, Math.max(minNapkinX, w * 0.78));
+        const basketRightPx =
+          w / 2 + (basketX + (vesselW * vesselScale) / 2) * u;
+        const looseWidth = (looseCols - 1) * u + size;
+        const napkinInnerLeft = napkinX - napkinHalf + 36;
+        const napkinInnerRight = napkinX + napkinHalf - 36;
+        let looseLeft = Math.max(
+          basketRightPx + 14,
+          napkinInnerRight - looseWidth,
+        );
+        if (looseLeft < napkinInnerLeft) looseLeft = napkinInnerLeft;
+        if (looseLeft + looseWidth > w - margin) {
+          looseLeft = w - margin - looseWidth;
+        }
+        if (looseLeft < basketRightPx + 10) {
+          looseLeft = basketRightPx + 10;
+        }
+        looseX = (looseLeft + looseWidth / 2 - w / 2) / u;
+        napkinX = Math.min(
+          maxNapkinX,
+          Math.max(minNapkinX, looseLeft + looseWidth / 2),
+        );
+        styles.setProperty("--tray", `${napkinX}px`);
+        styles.setProperty(
+          "--tray-top",
+          `${h / 2 + originY * u - 0.18 * napkinUnit}px`,
+        );
+      } else {
+        styles.removeProperty("--tray");
+        styles.removeProperty("--tray-top");
       }
     }
 
