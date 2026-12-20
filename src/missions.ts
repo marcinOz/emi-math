@@ -112,7 +112,26 @@ const shared = {
     recording: "back.mp3",
   },
   stay: { caption: "Dobrze, pakujemy dalej.", recording: "stay.mp3" },
+  done: {
+    caption: "Świetnie! Razem odkryliśmy poprawną odpowiedź!",
+    recording: "doneunknown.mp3",
+  },
 } as const satisfies Partial<Record<Cue, Prompt>>;
+
+export const doneHit = {
+  caption: "Gratulacje! Podałaś poprawną odpowiedź!",
+  recording: "donehit.mp3",
+} as const satisfies Prompt;
+
+export const doneMiss = {
+  caption: "Prawie! Teraz już znamy wynik!",
+  recording: "donemiss.mp3",
+} as const satisfies Prompt;
+
+export const doneUnknown = {
+  caption: "Świetnie! Razem odkryliśmy poprawną odpowiedź!",
+  recording: "doneunknown.mp3",
+} as const satisfies Prompt;
 
 export const eightPlusFive = {
   id: "85",
@@ -140,10 +159,6 @@ export const eightPlusFive = {
     found: {
       caption: "Pokaż, gdzie teraz jest ta piątka.",
       recording: "found85.mp3",
-    },
-    done: {
-      caption: "Dwa w koszyku i trzy na tacce. To wciąż pięć!",
-      recording: "done85.mp3",
     },
   },
 } as const satisfies Mission;
@@ -175,10 +190,6 @@ export const ninePlusFour = {
       caption: "Pokaż, gdzie teraz jest ta czwórka.",
       recording: "found94.mp3",
     },
-    done: {
-      caption: "Jedno w koszyku i trzy na tacce. To wciąż cztery!",
-      recording: "done94.mp3",
-    },
   },
 } as const satisfies Mission;
 
@@ -208,10 +219,6 @@ export const sevenPlusThree = {
     found: {
       caption: "Wszystkie trzy weszły do koszyka! Stuknij bao z listkiem.",
       recording: "found73.mp3",
-    },
-    done: {
-      caption: "Wszystkie trzy weszły do koszyka! Razem równo dziesięć!",
-      recording: "done73.mp3",
     },
   },
 } as const satisfies Mission;

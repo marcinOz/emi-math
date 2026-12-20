@@ -196,6 +196,11 @@ async function solve() {
   for (const i of leafSlots) await tap(i);
   assert.equal(await page.locator('[data-marked="true"]').count(), delivery);
   await page.locator("body.celebrate").waitFor();
+  await waitSpoken("voice/doneunknown.mp3");
+  assert.match(
+    await page.locator("#line").innerText(),
+    /Razem odkryliśmy poprawną odpowiedź/,
+  );
   await tap("check");
   await Promise.race([
     page.locator("#gift").waitFor(),

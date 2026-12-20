@@ -8,6 +8,8 @@ import {
   counts,
   equation,
   guessReveal,
+  doneSpeech,
+  kitchenPrompt,
   slotInfo,
   split,
   stepOf,
@@ -25,6 +27,9 @@ import {
   nextOrder,
   guessNumbers,
   orderTotal,
+  doneHit,
+  doneMiss,
+  doneUnknown,
   type Slot,
   type Mission,
 } from "../src/missions.ts";
@@ -121,6 +126,12 @@ test("Ticket, prediction and the first packing cue stay warm for every answer", 
     "Blisko! Twój typ to 12, a razem jest 13 — świetnie sprawdzone!",
   );
   assert.equal(guessReveal(12, 13).match, false);
+  assert.equal(doneSpeech(13, 13), doneHit);
+  assert.equal(doneSpeech(12, 13), doneMiss);
+  assert.equal(doneSpeech("unknown", 13), doneUnknown);
+  assert.match(doneHit.caption, /Gratulacje! Podałaś poprawną odpowiedź!/);
+  assert.match(doneMiss.caption, /^Prawie!/);
+  assert.match(doneUnknown.caption, /Razem odkryliśmy poprawną odpowiedź!/);
 });
 
 test("The starting eight stay put; an empty space never moves a bun automatically", () => {
@@ -206,6 +217,7 @@ test("Every ordered pair of leaves and both orders of seats conserve all 13 iden
         );
         assert.equal(found.board.phase, "celebrate");
         assert.equal(found.cue, "done");
+        assert.equal(kitchenPrompt(found), doneUnknown);
         assert.deepEqual(split(found), { basket: 2, tray: 3, total: 5 });
         assert.equal(equation(found), "8 + 5 = 10 + 3 = 13");
         assert.equal(undo(found).board.found.length, 4);
@@ -284,7 +296,14 @@ test("Nine plus four uses a one-and-three split and its own ticket", () => {
   assert.equal(found.board.phase, "celebrate");
   assert.deepEqual(split(found), { basket: 1, tray: 3, total: 4 });
   assert.equal(equation(found), "9 + 4 = 10 + 3 = 13");
-  assert.equal(found.mission.prompts.done.recording, "done94.mp3");
+  assert.equal(kitchenPrompt(found).recording, "doneunknown.mp3");
+  const hit = discover(check(fill(predict(begin(initial(ninePlusFour)), 13))));
+  assert.equal(kitchenPrompt(hit).caption, doneHit.caption);
+  assert.equal(kitchenPrompt(hit).recording, "donehit.mp3");
+  const miss = discover(check(fill(predict(begin(initial(ninePlusFour)), 12))));
+  assert.equal(kitchenPrompt(miss).caption, doneMiss.caption);
+  assert.equal(kitchenPrompt(miss).recording, "donemiss.mp3");
+  assert.equal(kitchenPrompt(miss).caption.startsWith("Prawie!"), true);
 });
 
 test("Seven plus three is an exact fit with a joyful zero remainder", () => {

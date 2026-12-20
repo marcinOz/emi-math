@@ -1,9 +1,14 @@
 import {
   BASKET,
   SLOTS,
+  doneHit,
+  doneMiss,
+  doneUnknown,
+  orderTotal,
   type Counts,
   type Cue,
   type Mission,
+  type Prompt,
   type Slot,
 } from "./missions.ts";
 
@@ -119,6 +124,21 @@ export function guessReveal(
     match: false,
     text: `Blisko! Twój typ to ${prediction}, a razem jest ${total} — świetnie sprawdzone!`,
   };
+}
+
+export function doneSpeech(
+  prediction: Answer | null,
+  total: number,
+): Prompt {
+  if (prediction === total) return doneHit;
+  if (prediction === "unknown" || prediction === null) return doneUnknown;
+  return doneMiss;
+}
+
+export function kitchenPrompt(game: Game): Prompt {
+  if (game.cue === "done")
+    return doneSpeech(game.prediction, orderTotal(game.mission));
+  return game.mission.prompts[game.cue];
 }
 
 export function equation(game: Game): string {
