@@ -30,6 +30,7 @@ await shot("ticket");
 await p.locator("#begin").tap();
 await p.locator("#predict").waitFor();
 await p.locator("#predict [data-answer='unknown']").tap();
+await p.locator(".spot").first().waitFor();
 await shot("start");
 await p.setViewportSize({ width: 768, height: 1024 });
 await shot("portrait");

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { Bao } from "./game";
-import { BASKET } from "./missions";
+import { BASKET, type Flavor } from "./missions";
 
 type Pen = CanvasRenderingContext2D;
 const tau = Math.PI * 2;
@@ -257,7 +257,43 @@ function sprout() {
   g.position.set(0, 0.753, -0.054);
   return g;
 }
-export function characters(pieces: readonly Bao[]) {
+const glazePaint: Record<
+  Flavor,
+  { glaze: string; topping: string; speck: string }
+> = {
+  mango: { glaze: "#ffb347cc", topping: "#ff8a2a", speck: "#ffe08a" },
+  berry: { glaze: "#c45b8acc", topping: "#8d2f62", speck: "#f3b7d4" },
+  matcha: { glaze: "#8fbf62cc", topping: "#4f8a38", speck: "#d7efb0" },
+};
+function glazeMap(flavor: Flavor) {
+  const paint = glazePaint[flavor];
+  return texture(256, 256, (c) => {
+    disk(
+      c,
+      128,
+      118,
+      78,
+      52,
+      ramp(
+        c.createRadialGradient(128, 110, 8, 128, 118, 80),
+        paint.glaze,
+        paint.glaze,
+        "#ffffff00",
+      ),
+    );
+    for (const [x, y, r] of [
+      [108, 108, 7],
+      [142, 102, 6],
+      [126, 128, 5.5],
+      [154, 124, 4.5],
+    ] as const) {
+      disk(c, x, y, r, r * 0.82, paint.topping);
+      disk(c, x - 1.4, y - 1.6, r * 0.35, r * 0.28, paint.speck);
+    }
+  });
+}
+export function characters(pieces: readonly Bao[], flavor: Flavor = "mango") {
+  const glaze = glazeMap(flavor);
   const geo = dough(),
     leaves = sprout();
   const faces = Array.from(
@@ -297,7 +333,11 @@ export function characters(pieces: readonly Bao[]) {
     root.add(bun);
     const body = new T.Mesh(geo, idle);
     bun.add(body);
-    if (kind === "leaf") bun.add(leaves.clone());
+    if (kind === "leaf") {
+      bun.add(leaves.clone());
+      const topping = plane(bun, 0.42, 0.28, basic(glaze, true), 0.02, 0.62, 0.08);
+      topping.renderOrder = 3;
+    }
     bun.rotation.y =
       [
         -0.06, 0.08, -0.09, 0.04, 0.1, 0.08, 0, -0.07, 0.07, -0.09, 0.06, -0.1,

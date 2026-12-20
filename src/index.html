@@ -27,6 +27,7 @@
         <path d="M115 96 Q98 76 113 55 T105 6" />
       </svg>
       <img id="chef" src="./chef.svg" alt="" />
+      <img id="kitchen-pal" alt="" />
     </div>
     <canvas id="scene" aria-hidden="true"></canvas>
     <header>
@@ -56,9 +57,9 @@
       </button>
     </header>
     <ol id="round-progress" aria-label="Runda zamówień w kuchni">
-      <li data-order="85"><b>1</b><span>8 + 5</span></li>
-      <li data-order="94"><b>2</b><span>9 + 4</span></li>
-      <li data-order="73"><b>3</b><span>7 + 3</span></li>
+      <li data-order="85"><b>1</b><span>Mango</span></li>
+      <li data-order="94"><b>2</b><span>Jagody</span></li>
+      <li data-order="73"><b>3</b><span>Matcha</span></li>
     </ol>
     <p id="round-hint">Ukończ trzy różne zamówienia, a kucharz da Ci prezent.</p>
     <ol id="steps" aria-label="Kolejne kroki">
@@ -76,9 +77,27 @@
       </svg>
     </button>
     <main id="food" aria-label="Koszyk i tacka"></main>
+    <div id="steamer-glow" hidden aria-hidden="true"></div>
+    <div id="steamer-meter" hidden aria-hidden="true">
+      <b id="steamer-count">8</b><span>/10</span>
+    </div>
+    <div id="ten-call" hidden aria-hidden="true">
+      <strong>DZIESIĘĆ!</strong>
+      <span>Mamy 10!</span>
+    </div>
+    <p id="nudge" hidden>Prawie! Policzmy razem</p>
+    <p id="guess-chip" hidden>Twój typ: 13</p>
+    <p id="guess-reveal" hidden></p>
+    <div id="sparkles" hidden aria-hidden="true"></div>
+    <div id="serve-show" hidden aria-hidden="true">
+      <div class="serve-plate"></div>
+      <p id="serve-copy">Zamówienie jedzie do gościa!</p>
+    </div>
     <section id="ticket" class="card" aria-labelledby="ticket-title">
       <p class="from">Zamówienie od kucharza</p>
+      <p id="ticket-flavor">Bao z mango</p>
       <h1 id="ticket-title">Koszyk na 10 bao</h1>
+      <p id="ticket-guest">Gość festiwalu marzy o bao z mango!</p>
       <p id="ticket-copy">
         W środku jest już 8 zwykłych bao. Na tacce czeka 5 bao z listkiem.
       </p>
@@ -97,11 +116,12 @@
     </section>
     <section id="predict" class="card" hidden aria-labelledby="predict-title">
       <p class="from">Najpierw zgadnijmy razem</p>
-      <h2 id="predict-title">Czy wszystkie bao się zmieszczą?</h2>
+      <h2 id="predict-title">Ile bao będzie razem?</h2>
       <div class="choices">
-        <button data-answer="yes">Tak</button>
-        <button data-answer="no">Nie</button>
-        <button data-answer="unknown">Nie wiem</button>
+        <button data-guess data-answer="12" aria-pressed="false" aria-label="Typ 12">12</button>
+        <button data-guess data-answer="13" aria-pressed="false" aria-label="Typ 13">13</button>
+        <button data-guess data-answer="14" aria-pressed="false" aria-label="Typ 14">14</button>
+        <button data-answer="unknown" aria-pressed="false">Nie wiem</button>
         <button id="predict-speech" class="card-speech" aria-label="Powtórz głos">
           <svg viewBox="0 0 32 32">
             <path d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10" stroke-width="3.5" />
@@ -114,7 +134,7 @@
       <h2 id="choice-title">Zamówienie gotowe!</h2>
       <p id="choice-copy">Dokończ trzy różne zamówienia, a kucharz da Ci prezent.</p>
       <div class="choices stack">
-        <button id="next">Następne zamówienie</button>
+        <button id="next">Następne</button>
         <button id="again">Jeszcze raz</button>
         <button id="finish">Na wyspę</button>
       </div>

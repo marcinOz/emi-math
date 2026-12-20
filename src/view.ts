@@ -1,7 +1,7 @@
 import * as T from "three";
 import { characters, vessel } from "./art";
 import type { Board } from "./game";
-import { BASKET } from "./missions";
+import { BASKET, type Flavor } from "./missions";
 
 const pitch = (65 * Math.PI) / 180,
   sin = Math.sin(pitch),
@@ -12,8 +12,18 @@ export type SceneFx = Readonly<{
   shake: number | null;
   cheer: boolean;
   present: boolean;
+  fill: number;
+  ten: boolean;
+  pop: number | null;
 }>;
-const calm: SceneFx = { shake: null, cheer: false, present: false };
+const calm: SceneFx = {
+  shake: null,
+  cheer: false,
+  present: false,
+  fill: 0,
+  ten: false,
+  pop: null,
+};
 export class Diorama {
   private scene = new T.Scene();
   private camera = new T.OrthographicCamera();
@@ -22,6 +32,16 @@ export class Diorama {
   private tray = vessel(false);
   private lid = vessel(true, true);
   private bao: ReturnType<typeof characters>;
+  private glow = new T.Mesh(
+    new T.RingGeometry(2.55, 2.92, 48),
+    new T.MeshBasicMaterial({
+      color: 0xffe08a,
+      transparent: true,
+      opacity: 0,
+      side: T.DoubleSide,
+      depthWrite: false,
+    }),
+  );
   private u = 0;
   private flight = 0;
   private last: Board;
@@ -42,6 +62,8 @@ export class Diorama {
   ) {
     this.last = board;
     this.bao = characters(board.slots.filter((piece) => piece !== null));
+    this.glow.rotation.x = -Math.PI / 2;
+    this.glow.renderOrder = 1;
     this.renderer = new T.WebGLRenderer({
       canvas,
       antialias: true,
@@ -54,6 +76,7 @@ export class Diorama {
     this.scene.add(
       this.tray,
       this.basket,
+      this.glow,
       this.lid,
       ...this.bao.map((b) => b.root),
       new T.HemisphereLight(0xfff6df, 0xffbf9a, 1.95),
@@ -65,9 +88,12 @@ export class Diorama {
       this.layout(this.last),
     );
   }
-  rebuild(board: Board) {
+  rebuild(board: Board, flavor: Flavor = "mango") {
     for (const bun of this.bao) this.scene.remove(bun.root);
-    this.bao = characters(board.slots.filter((piece) => piece !== null));
+    this.bao = characters(
+      board.slots.filter((piece) => piece !== null),
+      flavor,
+    );
     this.scene.add(...this.bao.map((b) => b.root));
     this.previous.clear();
     this.last = board;
@@ -80,19 +106,13 @@ export class Diorama {
     const basketHalf = 1.46,
       trayHalf = 1.42,
       badge = 0.34,
-      gap = 0.4;
+      gap = portrait && w <= 600 ? 0.06 : 0.4;
     const compact = w <= 760 || h <= 540;
     const footer = document.querySelector("footer");
     const footerH = Math.max(64, footer?.getBoundingClientRect().height ?? 0);
     const footBottom =
       h *
-      (portrait && w <= 600
-        ? 0.05
-        : compact
-          ? 0.024
-          : portrait
-            ? 0.05
-            : 0.053);
+      (portrait && w <= 600 ? 0.05 : compact ? 0.024 : portrait ? 0.05 : 0.053);
     const bar = Math.ceil(footBottom + footerH + 12);
     const styles = document.documentElement.style;
     styles.setProperty("--bar", `${bar}px`);
@@ -112,13 +132,30 @@ export class Diorama {
       if (box) dock = Math.max(dock, Math.ceil(h - box.top + extra));
     };
     reserve(footer, 10);
-    reserve(document.getElementById("steps"), 10);
+    const steps = document.getElementById("steps");
+    reserve(steps, 10);
     reserve(document.getElementById("demo"), 10);
     for (const card of cards) reserve(card, 12);
     cards.forEach((card, i) => {
       card.style.maxHeight = previousMax[i] ?? "";
     });
     dock = Math.min(Math.max(dock, 120), Math.ceil(h * 0.56));
+    const stepsBox = steps?.getBoundingClientRect();
+    const stepsVisible =
+      !!steps &&
+      getComputedStyle(steps).visibility !== "hidden" &&
+      !!stepsBox &&
+      stepsBox.height > 0;
+    const banner = 124;
+    if (stepsVisible && stepsBox) {
+      dock = Math.max(dock, Math.ceil(h - stepsBox.top + 20 + banner));
+      styles.setProperty(
+        "--banner-bottom",
+        `${Math.ceil(h - stepsBox.top + 20)}px`,
+      );
+    } else {
+      styles.setProperty("--banner-bottom", `${bar + 54}px`);
+    }
     const minU = portrait ? 69 : 72;
     let u = Math.max(
       minU,
@@ -223,7 +260,10 @@ export class Diorama {
         break;
       }
       if (top < minTopPx) {
-        const drop = Math.min(minTopPx - top, Math.max(0, maxBottomPx - bottom));
+        const drop = Math.min(
+          minTopPx - top,
+          Math.max(0, maxBottomPx - bottom),
+        );
         if (drop > 0.5) {
           basketY += drop / u;
           trayY += drop / u;
@@ -243,6 +283,14 @@ export class Diorama {
     );
     styles.setProperty("--unit", `${u}px`);
     styles.setProperty("--basket", `${w / 2 + basketX * u}px`);
+    styles.setProperty(
+      "--basket-top",
+      `${h / 2 + (basketY - basketHalf) * u}px`,
+    );
+    styles.setProperty(
+      "--basket-bottom",
+      `${h / 2 + (basketY + basketHalf + badge) * u}px`,
+    );
     styles.setProperty("--tray", `${w / 2 + trayX * u}px`);
     styles.setProperty("--tray-top", `${h / 2 + trayY * u}px`);
     styles.setProperty("--edge", `${h / 2 + (basketY - 1.33) * u}px`);
@@ -264,7 +312,12 @@ export class Diorama {
       far: 32,
     });
     this.camera.updateProjectionMatrix();
-    this.basket.position.set(basketX, this.fx.present ? 0.42 : 0, basketY / sin);
+    this.basket.position.set(
+      basketX,
+      this.fx.present ? 0.42 : 0,
+      basketY / sin,
+    );
+    this.glow.position.set(basketX, 0.02, basketY / sin);
     this.tray.position.set(trayX, 0, trayY / sin);
     this.slots = this.buttons.map((b, i) => {
       const trayIndex = i - BASKET;
@@ -301,15 +354,25 @@ export class Diorama {
       h > 0.001 ||
       cheering ||
       this.fx.present ||
-      this.fx.shake !== null;
+      this.fx.shake !== null ||
+      this.fx.ten ||
+      this.fx.pop !== null ||
+      this.fx.fill >= 8;
     const rect = new T.Box2();
+    const glowMat = this.glow.material as T.MeshBasicMaterial;
+    glowMat.opacity = 0;
+    this.basket.position.y =
+      (this.fx.present ? 0.42 : 0) +
+      (this.fx.ten && !reduced.matches
+        ? Math.abs(Math.sin(this.cheerClock * 6)) * 0.08
+        : 0);
+    this.glow.position.y = this.basket.position.y + 0.02;
     this.lid.visible = h > 0.001;
     this.lid.position.copy(this.basket.position);
     this.lid.position.y = 1 + 1.2 * (1 - h);
     this.lid.position.z += 0.435 - (1 - h) * 2;
     this.lid.scale.setScalar(0.68 + 0.32 * h);
     this.lid.rotation.x = (h - 1) * 1.35;
-    this.basket.position.y = this.fx.present ? 0.42 : 0;
     for (const { id, root, bun, shadow, emote } of this.bao) {
       const loc = board.slots.findIndex((piece) => piece?.id === id);
       root.visible = loc >= BASKET || h < 1;
@@ -323,24 +386,29 @@ export class Diorama {
       const held = id === this.pressed;
       const chosen = board.selected?.id === id;
       const bounce = cheering
-        ? Math.abs(Math.sin(this.cheerClock * 4 + id)) * 0.16
+        ? Math.abs(Math.sin(this.cheerClock * 4 + id)) * 0.18
         : 0;
+      const popped = this.fx.pop === id && !reduced.matches;
       const jump = moving
-        ? arc * 0.99
+        ? arc * 1.08
         : chosen
-          ? 0.13 + arc * 0.08
-          : bounce;
+          ? 0.16 + arc * 0.1
+          : popped
+            ? 0.12 + Math.abs(Math.sin(this.cheerClock * 10)) * 0.08
+            : bounce;
       const shake =
         !reduced.matches && this.fx.shake === id
-          ? Math.sin(this.cheerClock * 28) * 0.18
+          ? Math.sin(this.cheerClock * 26) * 0.22
           : 0;
       const squeeze = reduced.matches
         ? 0
         : held
-          ? 0.14
-          : moving && t > 0.8
-            ? Math.sin((t - 0.8) * Math.PI * 5) * 0.09
-            : 0;
+          ? 0.18
+          : moving && t > 0.72
+            ? Math.sin((t - 0.72) * Math.PI * 5) * 0.14
+            : popped
+              ? 0.1
+              : 0;
       let x = start.x + (end.x - start.x) * ease,
         y = start.y + (end.y - start.y) * ease;
       if (this.drag && held) {
@@ -350,14 +418,14 @@ export class Diorama {
       root.position.set(x, this.fx.present && loc < BASKET ? 0.42 : 0, y / sin);
       bun.position.set(0, 0.038 + jump + (held && this.drag ? 1 : 0), 0.055);
       bun.scale.set(1 + squeeze * 0.54, 1 - squeeze, 1 - squeeze * 0.44);
-      bun.rotation.z = moving
-        ? (end.x - start.x) * arc * 0.055
-        : shake;
+      bun.rotation.z = moving ? (end.x - start.x) * arc * 0.055 : shake;
       shadow.scale.setScalar(1 - 0.28 * jump);
       const active =
         held ||
         chosen ||
         this.fx.cheer ||
+        this.fx.ten ||
+        popped ||
         (board.phase !== "packing" && board.found.includes(id));
       emote(active);
       const prev = this.previous.get(id);
@@ -422,7 +490,12 @@ export class Diorama {
             : 0;
     const now = performance.now();
     const looping =
-      !reduced.matches && (fx.cheer || fx.shake !== null || fx.present);
+      !reduced.matches &&
+      (fx.cheer ||
+        fx.shake !== null ||
+        fx.present ||
+        fx.ten ||
+        fx.pop !== null);
     const frame = () => {
       if (this.token !== seq) return;
       this.cheerClock = performance.now() / 1000;

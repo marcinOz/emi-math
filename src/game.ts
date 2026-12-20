@@ -9,7 +9,7 @@ import {
 
 type Leaf = Readonly<{ id: number; kind: "leaf" }>;
 export type Bao = Leaf | Readonly<{ id: number; kind: "plain" }>;
-export type Answer = "yes" | "no" | "unknown";
+export type Answer = number | "unknown";
 export type Stage = "ticket" | "predict" | "play" | "choice" | "farewell";
 export type Board = { readonly slots: readonly (Bao | null)[] } & (
   | Readonly<{ phase: "packing"; selected: Leaf | null; found: readonly [] }>
@@ -32,6 +32,7 @@ export type Game = Readonly<{
   stuck: number;
   offerDemo: boolean;
   shake: Slot | null;
+  hit: Slot | null;
   confirmReset: boolean;
 }>;
 export type Action =
@@ -78,6 +79,7 @@ export function initial(mission: Mission): Game {
     stuck: 0,
     offerDemo: false,
     shake: null,
+    hit: null,
     confirmReset: false,
   };
 }
@@ -97,6 +99,26 @@ export function split({ board }: Game): Counts {
     else if (slot >= BASKET) tray += 1;
   }
   return { basket, tray, total: basket + tray };
+}
+
+export function guessReveal(
+  prediction: Answer,
+  total: number,
+): Readonly<{ match: boolean; text: string }> {
+  if (prediction === total)
+    return {
+      match: true,
+      text: `Trafiłaś! Twój typ ${total} to strzał w dziesiątkę!`,
+    };
+  if (prediction === "unknown")
+    return {
+      match: false,
+      text: `Razem jest ${total} — świetnie sprawdzone!`,
+    };
+  return {
+    match: false,
+    text: `Blisko! Twój typ to ${prediction}, a razem jest ${total} — świetnie sprawdzone!`,
+  };
 }
 
 export function equation(game: Game): string {
@@ -127,7 +149,10 @@ export function stepOf(game: Game): 1 | 2 | 3 {
 export function stepLabels(game: Game): readonly [string, string, string] {
   if (game.board.phase === "packing" || game.stage !== "play")
     return ["Weź bao z listkiem", "Połóż w wolnym miejscu", "Sprawdź koszyk"];
-  if (game.mission.delivery === counts(game.board).basket - game.mission.initial)
+  if (
+    game.mission.delivery ===
+    counts(game.board).basket - game.mission.initial
+  )
     return [
       "Znajdź listki w koszyku",
       "Policz wszystkie listki",
@@ -157,8 +182,7 @@ function cueFor(game: Game): Cue {
   if (stage === "farewell") return "end";
   if (board.phase === "closed") return "ready";
   if (board.phase === "celebrate") return "done";
-  if (board.phase === "checked")
-    return board.found.length ? "seek" : "found";
+  if (board.phase === "checked") return board.found.length ? "seek" : "found";
   if (mission.ready(counts(board))) return packingCue(game);
   return packingCue(game);
 }
@@ -224,11 +248,12 @@ export function slotInfo(game: Game, slot: Slot) {
             ((leaf && slot >= BASKET) || (vacant && slot < BASKET))),
     pulse: pulse.leaf === slot || pulse.empty === slot,
     shake: game.shake === slot,
+    hit: game.hit === slot,
   };
 }
 
 function withCue(game: Game, cue = cueFor(game)): Game {
-  return { ...game, cue, shake: null };
+  return { ...game, cue, shake: null, hit: null };
 }
 
 // Only committed board changes create an undo step; selections and hints do not.
@@ -242,6 +267,7 @@ function commit(game: Game, board: Board, cue?: Cue): Game {
     stuck: 0,
     offerDemo: false,
     shake: null,
+    hit: null,
     confirmReset: false,
     cue: "together",
   };
@@ -265,12 +291,15 @@ function move(game: Game, piece: Bao | null | undefined, to: Slot): Game {
 
 function bumpStuck(game: Game, cue: Cue, shake: Slot | null): Game {
   const stuck = game.stuck + 1;
+  const packing = game.board.phase === "packing";
+  const ready = game.mission.ready(counts(game.board));
   return {
     ...game,
     stuck,
     offerDemo: game.offerDemo || stuck >= 2,
     shake,
-    hint: 0,
+    hit: null,
+    hint: packing && !ready ? 1 : game.board.phase === "checked" ? 1 : 0,
     cue,
     confirmReset: false,
   };
@@ -286,13 +315,17 @@ function tap(game: Game, slot: Slot): Game {
     if (piece?.kind === "leaf" && !board.found.includes(piece.id)) {
       const found = [...board.found, piece.id];
       const done = found.length === mission.delivery;
-      return commit(
-        game,
-        { ...board, found, phase: done ? "celebrate" : "checked" },
-        done ? "done" : "seek",
-      );
+      return {
+        ...commit(
+          game,
+          { ...board, found, phase: done ? "celebrate" : "checked" },
+          done ? "done" : "seek",
+        ),
+        hit: slot,
+      };
     }
-    return withCue(game, cueFor(game));
+    if (piece?.kind === "leaf") return { ...withCue(game, "seek"), hit: slot };
+    return bumpStuck(game, cueFor(game), slot);
   }
   if (piece === null && board.selected) return move(game, board.selected, slot);
   if (piece?.kind === "leaf") {
@@ -300,7 +333,13 @@ function tap(game: Game, slot: Slot): Game {
       ...board,
       selected: piece === board.selected ? null : piece,
     };
-    const next: Game = { ...game, board: nextBoard, hint: 0, shake: null };
+    const next: Game = {
+      ...game,
+      board: nextBoard,
+      hint: 0,
+      shake: null,
+      hit: nextBoard.selected ? slot : null,
+    };
     return {
       ...next,
       cue: nextBoard.selected ? "place" : cueFor(next),
@@ -377,6 +416,7 @@ export function reduce(game: Game, action: Action): Game {
         history: nextHistory,
         hint: 0,
         shake: null,
+        hit: null,
         moved: nextHistory.length > 0,
         offerDemo: false,
         confirmReset: false,
@@ -388,8 +428,7 @@ export function reduce(game: Game, action: Action): Game {
       if (game.stage !== "play") return withCue(game);
       if (board.phase === "celebrate")
         return { ...game, hint: 1, cue: "pack", offerDemo: false };
-      if (board.phase === "checked")
-        return { ...game, hint: 1, cue: "found" };
+      if (board.phase === "checked") return { ...game, hint: 1, cue: "found" };
       if (board.phase !== "packing" || mission.ready(counts(board)))
         return { ...game, hint: 1, cue: cueFor(game) };
       if (game.offerDemo || game.hint === 3)
