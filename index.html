@@ -11,8 +11,8 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.png" />
     <title>Festiwal na Wyspach Pary</title>
-    <script type="module" crossorigin src="/emi-math/assets/index-B9-hxEuQ.js"></script>
-    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-Cjb-rho5.css">
+    <script type="module" crossorigin src="/emi-math/assets/index-BiXe6PWU.js"></script>
+    <link rel="stylesheet" crossorigin href="/emi-math/assets/index-BQ4MEHos.css">
   </head>
   <body class="atelier">
     <div id="room" aria-hidden="true">
@@ -84,6 +84,11 @@
           <span><b id="ticket-leaf">5</b> z listkiem</span>
         </div>
         <button id="begin">Zaczynamy!</button>
+        <button id="ticket-speech" class="card-speech" aria-label="Powtórz głos">
+          <svg viewBox="0 0 32 32">
+            <path d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10" stroke-width="3.5" />
+          </svg>
+        </button>
       </div>
     </section>
     <section id="predict" class="card" hidden aria-labelledby="predict-title">
@@ -93,6 +98,11 @@
         <button data-answer="yes">Tak</button>
         <button data-answer="no">Nie</button>
         <button data-answer="unknown">Nie wiem</button>
+        <button id="predict-speech" class="card-speech" aria-label="Powtórz głos">
+          <svg viewBox="0 0 32 32">
+            <path d="M11 6 5 12l8 1 M7 12a11 11 0 1 1-1 10" stroke-width="3.5" />
+          </svg>
+        </button>
       </div>
     </section>
     <section id="choice" class="card" hidden aria-labelledby="choice-title">
@@ -127,7 +137,7 @@
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
-      <button id="atelier-speech">Wybierz fryzurę, kolory i przyjaciela.</button>
+      <button id="atelier-speech">Wybierz fryzurę, kolor włosów, kolor oczu, kolor stroju i przyjaciela.</button>
       <div id="atelier-stage">
         <div id="atelier-hero"></div>
         <div class="choice-tray">
@@ -155,7 +165,7 @@
           <path class="off" d="M22 12l7 8m0-8-7 8" />
         </svg>
       </button>
-      <button id="festival-speech">To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.</button>
+      <button id="festival-speech">Jesteś na Festiwalu na Wyspach Pary. Festiwal się szykuje i budzi. Pomagaj na wyspach, najpierw w Kuchni Obłoczków. Tak obudzisz festiwal i zbierzesz pamiątki.</button>
       <button class="land" id="land-kitchen" aria-label="Kuchnia Obłoczków">
         <span class="plaque">Kuchnia Obłoczków</span>
       </button>

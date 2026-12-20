@@ -44,6 +44,15 @@ const ctx = await browser.newContext({
 });
 const page = await ctx.newPage();
 page.setDefaultTimeout(8000);
+await page.addInitScript(() => {
+  const spoken = [];
+  window.__spoken = spoken;
+  const play = HTMLAudioElement.prototype.play;
+  HTMLAudioElement.prototype.play = function () {
+    spoken.push(this.src);
+    return play.call(this);
+  };
+});
 const cdp = await ctx.newCDPSession(page);
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("request", (req) => {
@@ -54,7 +63,13 @@ page.on("console", (m) => {
 });
 const box = async (id) =>
   page
-    .locator(typeof id === "number" ? `[data-slot="${id}"]` : "#" + id)
+    .locator(
+      typeof id === "number"
+        ? `[data-slot="${id}"]`
+        : id.startsWith("[") || id.startsWith("button")
+          ? id
+          : "#" + id,
+    )
     .boundingBox();
 async function point(id, x = 0.5, y = 0.5) {
   const b = await box(id);
@@ -122,6 +137,20 @@ async function totals() {
     5,
   );
 }
+async function spoken() {
+  return page.evaluate(() => window.__spoken ?? []);
+}
+async function waitSpoken(file, timeout = 20000) {
+  await page.waitForFunction(
+    (name) => (window.__spoken ?? []).some((src) => src.includes(name)),
+    file,
+    { timeout },
+  );
+}
+async function lastSpoken() {
+  const clips = await spoken();
+  return clips.at(-1) ?? "";
+}
 async function enterKitchen() {
   await page.locator("#begin").waitFor();
   await tap("begin");
@@ -169,6 +198,66 @@ async function solve() {
   await page.locator("#choice").waitFor();
 }
 try {
+  await page.goto(origin);
+  await page.locator("#atelier").waitFor();
+  await page.locator("button[data-hair-color='blonde']").waitFor();
+  await tap("button[data-hair='braid']");
+  await waitSpoken("voice/hair.mp3");
+  assert.match(await lastSpoken(), /voice\/hair\.mp3/);
+  await tap("button[data-hair-color='blonde']");
+  await waitSpoken("voice/haircolor.mp3");
+  assert.match(await lastSpoken(), /voice\/haircolor\.mp3/);
+  assert.doesNotMatch(await lastSpoken(), /voice\/hair\.mp3/);
+  assert.match(await page.locator("#atelier-speech").innerText(), /kolor włosów/i);
+  await tap("button[data-eye-color='blue']");
+  await waitSpoken("voice/eyecolor.mp3");
+  assert.match(await lastSpoken(), /voice\/eyecolor\.mp3/);
+  assert.doesNotMatch(await lastSpoken(), /voice\/hair\.mp3/);
+  assert.match(await page.locator("#atelier-speech").innerText(), /kolor oczu/i);
+  await tap("button[data-outfit='mint']");
+  await waitSpoken("voice/outfit.mp3");
+  assert.match(await lastSpoken(), /voice\/outfit\.mp3/);
+  await tap("button[data-companion='kitten']");
+  await waitSpoken("voice/friend.mp3");
+  assert.match(await lastSpoken(), /voice\/friend\.mp3/);
+  await tap("atelier-done");
+  await page.locator("#land-kitchen").waitFor();
+  await waitSpoken("voice/island.mp3");
+  assert.match(await lastSpoken(), /voice\/island\.mp3/);
+  await page.waitForTimeout(500);
+  assert.match(await lastSpoken(), /voice\/island\.mp3/);
+  assert.match(
+    await page.locator("#festival-speech").innerText(),
+    /Festiwalu na Wyspach Pary/,
+  );
+  const islandPlays = (await spoken()).filter((src) =>
+    src.includes("voice/island.mp3"),
+  ).length;
+  await tap("festival-speech");
+  await page.waitForFunction(
+    (count) =>
+      (window.__spoken ?? []).filter((src) => src.includes("voice/island.mp3"))
+        .length > count,
+    islandPlays,
+  );
+  await tap("land-kitchen");
+  await page.locator("#ticket").waitFor();
+  await waitSpoken("voice/kitchenland.mp3");
+  await waitSpoken("voice/ticket85.mp3", 25000);
+  assert.match(await lastSpoken(), /voice\/ticket85\.mp3/);
+  await tap("ticket-speech");
+  await page.waitForFunction(
+    () =>
+      (window.__spoken ?? []).filter((src) => src.includes("voice/ticket85.mp3"))
+        .length >= 2,
+    null,
+    { timeout: 20000 },
+  );
+  await tap("begin");
+  await page.locator("#predict").waitFor();
+  await waitSpoken("voice/predict.mp3");
+  await waitSpoken("voice/predictchoices.mp3", 20000);
+  console.log("voice lines: creator, island intro, kitchen intro, making-to-10");
   await page.goto(origin);
   await enterFestival();
   await page.locator("#ticket").waitFor();

@@ -19,7 +19,23 @@ import {
   type Slot,
 } from "./missions";
 import { Diorama } from "./view";
-import { play, silence, unlock, toggleMute, knock, puff, steam } from "./audio";
+import {
+  play,
+  playAll,
+  silence,
+  unlock,
+  toggleMute,
+  knock,
+  puff,
+  steam,
+  onNarration,
+} from "./audio";
+import {
+  creatorLines,
+  islandLine,
+  kitchenIntro,
+  predictChoices,
+} from "./lines";
 import {
   awakeLevel,
   completeOrder,
@@ -76,15 +92,29 @@ let place: "atelier" | "island" | "kitchen" | "wardrobe" | "gift" = save.charact
 function persist() {
   writeSave(save);
 }
-function festivalCaption(text: string, recording: `${string}.mp3`) {
+let nowSpeaking: { caption: string; recording: `${string}.mp3` } | null = null;
+let kitchenSpeech: { caption: string; recording: `${string}.mp3` } | null = null;
+function paintCaptions(text: string) {
   for (const id of ["#atelier-speech", "#festival-speech", "#gift-speech"]) {
     const el = document.querySelector(id);
     if (el) el.textContent = text;
   }
   const note = document.querySelector("#land-note-copy");
   if (note && !$("#land-note").hidden) note.textContent = text;
+  if (place === "kitchen") line.textContent = text;
+}
+function festivalCaption(text: string, recording: `${string}.mp3`) {
+  paintCaptions(text);
   play({ caption: text, recording });
 }
+function speakLine(prompt: { caption: string; recording: `${string}.mp3` }) {
+  festivalCaption(prompt.caption, prompt.recording);
+}
+onNarration((prompt) => {
+  nowSpeaking = prompt;
+  if (place === "kitchen") kitchenSpeech = prompt;
+  paintCaptions(prompt.caption);
+});
 
 let game = initial(eightPlusFive);
 let spoken = "";
@@ -103,12 +133,19 @@ for (let i = 0; i < 29; i++) {
 }
 const scene = new Diorama(canvas, game.board, buttons);
 const prompt = () => game.mission.prompts[game.cue];
-const repeat = () => play(prompt());
+const repeat = () => {
+  if (place === "kitchen" && game.cue === "predict")
+    playAll([prompt(), predictChoices]);
+  else if (nowSpeaking) play(nowSpeaking);
+  else play(prompt());
+};
 function speakIfNeeded() {
   const key = `${game.mission.id}:${game.cue}:${prompt().caption}`;
   if (key === spoken) return;
   spoken = key;
-  repeat();
+  kitchenSpeech = prompt();
+  if (game.cue === "predict") playAll([prompt(), predictChoices]);
+  else play(prompt());
 }
 function fx() {
   const shakeSlot = game.shake;
@@ -128,7 +165,7 @@ function render() {
   const checked = board.phase !== "packing";
   const closed = board.phase === "closed";
   const celebrate = board.phase === "celebrate";
-  line.textContent = mission.prompts[cue].caption;
+  line.textContent = kitchenSpeech?.caption ?? mission.prompts[cue].caption;
   document.body.className = [
     stage,
     checked ? "checked" : "",
@@ -346,27 +383,27 @@ function showAtelier() {
     (hair) => {
       draft = { ...draft, hair };
       showAtelier();
-      festivalCaption("Wybierz fryzurę.", "hair.mp3");
+      speakLine(creatorLines.hair);
     },
     (hairColor: HairColor) => {
       draft = { ...draft, hairColor };
       showAtelier();
-      festivalCaption("Wybierz kolor włosów.", "hair.mp3");
+      speakLine(creatorLines.hairColor);
     },
     (eyeColor: EyeColor) => {
       draft = { ...draft, eyeColor };
       showAtelier();
-      festivalCaption("Wybierz kolor oczu.", "hair.mp3");
+      speakLine(creatorLines.eyeColor);
     },
     (outfit) => {
       draft = { ...draft, outfit };
       showAtelier();
-      festivalCaption("Wybierz kolor stroju.", "outfit.mp3");
+      speakLine(creatorLines.outfit);
     },
     (companion) => {
       draft = { ...draft, companion };
       showAtelier();
-      festivalCaption("Wybierz przyjaciela.", "friend.mp3");
+      speakLine(creatorLines.friend);
     },
   );
   paintHero($("#atelier-hero"), draft, save.wearing);
@@ -399,18 +436,17 @@ function placeIslandHero() {
   hero.style.top = `${y}px`;
   hero.style.bottom = "auto";
 }
-function showIsland() {
+function showIsland(speakNow = false) {
   place = "island";
   hideFestival();
   $("#festival").hidden = false;
   document.body.className = "island";
   paintIsland();
   placeIslandHero();
-  const awake = awakeLevel(save);
-  $("#festival-speech").textContent =
-    awake > 0
-      ? "Festiwal budzi się, bo pomogłaś w kuchni."
-      : "To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.";
+  const intro = islandLine(awakeLevel(save) > 0);
+  $("#festival-speech").textContent = intro.caption;
+  nowSpeaking = intro;
+  if (speakNow) speakLine(intro);
 }
 function showWardrobe() {
   place = "wardrobe";
@@ -433,25 +469,19 @@ function enterKitchen() {
   place = "kitchen";
   hideFestival();
   game = initial(eightPlusFive);
-  spoken = "";
+  spoken = `${game.mission.id}:ticket:${game.mission.prompts.ticket.caption}`;
+  kitchenSpeech = kitchenIntro;
+  nowSpeaking = kitchenIntro;
   scene.rebuild(game.board);
   layout();
+  playAll([kitchenIntro, game.mission.prompts.ticket]);
 }
 function leaveKitchen() {
   silence();
   window.clearTimeout(serveTimer);
   game = { ...game, confirmReset: false };
-  showIsland();
-  if (awakeLevel(save) > 0)
-    festivalCaption(
-      "Festiwal budzi się, bo pomogłaś w kuchni.",
-      "awake.mp3",
-    );
-  else
-    festivalCaption(
-      "To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.",
-      "island.mp3",
-    );
+  kitchenSpeech = null;
+  showIsland(true);
 }
 paintGuests();
 if (place === "atelier") showAtelier();
@@ -473,18 +503,8 @@ document.addEventListener("pointerdown", (e) => {
   const first = unlock();
   if (first) {
     if (place === "kitchen") speakIfNeeded();
-    else if (place === "atelier")
-      festivalCaption(
-        "Wybierz fryzurę, kolory i przyjaciela.",
-        "atelier.mp3",
-      );
-    else if (place === "island")
-      festivalCaption(
-        awakeLevel(save) > 0
-          ? "Festiwal budzi się, bo pomogłaś w kuchni."
-          : "To Festiwal na Wyspach Pary. Stuknij kuchnię, żeby pomóc.",
-        awakeLevel(save) > 0 ? "awake.mp3" : "island.mp3",
-      );
+    else if (place === "atelier") speakLine(creatorLines.intro);
+    else if (place === "island") speakLine(islandLine(awakeLevel(save) > 0));
   }
 });
 function hit(target: EventTarget | null) {
@@ -546,6 +566,8 @@ function control(el: HTMLElement, handler: () => void) {
   });
 }
 control($("#speech"), repeat);
+control($("#ticket-speech"), repeat);
+control($("#predict-speech"), repeat);
 function syncMute(off: boolean) {
   mute.setAttribute("aria-pressed", String(off));
   mute.title = off ? "Włącz dźwięk" : "Wycisz";
@@ -600,23 +622,15 @@ control($("#restart-no"), () => dispatch({ type: "cancelReset" }));
 control($("#atelier-done"), () => {
   save = rememberCharacter(save, draft);
   persist();
-  showIsland();
-  festivalCaption("Pięknie! Chodźmy na wyspę festiwalu.", "readylook.mp3");
+  showIsland(true);
 });
 control($("#atelier-speech"), () =>
-  festivalCaption(
-    "Wybierz fryzurę, kolory i przyjaciela.",
-    "atelier.mp3",
-  ),
+  speakLine(nowSpeaking ?? creatorLines.intro),
 );
 control($("#festival-speech"), () =>
-  festivalCaption(
-    $("#festival-speech").textContent ?? "",
-    awakeLevel(save) > 0 ? "awake.mp3" : "island.mp3",
-  ),
+  speakLine(nowSpeaking ?? islandLine(awakeLevel(save) > 0)),
 );
 control($("#land-kitchen"), () => {
-  festivalCaption("Kuchnia Obłoczków. Tu możesz pakować bao.", "kitchenland.mp3");
   enterKitchen();
 });
 function restLand(copy: string, recording: `${string}.mp3`) {
@@ -639,16 +653,13 @@ control($("#land-note-close"), () => {
 control($("#island-emi"), () => {
   draft = save.character ?? defaultCharacter;
   showAtelier();
-  festivalCaption(
-    "Wybierz fryzurę, kolory i przyjaciela.",
-    "atelier.mp3",
-  );
+  speakLine(creatorLines.intro);
 });
 control($("#wardrobe-open"), () => {
   showWardrobe();
   festivalCaption("Tu możesz zmienić wygląd i założyć pamiątki.", "wardrobe.mp3");
 });
-control($("#wardrobe-close"), () => showIsland());
+control($("#wardrobe-close"), () => showIsland(true));
 control($("#wardrobe-look"), () => {
   draft = save.character ?? defaultCharacter;
   showAtelier();
