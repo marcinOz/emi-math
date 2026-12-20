@@ -70,7 +70,15 @@ body.saves #sparkles,
 body.title #serve-show,
 body.saves #serve-show,
 body.title #kitchen-pal,
-body.saves #kitchen-pal {
+body.saves #kitchen-pal,
+body.title #steamer-scene,
+body.saves #steamer-scene,
+body.title #steamer-food,
+body.saves #steamer-food,
+body.title #place-counter,
+body.saves #place-counter,
+body.title #kitchen-pick,
+body.saves #kitchen-pick {
   visibility: hidden !important;
   pointer-events: none !important;
 }

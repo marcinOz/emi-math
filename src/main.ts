@@ -48,17 +48,22 @@ import {
   creatorLines,
   islandLine,
   kitchenIntro,
+  kitchenPick,
   predictChoices,
+  steamerIntro,
   titleLine,
 } from "./lines";
 import {
   awakeLevel,
   completeOrder,
+  completeSteamer,
   defaultCharacter,
   emptySave,
   kitchenEncore,
   keepsakeCopy,
   nextRoundOrder,
+  nextSteamerOrder,
+  steamerCopy,
   rememberCharacter,
   roundCopy,
   roundProgress,
@@ -71,6 +76,8 @@ import {
   type Keepsake,
   type Save,
 } from "./festival";
+import { createSteamerPlay, steamerAnswer } from "./steamer-play";
+import { nextSteamer, steamerById } from "./steamers";
 import {
   fillAtelierChoices,
   fillKeepsakes,
@@ -146,8 +153,9 @@ function paintCaptions(text: string) {
     line.textContent = text;
     document.body.classList.toggle(
       "kitchen-intro",
-      game.stage === "ticket" &&
-        kitchenSpeech?.recording === kitchenIntro.recording,
+      kitchenMode === "pick" ||
+        (game.stage === "ticket" &&
+          kitchenSpeech?.recording === kitchenIntro.recording),
     );
   }
 }
@@ -174,6 +182,7 @@ let reactTimer = 0;
 let hitTimer = 0;
 let tenPlayed = "";
 let palReady = false;
+let kitchenMode: "pick" | "orders" | "steamers" = "pick";
 const buttons = SLOTS.map((slot) => {
   const b = document.createElement("button");
   b.className = "spot";
@@ -188,9 +197,28 @@ for (let i = 0; i < 29; i++) {
 }
 const scene = new Diorama(canvas, game.board, buttons);
 scene.rebuild(game.board, game.mission.flavor, game.mission.delivery);
-const prompt = () => kitchenPrompt(game);
+const steamers = createSteamerPlay({
+  onSpeak: () => speakSteamer(),
+  onChange: () => layout(),
+  onPacked: (packed) => {
+    const result = completeSteamer(save, packed.mission.id);
+    save = result.save;
+    persist();
+    pendingGifts = result.gifts.length ? result.gifts : pendingGifts;
+  },
+  onChoice: () => {
+    if (pendingGifts?.length) showGift(pendingGifts);
+  },
+});
+const prompt = () =>
+  kitchenMode === "steamers" ? steamers.prompt() : kitchenPrompt(game);
 const repeat = () => {
-  if (place === "kitchen" && game.cue === "predict")
+  if (place === "kitchen" && kitchenMode === "pick") play(kitchenPick);
+  else if (place === "kitchen" && kitchenMode === "steamers") {
+    if (steamers.game.cue === "predict")
+      playAll([steamers.prompt(), predictChoices]);
+    else play(steamers.prompt());
+  } else if (place === "kitchen" && game.cue === "predict")
     playAll([prompt(), predictChoices]);
   else if (
     place === "kitchen" &&
@@ -201,7 +229,20 @@ const repeat = () => {
   else if (nowSpeaking) play(nowSpeaking);
   else play(prompt());
 };
+function speakSteamer() {
+  const current = steamers.prompt();
+  const key = `steamer:${steamers.game.mission.id}:${steamers.game.cue}:${current.caption}`;
+  if (key === spoken) return;
+  spoken = key;
+  kitchenSpeech = current;
+  if (steamers.game.cue === "predict") playAll([current, predictChoices]);
+  else play(current);
+}
 function speakIfNeeded() {
+  if (kitchenMode === "steamers") {
+    speakSteamer();
+    return;
+  }
   const key = `${game.mission.id}:${game.cue}:${prompt().caption}`;
   if (key === spoken) return;
   spoken = key;
@@ -272,7 +313,65 @@ function hideNudge() {
 function show(id: string, on: boolean) {
   $(id).hidden = !on;
 }
+function renderPick() {
+  document.body.className = [
+    "kitchen-pick",
+    document.body.classList.contains("talk") ? "talk" : "",
+    document.body.classList.contains("portrait") ? "portrait" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  show("#kitchen-pick", true);
+  show("#ticket", false);
+  show("#predict", false);
+  show("#choice", false);
+  show("#farewell", false);
+  show("#restart", false);
+  show("#place-counter", false);
+  $("#steamer-scene").hidden = true;
+  $("#steamer-food").hidden = true;
+  line.textContent = kitchenSpeech?.caption ?? kitchenPick.caption;
+}
+function renderSteamers() {
+  const stage = steamers.game.stage;
+  document.body.className = [
+    "steamers",
+    stage,
+    steamers.game.confirmReset ? "reset" : "",
+    document.body.classList.contains("talk") ? "talk" : "",
+    document.body.classList.contains("portrait") ? "portrait" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  show("#kitchen-pick", false);
+  show("#ticket", stage === "ticket" && !steamers.game.confirmReset);
+  show("#predict", stage === "predict" && !steamers.game.confirmReset);
+  show("#choice", stage === "choice" && !steamers.game.confirmReset);
+  show("#farewell", stage === "farewell" && !steamers.game.confirmReset);
+  show("#restart", steamers.game.confirmReset);
+  $("#steamer-scene").hidden = false;
+  $("#steamer-food").hidden = false;
+  $("#choice-copy").textContent = steamerCopy.progress;
+  $("#restart-copy").textContent = "Możesz też zostać przy parowarach.";
+  $("#ticket .from").textContent = "Parowary piętrowe";
+  line.textContent = kitchenSpeech?.caption ?? steamers.prompt().caption;
+  steamers.render();
+}
 function render() {
+  if (place === "kitchen" && kitchenMode === "pick") {
+    renderPick();
+    return;
+  }
+  if (place === "kitchen" && kitchenMode === "steamers") {
+    renderSteamers();
+    return;
+  }
+  show("#kitchen-pick", false);
+  $("#steamer-scene").hidden = true;
+  $("#steamer-food").hidden = true;
+  show("#place-counter", false);
+  $("#ticket .from").textContent = "Zamówienie od kucharza";
+  $("#ticket-title").textContent = "Koszyk na 10 bao";
   const { board, mission, stage } = game;
   const packing = board.phase === "packing";
   const checked = board.phase !== "packing";
@@ -633,7 +732,8 @@ function placeGuessChip() {
 function layout() {
   cancel();
   render();
-  scene.layout(game.board);
+  if (kitchenMode === "steamers") steamers.layout();
+  else if (kitchenMode === "orders") scene.layout(game.board);
   render();
   placeSpeech();
   placeGuessChip();
@@ -905,23 +1005,50 @@ function showGift(kinds: readonly Keepsake[]) {
   $("#gift").hidden = false;
   document.body.className = "gift";
   showGiftArt(kinds);
-  $("#gift-title").textContent = roundCopy.celebration;
-  $("#gift-copy").textContent = roundCopy.celebrationDetail;
-  $("#gift-speech").textContent = roundCopy.celebration;
-  festivalCaption(roundCopy.celebration, "end.mp3");
+  const steamerGift = kinds.includes("steamer") && kinds.length === 1;
+  $("#gift-title").textContent = steamerGift
+    ? steamerCopy.celebration
+    : roundCopy.celebration;
+  $("#gift-copy").textContent = steamerGift
+    ? steamerCopy.celebrationDetail
+    : roundCopy.celebrationDetail;
+  $("#gift-speech").textContent = $("#gift-title").textContent;
+  festivalCaption(
+    steamerGift ? steamerCopy.celebrationDetail : roundCopy.celebration,
+    steamerGift ? "giftsteamer.mp3" : "end.mp3",
+  );
 }
 function enterKitchen() {
   place = "kitchen";
+  kitchenMode = "pick";
   hideFestival();
+  kitchenSpeech = kitchenPick;
+  nowSpeaking = kitchenPick;
+  spoken = "pick";
+  paintPal();
+  layout();
+  playAll([kitchenIntro, kitchenPick]);
+}
+function startOrders() {
+  kitchenMode = "orders";
   game = initial(orderById(nextRoundOrder(save)));
   spoken = `${game.mission.id}:ticket:${game.mission.prompts.ticket.caption}`;
-  kitchenSpeech = kitchenIntro;
-  nowSpeaking = kitchenIntro;
+  kitchenSpeech = game.mission.prompts.ticket;
+  nowSpeaking = kitchenSpeech;
   tenPlayed = "";
-  paintPal();
   scene.rebuild(game.board, game.mission.flavor, game.mission.delivery);
   layout();
-  playAll([kitchenIntro, game.mission.prompts.ticket]);
+  play(game.mission.prompts.ticket);
+}
+function startSteamers() {
+  kitchenMode = "steamers";
+  const mission = steamerById(nextSteamerOrder(save));
+  steamers.start(mission);
+  spoken = "";
+  kitchenSpeech = steamerIntro;
+  nowSpeaking = steamerIntro;
+  layout();
+  playAll([steamerIntro, mission.prompts.ticket]);
 }
 function leaveKitchen() {
   silence();
@@ -930,6 +1057,10 @@ function leaveKitchen() {
   hideNudge();
   $("#sparkles").hidden = true;
   game = { ...game, confirmReset: false };
+  kitchenMode = "pick";
+  $("#steamer-scene").hidden = true;
+  $("#steamer-food").hidden = true;
+  $("#place-counter").hidden = true;
   kitchenSpeech = null;
   if (pendingGifts?.length) {
     showGift(pendingGifts);
@@ -976,7 +1107,13 @@ function hit(target: EventTarget | null) {
     : undefined;
 }
 food.addEventListener("pointerdown", (e) => {
-  if (!e.isPrimary || e.button !== 0 || gesture || game.stage !== "play")
+  if (
+    kitchenMode !== "orders" ||
+    !e.isPrimary ||
+    e.button !== 0 ||
+    gesture ||
+    game.stage !== "play"
+  )
     return;
   const i = hit(e.target);
   if (i === undefined) return;
@@ -1058,15 +1195,44 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     if (!off && place === "kitchen") repeat();
   });
 }
-control($("#help"), () => dispatch({ type: "help" }));
-control($("#undo"), () => dispatch({ type: "undo" }));
+control($("#help"), () => {
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "help" });
+  else dispatch({ type: "help" });
+});
+control($("#undo"), () => {
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "undo" });
+  else dispatch({ type: "undo" });
+});
 control(reset, () => {
-  if (game.stage === "ticket" || game.stage === "farewell") leaveKitchen();
+  if (kitchenMode === "pick") leaveKitchen();
+  else if (kitchenMode === "steamers") {
+    if (steamers.game.stage === "ticket" || steamers.game.stage === "farewell")
+      leaveKitchen();
+    else steamers.dispatch({ type: "askReset" });
+  } else if (game.stage === "ticket" || game.stage === "farewell") leaveKitchen();
   else dispatch({ type: "askReset" });
 });
-control(confirm, () => dispatch({ type: "check" }));
-control(demo, () => dispatch({ type: "demo" }));
-control($("#begin"), () => dispatch({ type: "begin" }));
+control(confirm, () => {
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "check" });
+  else dispatch({ type: "check" });
+});
+control(demo, () => {
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "demo" });
+  else dispatch({ type: "demo" });
+});
+control($("#begin"), () => {
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "begin" });
+  else dispatch({ type: "begin" });
+});
+control($("#pick-orders"), () => startOrders());
+control($("#pick-steamers"), () => startSteamers());
+control($("#switch-play"), () => {
+  kitchenMode = "pick";
+  kitchenSpeech = kitchenPick;
+  nowSpeaking = kitchenPick;
+  layout();
+  play(kitchenPick);
+});
 for (const button of document.querySelectorAll<HTMLButtonElement>(
   "#predict [data-answer]",
 )) {
@@ -1088,10 +1254,15 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
             ? Number(raw)
             : null;
       if (answer === null) return;
-      dispatch({
-        type: "predict",
-        answer,
-      });
+      if (kitchenMode === "steamers") {
+        const steamerGuess = steamerAnswer(raw);
+        if (steamerGuess === null) return;
+        steamers.dispatch({ type: "predict", answer: steamerGuess });
+      } else
+        dispatch({
+          type: "predict",
+          answer,
+        });
       for (const other of document.querySelectorAll<HTMLButtonElement>(
         "#predict [data-answer]",
       ))
@@ -1099,23 +1270,36 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
     }, 640);
   });
 }
-control($("#next"), () =>
-  dispatch({
-    type: "next",
-    mission: roundProgress(save).complete
-      ? nextOrder(game.mission)
-      : orderById(nextRoundOrder(save)),
-  }),
-);
-control($("#again"), () => dispatch({ type: "again" }));
+control($("#next"), () => {
+  if (kitchenMode === "steamers")
+    steamers.dispatch({
+      type: "next",
+      mission: nextSteamer(steamers.game.mission),
+    });
+  else
+    dispatch({
+      type: "next",
+      mission: roundProgress(save).complete
+        ? nextOrder(game.mission)
+        : orderById(nextRoundOrder(save)),
+    });
+});
+control($("#again"), () => {
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "again" });
+  else dispatch({ type: "again" });
+});
 control($("#finish"), () => {
-  dispatch({ type: "end" });
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "end" });
+  else dispatch({ type: "end" });
   if (pendingGifts?.length) showGift(pendingGifts);
   else leaveKitchen();
 });
 control($("#replay"), () => leaveKitchen());
 control($("#restart-yes"), () => leaveKitchen());
-control($("#restart-no"), () => dispatch({ type: "cancelReset" }));
+control($("#restart-no"), () => {
+  if (kitchenMode === "steamers") steamers.dispatch({ type: "cancelReset" });
+  else dispatch({ type: "cancelReset" });
+});
 control($("#title-continue"), () => continueAdventure());
 control($("#title-new"), () => startNewAdventure());
 control($("#title-saves"), () => showSaves());

@@ -171,6 +171,8 @@ async function enterFestival() {
   }
   await page.locator("#land-kitchen").waitFor();
   await tap("land-kitchen");
+  await page.locator("#kitchen-pick").waitFor();
+  await tap("pick-orders");
   await page.locator("#ticket").waitFor();
 }
 async function load() {
@@ -269,22 +271,15 @@ try {
     islandPlays,
   );
   await tap("land-kitchen");
-  await page.locator("#ticket").waitFor();
+  await page.locator("#kitchen-pick").waitFor();
   await waitSpoken("voice/kitchenland.mp3");
-  assert.match(await page.locator("#line").innerText(), /trzy różne zamówienia/);
-  assert.match(await page.locator("#line").innerText(), /pamiątki kucharza/);
-  assert.equal(await page.locator("#speech").isVisible(), true);
-  const kitchenIntroPlays = (await spoken()).filter((src) =>
-    src.includes("voice/kitchenland.mp3"),
-  ).length;
-  await tap("ticket-speech");
-  await page.waitForFunction(
-    (count) =>
-      (window.__spoken ?? []).filter((src) =>
-        src.includes("voice/kitchenland.mp3"),
-      ).length > count,
-    kitchenIntroPlays,
+  await waitSpoken("voice/kitchenpick.mp3", 25000);
+  assert.match(
+    await page.locator("#kitchen-pick-copy").innerText(),
+    /parowara/,
   );
+  await tap("pick-orders");
+  await page.locator("#ticket").waitFor();
   await waitSpoken("voice/ticket85.mp3", 35000);
   assert.match(await lastSpoken(), /voice\/ticket85\.mp3/);
   await tap("ticket-speech");
@@ -382,6 +377,8 @@ try {
   await tap("restart-yes");
   await page.locator("#land-kitchen").waitFor();
   await tap("land-kitchen");
+  await page.locator("#kitchen-pick").waitFor();
+  await tap("pick-orders");
   await page.locator("#ticket").waitFor();
   await enterKitchen();
   await equation("8 + 5");
@@ -421,10 +418,48 @@ try {
       await page.locator("#ticket").waitFor();
     } else {
       await tap("land-kitchen");
+      await page.locator("#kitchen-pick").waitFor();
+      await tap("pick-orders");
       await page.locator("#ticket").waitFor();
       await enterKitchen();
     }
   }
+  await page.goto(origin);
+  if (await page.locator("#title").isVisible()) {
+    if (await page.locator("#title-continue").isVisible())
+      await tap("title-continue");
+    else await tap("title-new");
+  }
+  if (await page.locator("#atelier").isVisible()) await tap("atelier-done");
+  await page.locator("#land-kitchen").waitFor();
+  await tap("land-kitchen");
+  await page.locator("#kitchen-pick").waitFor();
+  await geometry();
+  await tap("pick-steamers");
+  await page.locator("#ticket").waitFor();
+  await waitSpoken("voice/ticket16.mp3", 25000);
+  await tap("begin");
+  await page.locator("#predict").waitFor();
+  await tap("predict [data-answer='unknown']");
+  await page.locator(".loose-bao").first().waitFor();
+  await geometry();
+  for (let i = 0; i < 10; i++) {
+    await tap(`button.loose-bao[data-bao="${i}"]`);
+    await tap(`button.basket-slot[data-basket="${i}"]`);
+  }
+  await tap("check");
+  await page.waitForFunction(
+    () => document.querySelector("#equation")?.getAttribute("aria-label") === "10 + 6 = 16",
+  );
+  assert.equal(await page.locator("#tens-count").innerText(), "1");
+  assert.equal(await page.locator("#ones-count").innerText(), "6");
+  await tap("button.tier-spot[data-tier='0']");
+  await waitSpoken("voice/same16.mp3", 20000);
+  assert.equal(await page.locator("#ones-count").innerText(), "16");
+  await page.setViewportSize(tall);
+  await page.waitForTimeout(250);
+  await geometry();
+  console.log("B3 steamers: picker, pack 16, unpack conservation");
   assert.deepEqual(errors, []);
   console.log("PASS");
 } finally {
