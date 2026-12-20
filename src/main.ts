@@ -56,13 +56,14 @@ import {
   completeOrder,
   defaultCharacter,
   emptySave,
-  kitchenRound,
+  kitchenEncore,
   keepsakeCopy,
   nextRoundOrder,
   rememberCharacter,
   roundCopy,
   roundProgress,
   toggleWear,
+  visibleKitchenSet,
   wearKeepsakes,
   type Character,
   type EyeColor,
@@ -179,7 +180,7 @@ for (let i = 0; i < 29; i++) {
   $("#dust").append(mote);
 }
 const scene = new Diorama(canvas, game.board, buttons);
-scene.rebuild(game.board, game.mission.flavor);
+scene.rebuild(game.board, game.mission.flavor, game.mission.delivery);
 const prompt = () => kitchenPrompt(game);
 const repeat = () => {
   if (place === "kitchen" && game.cue === "predict")
@@ -405,10 +406,14 @@ function render() {
     b.dataset["pulse"] = String(pulse);
     b.dataset["shake"] = String(shake);
     b.dataset["hit"] = String(hit);
-    b.style.visibility = closed || stage !== "play" ? "hidden" : "visible";
+    const trayCount = mission.delivery >= 6 ? 6 : 5;
+    b.style.visibility =
+      closed || stage !== "play" || i >= BASKET + trayCount
+        ? "hidden"
+        : "visible";
     b.setAttribute(
       "aria-label",
-      `${i < BASKET ? "Koszyk" : "Tacka"}, miejsce ${(i % BASKET) + 1}: ${empty ? "wolne" : leaf ? "bao z listkiem" : "bao"}`,
+      `${i < BASKET ? "Koszyk" : "Tacka"}, miejsce ${i < BASKET ? i + 1 : i - BASKET + 1}: ${empty ? "wolne" : leaf ? "bao z listkiem" : "bao"}`,
     );
     b.setAttribute("aria-pressed", String(picked || marked));
     b.tabIndex = stage === "play" && (leaf || empty) ? 0 : -1;
@@ -422,7 +427,7 @@ function dispatch(action: Action) {
   const { board, cue } = game;
   if (game.mission !== prevMission) {
     tenPlayed = "";
-    scene.rebuild(board, game.mission.flavor);
+    scene.rebuild(board, game.mission.flavor, game.mission.delivery);
   }
   const interaction = action.type === "tap" || action.type === "drag";
   const moved = interaction && prev.board.slots !== board.slots;
@@ -851,18 +856,29 @@ function showWardrobe() {
 }
 function paintRoundProgress() {
   const progress = roundProgress(save);
+  const visible = visibleKitchenSet(save, game.mission.id);
   $("#round-progress")
     .querySelectorAll("li")
-    .forEach((item) => {
-      const id = item.getAttribute("data-order");
-      const done = Boolean(
-        id && progress.done.includes(id as (typeof kitchenRound)[number]),
-      );
+    .forEach((item, index) => {
+      const id = visible[index];
+      const order = id ? orderById(id) : undefined;
+      if (id) item.setAttribute("data-order", id);
+      const done = Boolean(id && save.completed.includes(id));
       item.setAttribute("data-done", String(done));
       item.toggleAttribute("aria-current", id === game.mission.id);
+      const flavor = item.querySelector("span");
+      if (flavor && order)
+        flavor.textContent =
+          order.flavor === "berry"
+            ? "Jagody"
+            : order.flavor === "matcha"
+              ? "Matcha"
+              : "Mango";
     });
   $("#round-hint").textContent = progress.complete
-    ? "Runda ukończona. Pamiątki są w szafie."
+    ? kitchenEncore.every((id) => save.completed.includes(id))
+      ? "Runda ukończona. Pamiątki są w szafie."
+      : "Kolejne zamówienia czekają w kuchni."
     : roundCopy.progress;
 }
 function showGift(kinds: readonly Keepsake[]) {
@@ -885,7 +901,7 @@ function enterKitchen() {
   nowSpeaking = kitchenIntro;
   tenPlayed = "";
   paintPal();
-  scene.rebuild(game.board, game.mission.flavor);
+  scene.rebuild(game.board, game.mission.flavor, game.mission.delivery);
   layout();
   playAll([kitchenIntro, game.mission.prompts.ticket]);
 }

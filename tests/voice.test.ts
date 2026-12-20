@@ -17,6 +17,9 @@ import {
   doneUnknown,
   eightPlusFive,
   kitchenOrders,
+  ninePlusFive,
+  sevenPlusSix,
+  sixPlusFour,
 } from "../src/missions.ts";
 
 const voice = (name: string) =>
@@ -93,12 +96,17 @@ test("Solved-order Chef lines congratulate, encourage a near miss, or celebrate 
     "Świetnie! Razem odkryliśmy poprawną odpowiedź!",
   );
   assert.equal(doneUnknown.recording, "doneunknown.mp3");
+  assert.equal(sixPlusFour.prompts.ticket.recording, "ticket64.mp3");
+  assert.equal(ninePlusFive.prompts.ticket.recording, "ticket95.mp3");
+  assert.equal(ninePlusFive.prompts.full.recording, "full95.mp3");
+  assert.equal(sevenPlusSix.prompts.ticket.recording, "ticket76.mp3");
+  assert.equal(sevenPlusSix.prompts.found.recording, "found76.mp3");
   for (const mission of kitchenOrders) {
     assert.equal(mission.prompts.done.recording, "doneunknown.mp3");
-    assert.equal(
-      mission.prompts.done.caption.includes("w koszyku i"),
-      false,
-    );
+    for (const { recording } of Object.values(mission.prompts)) {
+      assert.equal(voice(recording), true, recording);
+    }
+    assert.equal(mission.prompts.done.caption.includes("w koszyku i"), false);
   }
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.equal(main.includes("kitchenPrompt(game)"), true);

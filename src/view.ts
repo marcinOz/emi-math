@@ -1,7 +1,7 @@
 import * as T from "three";
 import { characters, vessel } from "./art";
 import type { Board } from "./game";
-import { BASKET, type Flavor } from "./missions";
+import { BASKET, TRAY, traySlotOffset, type Flavor } from "./missions";
 
 const pitch = (65 * Math.PI) / 180,
   sin = Math.sin(pitch),
@@ -45,6 +45,7 @@ export class Diorama {
   private u = 0;
   private flight = 0;
   private last: Board;
+  private delivery = 5;
   private pressed: number | null = null;
   private drag: Point | null = null;
   private token = 0;
@@ -88,7 +89,7 @@ export class Diorama {
       this.layout(this.last),
     );
   }
-  rebuild(board: Board, flavor: Flavor = "mango") {
+  rebuild(board: Board, flavor: Flavor = "mango", delivery = 5) {
     for (const bun of this.bao) this.scene.remove(bun.root);
     this.bao = characters(
       board.slots.filter((piece) => piece !== null),
@@ -97,6 +98,7 @@ export class Diorama {
     this.scene.add(...this.bao.map((b) => b.root));
     this.previous.clear();
     this.last = board;
+    this.delivery = delivery;
     this.layout(board);
   }
   layout(board: Board) {
@@ -163,12 +165,16 @@ export class Diorama {
     );
     let basketX = portrait ? 0 : -1.93,
       trayX = portrait ? 0 : 2.975;
+    const trayCount = this.delivery >= TRAY ? TRAY : 5;
     const slotXs = () =>
-      this.buttons.map((_, i) => {
+      this.buttons.flatMap((_, i) => {
+        if (i >= BASKET + trayCount) return [];
         const trayIndex = i - BASKET;
-        return i < BASKET
-          ? basketX + (i % 5) - 2
-          : trayX + (trayIndex < 3 ? trayIndex - 1 : trayIndex - 3.5);
+        return [
+          i < BASKET
+            ? basketX + (i % 5) - 2
+            : trayX + traySlotOffset(trayIndex, this.delivery).x,
+        ];
       });
     const fitWidth = () => {
       const size = Math.max(56, Math.floor(0.943 * u - 9));
@@ -321,12 +327,9 @@ export class Diorama {
     this.tray.position.set(trayX, 0, trayY / sin);
     this.slots = this.buttons.map((b, i) => {
       const trayIndex = i - BASKET;
-      const x =
-        i < BASKET
-          ? basketX + (i % 5) - 2
-          : trayX + (trayIndex < 3 ? trayIndex - 1 : trayIndex - 3.5);
-      const z =
-        i < BASKET ? (i < 5 ? -0.545 : 0.545) : trayIndex < 3 ? -0.52 : 0.52;
+      const tray = traySlotOffset(trayIndex, this.delivery);
+      const x = i < BASKET ? basketX + (i % 5) - 2 : trayX + tray.x;
+      const z = i < BASKET ? (i < 5 ? -0.545 : 0.545) : tray.z;
       const y = (i < BASKET ? basketY : trayY) + z * sin;
       const size = Math.max(56, Math.floor(0.943 * u - 9));
       Object.assign(b.style, {

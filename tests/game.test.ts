@@ -20,13 +20,18 @@ import {
 } from "../src/game.ts";
 import {
   SLOTS,
+  TRAY,
   eightPlusFive,
   ninePlusFour,
   sevenPlusThree,
+  sixPlusFour,
+  ninePlusFive,
+  sevenPlusSix,
   kitchenOrders,
   nextOrder,
   guessNumbers,
   orderTotal,
+  traySlotOffset,
   doneHit,
   doneMiss,
   doneUnknown,
@@ -115,6 +120,9 @@ test("Ticket, prediction and the first packing cue stay warm for every answer", 
   assert.deepEqual(guessNumbers(eightPlusFive), [12, 13, 14]);
   assert.deepEqual(guessNumbers(ninePlusFour), [12, 13, 14]);
   assert.deepEqual(guessNumbers(sevenPlusThree), [9, 10, 11]);
+  assert.deepEqual(guessNumbers(sixPlusFour), [9, 10, 11]);
+  assert.deepEqual(guessNumbers(ninePlusFive), [13, 14, 15]);
+  assert.deepEqual(guessNumbers(sevenPlusSix), [12, 13, 14]);
   assert.equal(orderTotal(eightPlusFive), 13);
   assert.equal(
     guessReveal(13, 13).text,
@@ -166,14 +174,23 @@ test("Kitchen orders keep making-to-10 math and add festival flavors", () => {
   assert.equal(eightPlusFive.flavorName, "Bao z mango");
   assert.equal(ninePlusFour.flavorName, "Bao z jagodami");
   assert.equal(sevenPlusThree.flavorName, "Bao z matchą");
+  assert.equal(sixPlusFour.flavorName, "Bao z mango");
+  assert.equal(ninePlusFive.flavorName, "Bao z jagodami");
+  assert.equal(sevenPlusSix.flavorName, "Bao z matchą");
   assert.equal(eightPlusFive.initial + eightPlusFive.delivery, 13);
   assert.equal(ninePlusFour.initial + ninePlusFour.delivery, 13);
   assert.equal(sevenPlusThree.initial + sevenPlusThree.delivery, 10);
+  assert.equal(sixPlusFour.initial + sixPlusFour.delivery, 10);
+  assert.equal(ninePlusFive.initial + ninePlusFive.delivery, 14);
+  assert.equal(sevenPlusSix.initial + sevenPlusSix.delivery, 13);
+  assert.equal(TRAY, 6);
+  assert.equal(SLOTS.length, 16);
+  assert.equal(kitchenOrders.length, 6);
 });
 
 test("Every ordered pair of leaves and both orders of seats conserve all 13 identities", () => {
-  for (const first of SLOTS.slice(10))
-    for (const second of SLOTS.slice(10)) {
+  for (const first of SLOTS.slice(10, 15))
+    for (const second of SLOTS.slice(10, 15)) {
       if (first === second) continue;
       for (const seat of [8, 9] as const) {
         const other = seat === 8 ? 9 : 8;
@@ -233,6 +250,8 @@ test("Every ordered pair of leaves and both orders of seats conserve all 13 iden
             .mission.id,
           "94",
         );
+        assert.equal(nextOrder(sevenPlusThree).id, "64");
+        assert.equal(nextOrder(sevenPlusSix).id, "85");
         assert.equal(reduce(served, { type: "end" }).stage, "farewell");
       }
     }
@@ -328,6 +347,73 @@ test("Seven plus three is an exact fit with a joyful zero remainder", () => {
   assert.deepEqual(split(found), { basket: 3, tray: 0, total: 3 });
   assert.equal(equation(found), "7 + 3 = 10");
   assert.equal(check(found).cue, "ready");
+});
+
+test("Six plus four fills the last four seats and keeps every leaf in the basket", () => {
+  const start = play(sixPlusFour);
+  verify(start, 6);
+  assert.equal(equation(start), "6 + 4");
+  assert.equal(pulseSlots(start).empty, 6);
+  assert.equal(start.mission.prompts.ticket.recording, "ticket64.mp3");
+  const packed = fill(start);
+  verify(packed, 10);
+  assert.equal(packed.cue, "exact");
+  const found = discover(check(packed));
+  assert.equal(found.board.phase, "celebrate");
+  assert.deepEqual(split(found), { basket: 4, tray: 0, total: 4 });
+  assert.equal(equation(found), "6 + 4 = 10");
+  assert.equal(found.mission.prompts.found.recording, "found64.mp3");
+});
+
+test("Nine plus five moves one bun to make ten and leaves four on the tray", () => {
+  const start = play(ninePlusFive);
+  verify(start, 9);
+  assert.equal(equation(start), "9 + 5");
+  assert.equal(slotInfo(start, 14).leaf, true);
+  assert.equal(slotInfo(start, 15).vacant, true);
+  const packed = fill(start);
+  verify(packed, 10);
+  assert.equal(packed.cue, "full");
+  assert.equal(
+    packed.mission.prompts.full.caption,
+    "Koszyk pełny! Zostały cztery bao na tacce.",
+  );
+  const found = discover(check(packed));
+  assert.deepEqual(split(found), { basket: 1, tray: 4, total: 5 });
+  assert.equal(equation(found), "9 + 5 = 10 + 4 = 14");
+});
+
+test("Seven plus six needs a six-slot tray, then a three-and-three split", () => {
+  const start = play(sevenPlusSix);
+  verify(start, 7);
+  assert.equal(equation(start), "7 + 6");
+  assert.equal(counts(start.board).tray, 6);
+  assert.equal(slotInfo(start, 15).leaf, true);
+  assert.equal(
+    start.board.slots.filter((piece) => piece?.kind === "leaf").length,
+    6,
+  );
+  const packed = fill(start);
+  verify(packed, 10);
+  assert.equal(packed.cue, "full");
+  assert.equal(counts(packed.board).tray, 3);
+  const found = discover(check(packed));
+  assert.equal(found.board.phase, "celebrate");
+  assert.deepEqual(split(found), { basket: 3, tray: 3, total: 6 });
+  assert.equal(equation(found), "7 + 6 = 10 + 3 = 13");
+  assert.equal(found.mission.prompts.found.recording, "found76.mp3");
+  assert.equal(reduce(found, { type: "check" }).board.phase, "closed");
+});
+
+test("The six-bao tray uses a 2 by 3 grid while smaller deliveries keep the classic layout", () => {
+  assert.deepEqual(traySlotOffset(0, 5), { x: -1, z: -0.52 });
+  assert.deepEqual(traySlotOffset(3, 5), { x: -0.5, z: 0.52 });
+  assert.deepEqual(traySlotOffset(4, 5), { x: 0.5, z: 0.52 });
+  assert.deepEqual(traySlotOffset(0, 6), { x: -1, z: -0.52 });
+  assert.deepEqual(traySlotOffset(2, 6), { x: 1, z: -0.52 });
+  assert.deepEqual(traySlotOffset(3, 6), { x: -1, z: 0.52 });
+  assert.deepEqual(traySlotOffset(4, 6), { x: 0, z: 0.52 });
+  assert.deepEqual(traySlotOffset(5, 6), { x: 1, z: 0.52 });
 });
 
 test("A different ready rule needs no changes to the reducer or renderer", () => {

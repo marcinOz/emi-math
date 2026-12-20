@@ -6,10 +6,12 @@ import {
   completeOrder,
   defaultCharacter,
   emptySave,
+  nextRoundOrder,
   parseSave,
   rememberCharacter,
   roundProgress,
   serializeSave,
+  visibleKitchenSet,
   toggleWear,
   wearKeepsake,
   wearKeepsakes,
@@ -114,6 +116,35 @@ test("Older character saves gain chestnut hair and brown eyes", () => {
     outfit: "lilac",
     companion: "pony",
   });
+});
+
+test("After the gift round, the next kitchen visit opens the encore orders", () => {
+  const gifted = completeOrder(
+    completeOrder(completeOrder(emptySave(), "85").save, "94").save,
+    "73",
+  ).save;
+  assert.equal(nextRoundOrder(gifted), "64");
+  assert.deepEqual([...visibleKitchenSet(gifted, "64")], ["64", "95", "76"]);
+  const encore = completeOrder(gifted, "64");
+  assert.deepEqual(encore.gifts, []);
+  assert.deepEqual(encore.save.completed, ["85", "94", "73", "64"]);
+  assert.equal(nextRoundOrder(encore.save), "95");
+  const loaded = parseSave(serializeSave(encore.save));
+  assert.deepEqual(loaded.completed, ["85", "94", "73", "64"]);
+  assert.deepEqual(loaded.keepsakes, ["hat", "pin", "apron"]);
+});
+
+test("Older three-order saves still load and keep their kitchen gift", () => {
+  const save = parseSave(
+    JSON.stringify({
+      lastFinished: "73",
+      completed: ["85", "94", "73"],
+      keepsakes: ["hat", "pin", "apron"],
+    }),
+  );
+  assert.deepEqual(save.completed, ["85", "94", "73"]);
+  assert.equal(nextRoundOrder(save), "64");
+  assert.deepEqual(save.keepsakes, ["hat", "pin", "apron"]);
 });
 
 test("A finished kitchen round restores the full keepsake set", () => {
