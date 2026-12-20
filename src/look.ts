@@ -18,7 +18,7 @@ export function companionArt(kind: Companion) {
   return img(`pal-${kind}`, "pal-art");
 }
 
-const wearOrder = ["apron", "pin", "hat"] as const;
+const wearOrder = ["apron", "pin", "hat", "steamer"] as const
 
 export function characterArt(
   look: Character,

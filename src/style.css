@@ -219,6 +219,10 @@ button[hidden],
 #demo[hidden],
 #steamer-glow[hidden],
 #steamer-meter[hidden],
+#steamer-scene[hidden],
+#steamer-food[hidden],
+#place-counter[hidden],
+#kitchen-pick[hidden],
 #ten-call[hidden],
 #nudge[hidden],
 #guess-chip[hidden],
@@ -365,13 +369,138 @@ button:active > span {
   color: #b65023;
   width: 1.15em;
 }
-.spot {
+.spot,
+.loose-bao,
+.basket-slot,
+.tier-spot {
   position: absolute;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   background: none;
   outline: none;
   transition: none;
+}
+#steamer-scene,
+#steamer-food {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#steamer-scene {
+  pointer-events: none;
+}
+#steamer-food {
+  z-index: 1;
+}
+.loose-bao,
+.basket-slot,
+.tier-spot {
+  min-width: 56px;
+  min-height: 56px;
+}
+.loose-bao[data-picked="true"]:after,
+.basket-slot[data-space="true"]:after,
+.loose-bao[data-hint="true"]:after,
+.basket-slot[data-hint="true"]:after,
+.tier-spot[data-hint="true"]:after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  box-shadow:
+    0 0 18px 4px #fffcafac,
+    inset 0 0 0 4px #fff3b2;
+}
+.tier-spot {
+  border-radius: 28px;
+}
+#place-counter {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(var(--bar) + 6px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+body.steamers #steps {
+  visibility: hidden;
+  pointer-events: none;
+}
+body.steamers #guess-chip,
+body.steamers #guess-reveal {
+  bottom: calc(var(--bar) + 78px);
+}
+#place-counter p {
+  margin: 0;
+  min-width: 7.4em;
+  padding: 0.35em 0.7em;
+  border-radius: 18px;
+  background: #fff6d8ee;
+  border: 2px solid #c9844a;
+  text-align: center;
+  font-weight: 800;
+}
+#place-counter b {
+  display: block;
+  font-size: clamp(22px, 3.4vw, 32px);
+  line-height: 1;
+}
+#place-counter span {
+  font-size: clamp(12px, 1.6vw, 15px);
+}
+body.kitchen-pick #food,
+body.kitchen-pick #scene,
+body.kitchen-pick #speech,
+body.kitchen-pick #steamer-food,
+body.kitchen-pick #steamer-scene,
+body.kitchen-pick footer,
+body.kitchen-pick #steps,
+body.kitchen-pick #round-progress,
+body.kitchen-pick #place-counter,
+body.steamers #scene {
+  visibility: hidden;
+  pointer-events: none;
+}
+#kitchen-pick.card {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  max-height: calc(100dvh - 2 * var(--pad) - 72px);
+}
+body.steamers .ticket-counts,
+body.steamers #food,
+body.steamers #round-progress,
+body.steamers #steamer-meter,
+body.steamers #steamer-glow,
+body.steamers #ten-call {
+  visibility: hidden;
+  pointer-events: none;
+}
+body.steamers #steamer-scene,
+body.steamers #steamer-food {
+  visibility: visible;
+  pointer-events: auto;
+}
+body.steamers #steamer-scene {
+  pointer-events: none;
+}
+body.ticket.steamers #steamer-food,
+body.predict.steamers #steamer-food,
+body.choice.steamers #steamer-food,
+body.farewell.steamers #steamer-food,
+body.ticket.steamers footer,
+body.predict.steamers footer,
+body.choice.steamers footer,
+body.farewell.steamers footer,
+body.ticket.steamers #steps,
+body.predict.steamers #steps,
+body.choice.steamers #steps,
+body.farewell.steamers #steps {
+  visibility: hidden;
+  pointer-events: none;
 }
 .spot:hover,
 .spot:active {
@@ -977,6 +1106,13 @@ body.puff .steam path {
 .portrait #speech {
   top: min(calc(var(--edge) * 0.62), calc(var(--board-top) - 10px));
   padding: 0.88em 0.82em 0.98em 1.02em;
+}
+body.steamers.portrait #speech {
+  max-width: min(46%, 340px);
+  left: auto;
+  right: var(--pad);
+  transform: none;
+  top: calc(var(--pad) + 64px);
 }
 .portrait #steps li span {
   max-width: 7.4em;

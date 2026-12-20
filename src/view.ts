@@ -226,10 +226,13 @@ export class Diorama {
         ),
       };
     };
+    const progress = document.querySelector("#round-progress");
+    const progressVisible =
+      progress instanceof HTMLElement &&
+      getComputedStyle(progress).visibility !== "hidden";
     const headerBottom = Math.max(
       document.querySelector("header")?.getBoundingClientRect().bottom ?? 72,
-      document.querySelector("#round-progress")?.getBoundingClientRect()
-        .bottom ?? 0,
+      progressVisible ? progress.getBoundingClientRect().bottom : 0,
     );
     const speechBox = document.body.classList.contains("kitchen-intro")
       ? null

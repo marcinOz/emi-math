@@ -8,13 +8,13 @@ Emi to fikcyjna organizatorka wędrownego festiwalu. Cztery krainy mają własne
 
 Matematyka jest potrzebna do wykonania ruchu. Gracz przewiduje, układa, widzi skutek, może cofnąć i pokazać swój sposób. Zamknięty koszyk, gotowy szyk lub zagrany refren to rezultat działania. Nie ma quizu między scenami, punktów, rankingu, serii dni, reklam ani nagród za tempo. Głos i obraz mają prowadzić bez wymagania lektury.
 
-**Wdrożone:** Wyspa Festiwalu na Wyspach Pary, pracownia wyglądu organizatorki, pamiątki z kuchni oraz Kuchnia Obłoczków z zamówieniami `8 + 5`, `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6`. Działa karteczka, przewidywanie, dotyk, przeciąganie, cofanie, pomoc z pokazem jednego ruchu, polski głos i gra offline po pierwszym pełnym pobraniu. Publiczne wdrożenie jest na GitHub Pages. **Do odbioru:** próby na docelowym tablecie i obserwacja poza ekranem. **Plan:** pozostałe misje i krainy, adaptacja, pełniejszy lokalny postęp i ewentualny Firebase Hosting.
+**Wdrożone:** Wyspa Festiwalu na Wyspach Pary, pracownia wyglądu organizatorki, pamiątki z kuchni oraz Kuchnia Obłoczków z zamówieniami `8 + 5`, `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6` oraz Parowarami piętrowymi `16`, `12` i `20`. Działa karteczka, przewidywanie, dotyk, przeciąganie, cofanie, pomoc z pokazem jednego ruchu, polski głos i gra offline po pierwszym pełnym pobraniu. Publiczne wdrożenie jest na GitHub Pages. **Do odbioru:** próby na docelowym tablecie i obserwacja poza ekranem. **Plan:** pozostałe misje i krainy, adaptacja, pełniejszy lokalny postęp i ewentualny Firebase Hosting.
 
 ## Cztery autorskie motywy
 
 | Kraina | Ruch i zakres | Stan |
 |---|---|---|
-| [Kuchnia Obłoczków](swiaty-i-misje.md#kuchnia-obłoczków) | Pakowanie i gotowanie wyznacza arytmetykę: ramka dziesiątkowa, piętra parowara i wartość pozycyjna, zakupy, krojenie, kombinacje i przewidywanie. | Działają `8 + 5`, `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6`. Inne misje w planie. |
+| [Kuchnia Obłoczków](swiaty-i-misje.md#kuchnia-obłoczków) | Pakowanie i gotowanie wyznacza arytmetykę: ramka dziesiątkowa, piętra parowara i wartość pozycyjna, zakupy, krojenie, kombinacje i przewidywanie. | Działają zamówienia `8 + 5`, `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6` oraz Parowary piętrowe `16`, `12` i `20`. Inne misje w planie. |
 | [Scena Iskier](swiaty-i-misje.md#scena-iskier) | Łowczynie zakłóceń naprawiają koncert przez układanie rytmu, kroków i szyków, rozdzielanie rekwizytów oraz strategiczne wygaszanie świateł. | Pierwsze misje w etapie C, dopiero po odbiorze kuchni. |
 | [Pracownia Eliksirów i Równowagi](swiaty-i-misje.md#pracownia-eliksirów-i-równowagi) | Waga wykonuje działania po obu stronach równania; przepis wiąże proporcje i jednostki, a praca nad eliksirem daje zadania z zegarem i kalendarzem. | Kandydat do jednego prototypu w etapie F, po decyzji w E. |
 | [Mapa Polany i Lotów](swiaty-i-misje.md#mapa-polany-i-lotów) | Kucyki odnajdują cel przez kodowanie tras i poprawianie błędów; teren, skrzydła i rekwizyty wymagają figur, sortowania, symetrii i pomiarów. | Kandydat do jednego prototypu w etapie F, po decyzji w E. |
@@ -29,7 +29,7 @@ To zakres etapu C, nie cały katalog gry. Plan zakłada ręczne sprawdzenie po t
 |---|---|---|
 | B1. Ostatnie miejsca | Dołóż do 7 bao tyle, by domknąć koszyk: `7 + 3 = 10`. Działa też start od 6: `6 + 4 = 10`. | `7 + 3` i `6 + 4` działają. Start od 9 zostaje planem. Przygotuj 8 łyżeczek dla 10 gości i zapytaj o brakujące. |
 | B2. Dostawa | Przenieś 2 z 5 do ośmiu, zostaw 3. Porównaj `8 + 5` z `10 + 3`. Działa też `9 + 4`, `9 + 5` i `7 + 6`. | `8 + 5`, `9 + 4`, `9 + 5` i `7 + 6` działają. Tacka mieści 6 bao w układzie 2×3. Daj osobno 7 i 5 klocków, 9 i 4 guziki albo 7 i 6 klocków. |
-| B3. Skrzynki | Spakuj 16 sztuk, zamień 10 na skrzynkę, rozpakuj. Liczba się nie zmienia. | 12 lub 20. Zwiąż 10 z 14 patyczków, pozostaw 4 luźne i poproś o odtworzenie 14. |
+| B3. Skrzynki | Spakuj 16 sztuk, zamień 10 na piętro parowara, rozpakuj. Liczba się nie zmienia. Działają `16`, `12` i `20`. | 12 lub 20 działają w kuchni. Zwiąż 10 z 14 patyczków, pozostaw 4 luźne i poproś o odtworzenie 14. |
 | S1. Refren | Ułóż i odtwórz trzy razy „klaśnij, tupnij”. Wskaż najkrótszy powtarzany fragment `AB`. | `AAB` lub `ABB`. Na klockach dwóch kształtów poproś o dalszy ciąg i pokazanie fragmentu. |
 | S2. Świetlny szyk | Ustaw 3 rzędy po 4, obróć na 4 rzędy po 3. `4 + 4 + 4 = 3 × 4 = 12`. | `2 × 3` lub `2 × 5`. Ustaw 8 kubków jako 2 rzędy po 4 i 4 po 2. |
 | S3. Garderoba | Rozdaj 12 wstążek równo 3 tancerkom (**po 4**), potem pakuj 12 po 3 (**4 paczki**). `12 : 3 = 4` ma dwa znaczenia. | `8 : 2` lub `15 : 5`. Rozdaj 10 kredek 2 osobom i pogrupuj je po 2; poproś o pokazanie, co oznacza pięć. |

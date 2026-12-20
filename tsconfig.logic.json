@@ -5,5 +5,10 @@
     "types": [],
     "erasableSyntaxOnly": true
   },
-  "include": ["src/game.ts", "src/missions.ts"]
+  "include": [
+    "src/game.ts",
+    "src/missions.ts",
+    "src/steamers.ts",
+    "src/steamer-game.ts"
+  ]
 }

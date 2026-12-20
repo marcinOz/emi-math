@@ -7,7 +7,9 @@ import {
   islandAwake,
   islandIntro,
   kitchenIntro,
+  kitchenPick,
   predictChoices,
+  steamerIntro,
   titleNewAdventure,
   titleWelcome,
 } from "../src/lines.ts";
@@ -60,6 +62,10 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
   assert.match(kitchenIntro.caption, /trzy różne zamówienia/);
   assert.match(kitchenIntro.caption, /pamiątki kucharza/);
   assert.equal(kitchenIntro.recording, "kitchenland.mp3");
+  assert.match(kitchenPick.caption, /parowara/);
+  assert.equal(kitchenPick.recording, "kitchenpick.mp3");
+  assert.match(steamerIntro.caption, /dziesięć bao/);
+  assert.equal(steamerIntro.recording, "steamerintro.mp3");
   assert.equal(predictChoices.caption, "Wybierz liczbę albo nie wiem.");
   assert.equal(predictChoices.recording, "predictchoices.mp3");
   assert.match(titleWelcome.caption, /kontynuować/);
@@ -80,6 +86,8 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
     islandIntro.recording,
     islandAwake.recording,
     kitchenIntro.recording,
+    kitchenPick.recording,
+    steamerIntro.recording,
     predictChoices.recording,
     eightPlusFive.prompts.ticket.recording,
     eightPlusFive.prompts.predict.recording,
