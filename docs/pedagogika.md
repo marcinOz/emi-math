@@ -19,7 +19,7 @@ Przygotuj dziesięciomiejscową wytłoczkę, duże żetony, kartkę i ołówek. 
 5. Bez wzoru i wytłoczki podaj 7 i 5 klocków: „Ułożysz tak, żebym od razu zobaczył, ile jest?”. Dołożenie 3 do 7 i zostawienie 2 pokazuje użycie dziesiątki. Sam wynik `12` tego nie dowodzi.
 6. Zapytaj, czy następnym razem dziecko woli wrócić, zmienić zabawę czy zrobić przerwę. Jeśli to przydatne, zanotuj prywatnie jedno zdanie o ruchu i rodzaju pomocy, bez danych osobowych.
 
-Jeśli zadanie jest trudne, zasłoń drugi rząd i zacznij od `4 + 1`. Jeśli łatwe, niech dziecko ułoży własne zamówienie, a dorosły pokaże dwie metody. Inne próby: `9 + 4`, `6 + 4`, `9 + 5` i `7 + 6` na nowych przedmiotach, powtarzanie „klaśnij, tupnij” oraz dwa ustawienia 12 żetonów. Rodzinna propozycja to krótkie spotkania, np. 10–20 minut na tablecie i czasem jeden odpowiednik bez ekranu. Nie ma obowiązku kończenia ani wracania według harmonogramu.
+Jeśli zadanie jest trudne, zasłoń drugi rząd i zacznij od `4 + 1`. Jeśli łatwe, niech dziecko ułoży własne zamówienie, a dorosły pokaże dwie metody. Inne próby: `9 + 3`, `6 + 4`, `9 + 5` i `9 + 6` na nowych przedmiotach, powtarzanie „klaśnij, tupnij” oraz dwa ustawienia 12 żetonów. Rodzinna propozycja to krótkie spotkania, np. 10–20 minut na tablecie i czasem jeden odpowiednik bez ekranu. Nie ma obowiązku kończenia ani wracania według harmonogramu.
 
 ## Pomoc teraz i w planie
 

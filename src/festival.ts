@@ -7,8 +7,9 @@ export const outfits = ["peach", "mint", "lilac", "honey"] as const;
 export const companions = ["panda", "kitten", "pony"] as const;
 export const orderKeepsakes = ["hat", "pin", "apron"] as const;
 export const keepsakes = ["hat", "pin", "apron", "steamer"] as const;
-export const kitchenRound = ["85", "94", "73"] as const;
-export const kitchenEncore = ["64", "95", "76"] as const;
+export const kitchenRound = ["85", "93", "73"] as const;
+export const kitchenEncore = ["64", "95", "96"] as const;
+const retiredOrders = { "94": "93", "76": "96" } as const;
 export const kitchenCatalog = [...kitchenRound, ...kitchenEncore] as const;
 export const steamerRound = ["16", "12", "20"] as const;
 
@@ -48,7 +49,7 @@ export const defaultCharacter: Character = {
 
 export const giftForOrder = {
   "85": "hat",
-  "94": "pin",
+  "93": "pin",
   "73": "apron",
 } as const satisfies Record<string, Keepsake>;
 
@@ -95,6 +96,11 @@ export const roundCopy = {
 } as const;
 
 const saveIds = [...kitchenCatalog, ...steamerRound] as const;
+
+function canonicalSaveId(id: string): string {
+  if (id === "94" || id === "76") return retiredOrders[id];
+  return id;
+}
 
 function isHair(value: unknown): value is Hair {
   return hairs.includes(value as Hair);
@@ -181,11 +187,10 @@ export function parseSave(raw: string | null): Save {
   try {
     const parsed = JSON.parse(raw) as Partial<Save>;
     const completed = Array.isArray(parsed.completed)
-      ? parsed.completed.filter(
-          (id): id is string =>
-            typeof id === "string" &&
-            saveIds.includes(id as (typeof saveIds)[number]),
-        )
+      ? parsed.completed
+          .filter((id): id is string => typeof id === "string")
+          .map(canonicalSaveId)
+          .filter((id) => saveIds.includes(id as (typeof saveIds)[number]))
       : [];
     const uniqueCompleted = [...new Set(completed)];
     const keepsakeList = grandfatherKeepsakes(
@@ -219,7 +224,9 @@ export function parseSave(raw: string | null): Save {
         : null;
     return {
       lastFinished:
-        typeof parsed.lastFinished === "string" ? parsed.lastFinished : null,
+        typeof parsed.lastFinished === "string"
+          ? canonicalSaveId(parsed.lastFinished)
+          : null,
       completed: uniqueCompleted,
       character,
       keepsakes: keepsakeList,

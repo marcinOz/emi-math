@@ -57,11 +57,11 @@ test("The six kitchen orders keep mango, jagody and matcha flavors", () => {
     ]),
     [
       ["85", "mango", 8, 5],
-      ["94", "berry", 9, 4],
+      ["93", "berry", 9, 3],
       ["73", "matcha", 7, 3],
       ["64", "mango", 6, 4],
       ["95", "berry", 9, 5],
-      ["76", "matcha", 7, 6],
+      ["96", "matcha", 9, 6],
     ],
   );
 });

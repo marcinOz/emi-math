@@ -77,6 +77,10 @@ body.title #steamer-food,
 body.saves #steamer-food,
 body.title #place-counter,
 body.saves #place-counter,
+body.title #tier-badges,
+body.saves #tier-badges,
+body.title #unpack-cue,
+body.saves #unpack-cue,
 body.title #kitchen-pick,
 body.saves #kitchen-pick {
   visibility: hidden !important;

@@ -207,7 +207,7 @@ async function load() {
   await enterFestival();
   await enterKitchen();
   const start = await page.locator("#equation").getAttribute("aria-label");
-  assert.match(start ?? "", /^(8 \+ 5|9 \+ 4|7 \+ 3|6 \+ 4|9 \+ 5|7 \+ 6)$/);
+  assert.match(start ?? "", /^(8 \+ 5|9 \+ 3|7 \+ 3|6 \+ 4|9 \+ 5|9 \+ 6)$/);
 }
 async function solve() {
   const start = await page.locator("#equation").getAttribute("aria-label");
@@ -364,7 +364,7 @@ try {
     await page.locator("#round-progress button[data-order]").count(),
     6,
   );
-  for (const id of ["85", "94", "73", "64", "95", "76"]) {
+  for (const id of ["85", "93", "73", "64", "95", "96"]) {
     assert.equal(
       await page.locator(`button[data-order="${id}"]`).isVisible(),
       true,
@@ -376,15 +376,15 @@ try {
   await pickOrder("95");
   await enterKitchen();
   await equation("9 + 5");
-  await pickOrder("76");
+  await pickOrder("96");
   await enterKitchen();
-  await equation("7 + 6");
+  await equation("9 + 6");
   const matcha = await sampleBao();
   assert.equal(matcha?.[3], "matcha");
   assert.equal((matcha?.[1] ?? 0) > (matcha?.[0] ?? 0), true);
-  await pickOrder("94");
+  await pickOrder("93");
   await enterKitchen();
-  await equation("9 + 4");
+  await equation("9 + 3");
   const berry = await sampleBao();
   assert.equal(berry?.[3], "berry");
   assert.equal((berry?.[2] ?? 0) > (berry?.[1] ?? 0), true);
@@ -503,11 +503,38 @@ try {
   await page.locator("#predict").waitFor();
   await tap("predict [data-answer='unknown']");
   await page.locator(".loose-bao").first().waitFor();
+  assert.equal(await page.locator("#steps").isVisible(), true);
+  assert.match(await page.locator("#steps").innerText(), /Włóż 10 bao do koszyka/);
+  const packingLayout = await page.evaluate(() => {
+    const napkin = document.querySelector(".napkin").getBoundingClientRect();
+    const speech = document.querySelector("#speech").getBoundingClientRect();
+    const chef = document.querySelector("#chef").getBoundingClientRect();
+    const boxes = [...document.querySelectorAll("button.loose-bao")]
+      .filter((el) => getComputedStyle(el).visibility !== "hidden")
+      .map((el) => el.getBoundingClientRect());
+    return { napkin, speech, chef, boxes, width: innerWidth, height: innerHeight };
+  });
+  assert.equal(packingLayout.boxes.length, 16);
+  assert(packingLayout.napkin.left >= 8 && packingLayout.napkin.right <= 1024 - 8);
+  assert(packingLayout.napkin.top >= packingLayout.speech.bottom + 4);
+  assert(
+    packingLayout.boxes.every(
+      (box) =>
+        box.left >= packingLayout.napkin.left + 8 &&
+        box.right <= packingLayout.napkin.right - 8 &&
+        box.top >= packingLayout.napkin.top + 4 &&
+        box.bottom <= packingLayout.napkin.bottom - 4 &&
+        box.left >= 8 &&
+        box.right <= 1024 - 8 &&
+        box.bottom <= 768,
+    ),
+  );
   await geometry();
   for (let i = 0; i < 10; i++) {
     await tap(`button.loose-bao[data-bao="${i}"]`);
     await tap(`button.basket-slot[data-basket="${i}"]`);
   }
+  assert.match(await page.locator("#check").innerText(), /Zamknij piętro/);
   await tap("check");
   await page.waitForFunction(
     () => document.querySelector("#equation")?.getAttribute("aria-label") === "10 + 6 = 16",
@@ -522,6 +549,7 @@ try {
     await page.locator("#guess-reveal").innerText(),
     "Razem jest 16 — świetnie sprawdzone!",
   );
+  assert.equal(await page.locator("#unpack-cue").isVisible(), true);
   const packedLoose = await page.evaluate(() => {
     const napkin = document.querySelector(".napkin").getBoundingClientRect();
     const basketRight = Math.max(
@@ -529,6 +557,7 @@ try {
         (el) => el.getBoundingClientRect().right,
       ),
     );
+    const chef = document.querySelector("#chef").getBoundingClientRect();
     const boxes = [10, 11, 12, 13, 14, 15].map((id) => {
       const box = document
         .querySelector(`button.loose-bao[data-bao="${id}"]`)
@@ -540,37 +569,105 @@ try {
         bottom: box.bottom,
       };
     });
-    return { napkin, basketRight, boxes };
+    const tiers = [...document.querySelectorAll("button.tier-spot")]
+      .filter((el) => getComputedStyle(el).visibility !== "hidden")
+      .map((el) => el.getBoundingClientRect());
+    return { napkin, basketRight, boxes, chef, tiers };
   });
   assert.equal(packedLoose.boxes.length, 6);
   assert(
     packedLoose.boxes.every(
       (box) =>
         box.left >= packedLoose.basketRight + 8 &&
-        box.left >= packedLoose.napkin.left + 12 &&
-        box.right <= packedLoose.napkin.right - 12 &&
-        box.right <= 1024 - 28 &&
-        box.top >= packedLoose.napkin.top + 8 &&
-        box.bottom <= packedLoose.napkin.bottom - 8 &&
+        box.left >= packedLoose.napkin.left + 8 &&
+        box.right <= packedLoose.napkin.right - 8 &&
+        box.right <= 1024 - 16 &&
+        box.top >= packedLoose.napkin.top + 4 &&
+        box.bottom <= packedLoose.napkin.bottom - 4 &&
+        box.top >= packedLoose.chef.bottom - 8 &&
         box.top >= 0 &&
         box.bottom <= 768,
     ),
   );
+  assert(
+    packedLoose.tiers.every(
+      (box) =>
+        box.left >= 8 &&
+        box.right <= 1024 - 8 &&
+        box.top >= packedLoose.chef.bottom - 12 &&
+        box.bottom <= 768 - 8,
+    ),
+  );
+  assert(packedLoose.napkin.left >= 8 && packedLoose.napkin.right <= 1024 - 8);
+  const packedCue = await page.evaluate(() => {
+    const cue = document.querySelector("#unpack-cue").getBoundingClientRect();
+    const reveal = document.querySelector("#guess-reveal").getBoundingClientRect();
+    return { cue, reveal };
+  });
+  assert(packedCue.cue.bottom <= packedCue.reveal.top + 1);
   await geometry();
+  await page.setViewportSize(tall);
+  await page.waitForTimeout(250);
+  const packedPortrait = await page.evaluate(() => {
+    const napkin = document.querySelector(".napkin").getBoundingClientRect();
+    const speech = document.querySelector("#speech").getBoundingClientRect();
+    const cue = document.querySelector("#unpack-cue").getBoundingClientRect();
+    const reveal = document.querySelector("#guess-reveal").getBoundingClientRect();
+    const boxes = [10, 11, 12, 13, 14, 15].map((id) =>
+      document
+        .querySelector(`button.loose-bao[data-bao="${id}"]`)
+        .getBoundingClientRect(),
+    );
+    const tiers = [...document.querySelectorAll("button.tier-spot")]
+      .filter((el) => getComputedStyle(el).visibility !== "hidden")
+      .map((el) => el.getBoundingClientRect());
+    return { napkin, speech, cue, reveal, boxes, tiers };
+  });
+  assert(packedPortrait.napkin.top >= packedPortrait.speech.bottom + 4);
+  assert(packedPortrait.napkin.bottom <= packedPortrait.cue.top + 1);
+  assert(packedPortrait.cue.bottom <= packedPortrait.reveal.top + 1);
+  assert(
+    packedPortrait.boxes.every(
+      (box) =>
+        box.left >= packedPortrait.napkin.left + 4 &&
+        box.right <= packedPortrait.napkin.right - 4 &&
+        box.top >= packedPortrait.napkin.top + 4 &&
+        box.bottom <= packedPortrait.napkin.bottom - 4 &&
+        box.left >= 8 &&
+        box.right <= 768 - 8,
+    ),
+  );
+  assert(
+    packedPortrait.tiers.every(
+      (box) =>
+        box.left >= 8 &&
+        box.right <= 768 - 8 &&
+        box.top >= packedPortrait.speech.bottom - 4 &&
+        box.bottom <= 1024 - 8,
+    ),
+  );
+  await geometry();
+  await page.setViewportSize(wide);
+  await page.waitForTimeout(250);
   await tap("button.tier-spot[data-tier='0']");
   await waitSpoken("voice/same16.mp3", 20000);
   assert.equal(await page.locator("#ones-count").innerText(), "16");
-  const unpackedLoose = await page.evaluate(() =>
-    Array.from({ length: 16 }, (_, id) => {
+  const unpacked = await page.evaluate(() => {
+    const basket = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((slot) => {
+      const el = document.querySelector(`button.basket-slot[data-basket="${slot}"]`);
+      return el?.getAttribute("data-vacant");
+    });
+    const loose = [10, 11, 12, 13, 14, 15].map((id) => {
       const box = document
         .querySelector(`button.loose-bao[data-bao="${id}"]`)
         .getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
-    }),
-  );
-  assert.equal(unpackedLoose.length, 16);
+    });
+    return { basket, loose };
+  });
+  assert.deepEqual(unpacked.basket, Array(10).fill("false"));
   assert(
-    unpackedLoose.every(
+    unpacked.loose.every(
       (box) =>
         box.left >= 16 &&
         box.right <= 1024 - 16 &&

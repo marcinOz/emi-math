@@ -22,14 +22,15 @@ import {
   SLOTS,
   TRAY,
   eightPlusFive,
-  ninePlusFour,
+  ninePlusThree,
   sevenPlusThree,
   sixPlusFour,
   ninePlusFive,
-  sevenPlusSix,
+  ninePlusSix,
   kitchenOrders,
   nextOrder,
   guessNumbers,
+  guessSlot,
   orderTotal,
   traySlotOffset,
   doneHit,
@@ -117,12 +118,12 @@ test("Ticket, prediction and the first packing cue stay warm for every answer", 
     assert.equal(slotInfo(ready, 10).pulse, true);
     assert.equal(slotInfo(ready, 8).pulse, true);
   }
-  assert.deepEqual(guessNumbers(eightPlusFive), [12, 13, 14]);
-  assert.deepEqual(guessNumbers(ninePlusFour), [12, 13, 14]);
-  assert.deepEqual(guessNumbers(sevenPlusThree), [9, 10, 11]);
-  assert.deepEqual(guessNumbers(sixPlusFour), [9, 10, 11]);
+  assert.deepEqual(guessNumbers(eightPlusFive), [13, 14, 15]);
+  assert.deepEqual(guessNumbers(ninePlusThree), [11, 12, 13]);
+  assert.deepEqual(guessNumbers(sevenPlusThree), [8, 9, 10]);
+  assert.deepEqual(guessNumbers(sixPlusFour), [10, 11, 12]);
   assert.deepEqual(guessNumbers(ninePlusFive), [13, 14, 15]);
-  assert.deepEqual(guessNumbers(sevenPlusSix), [12, 13, 14]);
+  assert.deepEqual(guessNumbers(ninePlusSix), [13, 14, 15]);
   assert.equal(orderTotal(eightPlusFive), 13);
   assert.equal(
     guessReveal(13, 13).text,
@@ -172,20 +173,36 @@ test("A missed leaf tap wobbles and a found leaf lights up", () => {
 
 test("Kitchen orders keep making-to-10 math and add festival flavors", () => {
   assert.equal(eightPlusFive.flavorName, "Bao z mango");
-  assert.equal(ninePlusFour.flavorName, "Bao z jagodami");
+  assert.equal(ninePlusThree.flavorName, "Bao z jagodami");
   assert.equal(sevenPlusThree.flavorName, "Bao z matchą");
   assert.equal(sixPlusFour.flavorName, "Bao z mango");
   assert.equal(ninePlusFive.flavorName, "Bao z jagodami");
-  assert.equal(sevenPlusSix.flavorName, "Bao z matchą");
+  assert.equal(ninePlusSix.flavorName, "Bao z matchą");
   assert.equal(eightPlusFive.initial + eightPlusFive.delivery, 13);
-  assert.equal(ninePlusFour.initial + ninePlusFour.delivery, 13);
+  assert.equal(ninePlusThree.initial + ninePlusThree.delivery, 12);
   assert.equal(sevenPlusThree.initial + sevenPlusThree.delivery, 10);
   assert.equal(sixPlusFour.initial + sixPlusFour.delivery, 10);
   assert.equal(ninePlusFive.initial + ninePlusFive.delivery, 14);
-  assert.equal(sevenPlusSix.initial + sevenPlusSix.delivery, 13);
+  assert.equal(ninePlusSix.initial + ninePlusSix.delivery, 15);
   assert.equal(TRAY, 6);
   assert.equal(SLOTS.length, 16);
   assert.equal(kitchenOrders.length, 6);
+});
+
+test("Kitchen totals stay varied and the correct prediction is not always the middle button", () => {
+  const totals = kitchenOrders.map((order) => orderTotal(order));
+  assert.equal(totals.filter((total) => total === 13).length, 1);
+  assert.deepEqual([...totals].sort((a, b) => a - b), [10, 10, 12, 13, 14, 15]);
+  const slots = kitchenOrders.map((order) => guessSlot(order));
+  assert.equal(slots.every((slot) => slot === 1), false);
+  assert.deepEqual(slots, [0, 1, 2, 0, 1, 2]);
+  for (const order of kitchenOrders) {
+    const guesses = guessNumbers(order);
+    assert.equal(guesses.length, 3);
+    assert.equal(guesses.includes(orderTotal(order)), true);
+    assert.equal(guesses[0]! < guesses[1]! && guesses[1]! < guesses[2]!, true);
+    assert.equal(order.delivery <= TRAY, true);
+  }
 });
 
 test("Every ordered pair of leaves and both orders of seats conserve all 13 identities", () => {
@@ -248,10 +265,10 @@ test("Every ordered pair of leaves and both orders of seats conserve all 13 iden
         assert.equal(
           reduce(served, { type: "next", mission: nextOrder(served.mission) })
             .mission.id,
-          "94",
+          "93",
         );
         assert.equal(nextOrder(sevenPlusThree).id, "64");
-        assert.equal(nextOrder(sevenPlusSix).id, "85");
+        assert.equal(nextOrder(ninePlusSix).id, "85");
         assert.equal(reduce(served, { type: "end" }).stage, "farewell");
       }
     }
@@ -301,25 +318,25 @@ test("Undo, hints, demo help and restart can be replayed without the browser", (
   }
 });
 
-test("Nine plus four uses a one-and-three split and its own ticket", () => {
-  const start = play(ninePlusFour);
-  assert.equal(start.mission.prompts.ticket.recording, "ticket94.mp3");
-  assert.equal(equation(start), "9 + 4");
+test("Nine plus three uses a one-and-two split and its own ticket", () => {
+  const start = play(ninePlusThree);
+  assert.equal(start.mission.prompts.ticket.recording, "ticket93.mp3");
+  assert.equal(equation(start), "9 + 3");
   assert.equal(slotInfo(start, 8).leaf, false);
-  assert.equal(slotInfo(start, 14).vacant, true);
+  assert.equal(slotInfo(start, 13).vacant, true);
   const packed = fill(start);
   assert.equal(packed.cue, "full");
   const result = check(packed);
   assert.equal(result.cue, "found");
   const found = discover(result);
   assert.equal(found.board.phase, "celebrate");
-  assert.deepEqual(split(found), { basket: 1, tray: 3, total: 4 });
-  assert.equal(equation(found), "9 + 4 = 10 + 3 = 13");
+  assert.deepEqual(split(found), { basket: 1, tray: 2, total: 3 });
+  assert.equal(equation(found), "9 + 3 = 10 + 2 = 12");
   assert.equal(kitchenPrompt(found).recording, "doneunknown.mp3");
-  const hit = discover(check(fill(predict(begin(initial(ninePlusFour)), 13))));
+  const hit = discover(check(fill(predict(begin(initial(ninePlusThree)), 12))));
   assert.equal(kitchenPrompt(hit).caption, doneHit.caption);
   assert.equal(kitchenPrompt(hit).recording, "donehit.mp3");
-  const miss = discover(check(fill(predict(begin(initial(ninePlusFour)), 12))));
+  const miss = discover(check(fill(predict(begin(initial(ninePlusThree)), 11))));
   assert.equal(kitchenPrompt(miss).caption, doneMiss.caption);
   assert.equal(kitchenPrompt(miss).recording, "donemiss.mp3");
   assert.equal(kitchenPrompt(miss).caption.startsWith("Prawie!"), true);
@@ -383,10 +400,10 @@ test("Nine plus five moves one bun to make ten and leaves four on the tray", () 
   assert.equal(equation(found), "9 + 5 = 10 + 4 = 14");
 });
 
-test("Seven plus six needs a six-slot tray, then a three-and-three split", () => {
-  const start = play(sevenPlusSix);
-  verify(start, 7);
-  assert.equal(equation(start), "7 + 6");
+test("Nine plus six needs a six-slot tray, then a one-and-five split", () => {
+  const start = play(ninePlusSix);
+  verify(start, 9);
+  assert.equal(equation(start), "9 + 6");
   assert.equal(counts(start.board).tray, 6);
   assert.equal(slotInfo(start, 15).leaf, true);
   assert.equal(
@@ -396,11 +413,11 @@ test("Seven plus six needs a six-slot tray, then a three-and-three split", () =>
   const packed = fill(start);
   verify(packed, 10);
   assert.equal(packed.cue, "full");
-  assert.equal(counts(packed.board).tray, 3);
+  assert.equal(counts(packed.board).tray, 5);
   const found = discover(check(packed));
   assert.equal(found.board.phase, "celebrate");
-  assert.deepEqual(split(found), { basket: 3, tray: 3, total: 6 });
-  assert.equal(equation(found), "7 + 6 = 10 + 3 = 13");
+  assert.deepEqual(split(found), { basket: 1, tray: 5, total: 6 });
+  assert.equal(equation(found), "9 + 6 = 10 + 5 = 15");
   assert.equal(found.mission.prompts.found.recording, "found76.mp3");
   assert.equal(reduce(found, { type: "check" }).board.phase, "closed");
 });

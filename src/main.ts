@@ -343,6 +343,11 @@ function renderSteamers() {
     steamers.game.confirmReset ? "reset" : "",
     document.body.classList.contains("talk") ? "talk" : "",
     document.body.classList.contains("portrait") ? "portrait" : "",
+    document.body.classList.contains("ten") ? "ten" : "",
+    document.body.classList.contains("puff") ? "puff" : "",
+    document.body.classList.contains("served") ? "served" : "",
+    document.body.classList.contains("happy") ? "happy" : "",
+    document.body.classList.contains("no-loose") ? "no-loose" : "",
   ]
     .filter(Boolean)
     .join(" ");

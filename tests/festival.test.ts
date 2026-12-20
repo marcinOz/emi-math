@@ -40,7 +40,7 @@ test("A single finished order does not award the kitchen gift", () => {
 
 test("The chef gift arrives only after three varied orders", () => {
   const one = completeOrder(emptySave(), "85").save;
-  const two = completeOrder(one, "94");
+  const two = completeOrder(one, "93");
   assert.deepEqual(two.gifts, []);
   const three = completeOrder(two.save, "73");
   assert.deepEqual(three.gifts, ["hat", "pin", "apron"]);
@@ -55,7 +55,7 @@ test("Any three distinct kitchen orders unlock the chef keepsakes", () => {
   const one = completeOrder(emptySave(), "64").save;
   const two = completeOrder(one, "95");
   assert.deepEqual(two.gifts, []);
-  const three = completeOrder(two.save, "76");
+  const three = completeOrder(two.save, "96");
   assert.deepEqual(three.gifts, ["hat", "pin", "apron"]);
   assert.equal(roundProgress(three.save).complete, true);
   const mixed = completeOrder(
@@ -74,7 +74,7 @@ test("Character and worn keepsakes survive a save round trip", () => {
     companion: "kitten",
   });
   const gifted = completeOrder(
-    completeOrder(completeOrder(start, "85").save, "94").save,
+    completeOrder(completeOrder(start, "85").save, "93").save,
     "73",
   ).save;
   const dressed = wearKeepsake(gifted, "hat");
@@ -91,19 +91,19 @@ test("Character and worn keepsakes survive a save round trip", () => {
 });
 
 test("Replaying the same order does not award the gift again", () => {
-  const first = completeOrder(emptySave(), "94");
+  const first = completeOrder(emptySave(), "93");
   assert.deepEqual(first.gifts, []);
-  const again = completeOrder(first.save, "94");
+  const again = completeOrder(first.save, "93");
   assert.deepEqual(again.gifts, []);
   assert.deepEqual(again.save.keepsakes, []);
-  assert.deepEqual(again.save.completed, ["94"]);
+  assert.deepEqual(again.save.completed, ["93"]);
 });
 
 test("A keepsake can be worn only after it is owned", () => {
   const save = emptySave();
   assert.deepEqual(wearKeepsake(save, "apron").wearing, []);
   const owned = completeOrder(
-    completeOrder(completeOrder(save, "85").save, "94").save,
+    completeOrder(completeOrder(save, "85").save, "93").save,
     "73",
   ).save;
   const worn = toggleWear(owned, "apron");
@@ -135,26 +135,26 @@ test("Older character saves gain chestnut hair and brown eyes", () => {
 test("All six kitchen orders stay visible before and after the gift round", () => {
   assert.deepEqual(
     [...visibleKitchenSet()],
-    ["85", "94", "73", "64", "95", "76"],
+    ["85", "93", "73", "64", "95", "96"],
   );
 });
 
 test("After the gift round, the next kitchen visit opens the encore orders", () => {
   const gifted = completeOrder(
-    completeOrder(completeOrder(emptySave(), "85").save, "94").save,
+    completeOrder(completeOrder(emptySave(), "85").save, "93").save,
     "73",
   ).save;
   assert.equal(nextRoundOrder(gifted), "64");
   assert.deepEqual(
     [...visibleKitchenSet()],
-    ["85", "94", "73", "64", "95", "76"],
+    ["85", "93", "73", "64", "95", "96"],
   );
   const encore = completeOrder(gifted, "64");
   assert.deepEqual(encore.gifts, []);
-  assert.deepEqual(encore.save.completed, ["85", "94", "73", "64"]);
+  assert.deepEqual(encore.save.completed, ["85", "93", "73", "64"]);
   assert.equal(nextRoundOrder(encore.save), "95");
   const loaded = parseSave(serializeSave(encore.save));
-  assert.deepEqual(loaded.completed, ["85", "94", "73", "64"]);
+  assert.deepEqual(loaded.completed, ["85", "93", "73", "64"]);
   assert.deepEqual(loaded.keepsakes, ["hat", "pin", "apron"]);
 });
 
@@ -162,11 +162,11 @@ test("Older three-order saves still load and keep their kitchen gift", () => {
   const save = parseSave(
     JSON.stringify({
       lastFinished: "73",
-      completed: ["85", "94", "73"],
+      completed: ["85", "93", "73"],
       keepsakes: ["hat", "pin", "apron"],
     }),
   );
-  assert.deepEqual(save.completed, ["85", "94", "73"]);
+  assert.deepEqual(save.completed, ["85", "93", "73"]);
   assert.equal(nextRoundOrder(save), "64");
   assert.deepEqual(save.keepsakes, ["hat", "pin", "apron"]);
 });
@@ -174,9 +174,20 @@ test("Older three-order saves still load and keep their kitchen gift", () => {
 test("A finished kitchen round restores the full keepsake set", () => {
   const save = parseSave(
     JSON.stringify({
-      completed: ["85", "94", "73"],
+      completed: ["85", "93", "73"],
       keepsakes: ["hat"],
     }),
   );
   assert.deepEqual(save.keepsakes, ["hat", "pin", "apron"]);
+});
+
+test("Retired order ids migrate to the new kitchen tickets", () => {
+  const save = parseSave(
+    JSON.stringify({
+      lastFinished: "76",
+      completed: ["85", "94", "76"],
+    }),
+  );
+  assert.deepEqual(save.completed, ["85", "93", "96"]);
+  assert.equal(save.lastFinished, "96");
 });

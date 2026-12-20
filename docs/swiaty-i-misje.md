@@ -2,7 +2,7 @@
 
 [Kuchnia Obłoczków](#kuchnia-obłoczków) · [Scena Iskier](#scena-iskier) · [Pracownia Eliksirów i Równowagi](#pracownia-eliksirów-i-równowagi) · [Mapa Polany i Lotów](#mapa-polany-i-lotów)
 
-**Wdrożone są zamówienia kuchni `8 + 5`, `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6` oraz Parowary piętrowe `16`, `12` i `20`.** Pozostałe misje i trzy inne krainy to projekt. [Plan etapów i decyzji](plan-gry.md#etapy-i-decyzje) określa ich kolejność, a ten katalog opisuje cały zamysł czterech krain.
+**Wdrożone są zamówienia kuchni `8 + 5`, `9 + 3`, `7 + 3`, `6 + 4`, `9 + 5` i `9 + 6` oraz Parowary piętrowe `16`, `12` i `20`.** Pozostałe misje i trzy inne krainy to projekt. [Plan etapów i decyzji](plan-gry.md#etapy-i-decyzje) określa ich kolejność, a ten katalog opisuje cały zamysł czterech krain.
 
 Matematyka działa wewnątrz zabawy: zmiana układu zmienia to, co dzieje się w świecie. Nie ma osobnego quizu, który odblokowuje ruch. **Most symboliczny** łączy widoczny stan z zapisem: licznik, pasek, równanie, tabela lub mapa wskazują te same obiekty, które gracz właśnie przestawił. Przed sprawdzeniem nie zdradzamy rozwiązania i nie wymagamy wpisania odpowiedzi ani przeczytania symboli. Poziomy są wskazówką doboru zadań, nie deklaracją zgodności z podstawą programową. Ścieżka klas IV–VI zawiera łamigłówki wymagające wyboru strategii, sprawdzenia kontrprzykładu lub uzasadnienia, bez presji czasu.
 
@@ -10,7 +10,7 @@ Każda kraina ma własne postacie, nazwy, muzykę i ilustracje, bez zapożyczony
 
 ## Kuchnia Obłoczków
 
-**Stan:** działają zamówienia `8 + 5`, `9 + 4`, `7 + 3`, `6 + 4`, `9 + 5` i `7 + 6` oraz Parowary piętrowe `16`, `12` i `20`. Ramka dziesiątkowa jest już częścią tych misji. Tacka mieści do 6 bao. W kuchni można od razu wybrać zamówienia albo parowary. Układ 34 zostaje planem; pozostałe pomysły to dalszy rozwój.
+**Stan:** działają zamówienia `8 + 5`, `9 + 3`, `7 + 3`, `6 + 4`, `9 + 5` i `9 + 6` oraz Parowary piętrowe `16`, `12` i `20`. Ramka dziesiątkowa jest już częścią tych misji. Tacka mieści do 6 bao. W kuchni można od razu wybrać zamówienia albo parowary. Układ 34 zostaje planem; pozostałe pomysły to dalszy rozwój.
 
 **Klimat i oprawa 3D.** Kawaii kuchnia o skali domku dla lalek: miodowe światło, drewniany blat, bambusowy koszyk, seledynowa tacka i miękkie bao. Bao mango są złociste, bao jagodowe lawendowe, a bao matcha pastelowo zielone. Kamera ortograficzna pokazuje dwa rzędy po pięć gniazd. W pionie tacka przesuwa się pod koszyk. Listek z kremowym rantem odróżnia nową dostawę po przeniesieniu, także na zielonym bao matcha; para nie zasłania bułek. U góry widać wszystkie sześć zamówień i można wybrać dowolne z nich. Piętrowe parowary działają obok zamówień. Bar z cenami i deska do krojenia to planowane elementy tej samej krainy.
 
@@ -22,7 +22,7 @@ Każda kraina ma własne postacie, nazwy, muzykę i ilustracje, bez zapożyczony
 
 | Misja | Ruch i konkretne warianty |
 |---|---|
-| **Ostatnie miejsca i Dostawa** | W działającym `7 + 3` dołóż 3 i zobacz pełną dziesiątkę. W `6 + 4` dołóż 4 i domknij ramkę. W `8 + 5` przenieś 2 i wskaż 5 listków (`2 + 3`). W `9 + 4` przenieś 1 i wskaż 4 listki (`1 + 3`). W `9 + 5` przenieś 1 i wskaż 5 listków (`1 + 4`). W `7 + 6` przenieś 3 i wskaż 6 listków (`3 + 3`) na tacce z sześcioma miejscami. |
+| **Ostatnie miejsca i Dostawa** | W działającym `7 + 3` dołóż 3 i zobacz pełną dziesiątkę. W `6 + 4` dołóż 4 i domknij ramkę. W `8 + 5` przenieś 2 i wskaż 5 listków (`2 + 3`). W `9 + 3` przenieś 1 i wskaż 3 listki (`1 + 2`). W `9 + 5` przenieś 1 i wskaż 5 listków (`1 + 4`). W `9 + 6` przenieś 1 i wskaż 6 listków (`1 + 5`) na tacce z sześcioma miejscami. |
 | **Parowary piętrowe** | Działają `16`, `12` i `20`. Z 16 bao wypełnij jedno piętro po 10 i zostaw 6 sztuk. Z 12 zostają 2 luźne, z 20 powstają dwa pełne piętra. Rozpakuj jedno piętro i sprawdź, że liczba sztuk się nie zmieniła. Układ 34 jako trzy dziesiątki i cztery jedności zostaje planem. |
 | **Ceny i reszta** | Zapłać 10 żetonami za zamówienie za 7 i dobierz 3 reszty. W trudniejszej wersji porównaj 3 bao za 9 i 4 za 11: pierwszy zestaw kosztuje mniej łącznie, drugi mniej za sztukę. Wybierz na podstawie zamówienia i budżetu. |
 | **Krojenie dużego bao** | Podziel to samo bao na 2 lub 4 równe części, zestaw `1/2 = 2/4`. Później porównaj `3/4` z `5/8`, nakładając porcje z dwóch jednakowych bao. Nierówne kawałki nie są ćwiartkami. |

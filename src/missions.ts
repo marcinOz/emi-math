@@ -33,7 +33,7 @@ export type Cue =
   | "back"
   | "stay";
 export type Prompt = Readonly<{ caption: string; recording: `${string}.mp3` }>;
-export type OrderId = "85" | "94" | "73" | "64" | "95" | "76";
+export type OrderId = "85" | "93" | "73" | "64" | "95" | "96";
 export type Flavor = "mango" | "berry" | "matcha";
 export type Mission = Readonly<{
   id: OrderId;
@@ -70,7 +70,17 @@ export function traySlotOffset(
 
 export function guessNumbers(mission: Mission): readonly number[] {
   const total = orderTotal(mission);
-  return [total - 1, total, total + 1];
+  const slot = kitchenOrders.findIndex((order) => order.id === mission.id);
+  const window = ((slot % 3) + 3) % 3;
+  if (window === 0) return [total, total + 1, total + 2];
+  if (window === 1) return [total - 1, total, total + 1];
+  return [Math.max(1, total - 2), total - 1, total];
+}
+
+export function guessSlot(mission: Mission): 0 | 1 | 2 {
+  const total = orderTotal(mission);
+  const index = guessNumbers(mission).indexOf(total);
+  return (index === 0 || index === 1 || index === 2 ? index : 1) as 0 | 1 | 2;
 }
 
 const shared = {
@@ -180,10 +190,10 @@ export const eightPlusFive = {
   },
 } as const satisfies Mission;
 
-export const ninePlusFour = {
-  id: "94",
+export const ninePlusThree = {
+  id: "93",
   initial: 9,
-  delivery: 4,
+  delivery: 3,
   flavor: "berry",
   flavorName: "Bao z jagodami",
   guest: "Ktoś czeka na ciepłe bao z jagodami!",
@@ -192,20 +202,20 @@ export const ninePlusFour = {
     ...shared,
     ticket: {
       caption:
-        "Pełny koszyk mieści 10 bao. W środku jest już 9 zwykłych bao. Na tacce czeka 4 bao z listkiem.",
-      recording: "ticket94.mp3",
+        "Pełny koszyk mieści 10 bao. W środku jest już 9 zwykłych bao. Na tacce czeka 3 bao z listkiem.",
+      recording: "ticket93.mp3",
     },
     full: {
-      caption: "Koszyk pełny! Zostały trzy bao na tacce.",
-      recording: "full.mp3",
+      caption: "Koszyk pełny! Zostały dwa bao na tacce.",
+      recording: "full93.mp3",
     },
     exact: {
       caption: "Koszyk pełny! Wszystkie się zmieściły!",
       recording: "exact.mp3",
     },
     found: {
-      caption: "Pokaż, gdzie teraz jest ta czwórka.",
-      recording: "found94.mp3",
+      caption: "Pokaż, gdzie teraz jest ta trójka.",
+      recording: "found93.mp3",
     },
   },
 } as const satisfies Mission;
@@ -300,9 +310,9 @@ export const ninePlusFive = {
   },
 } as const satisfies Mission;
 
-export const sevenPlusSix = {
-  id: "76",
-  initial: 7,
+export const ninePlusSix = {
+  id: "96",
+  initial: 9,
   delivery: 6,
   flavor: "matcha",
   flavorName: "Bao z matchą",
@@ -312,12 +322,12 @@ export const sevenPlusSix = {
     ...shared,
     ticket: {
       caption:
-        "Pełny koszyk mieści 10 bao. W środku jest już 7 zwykłych bao. Na tacce czeka 6 bao z listkiem.",
-      recording: "ticket76.mp3",
+        "Pełny koszyk mieści 10 bao. W środku jest już 9 zwykłych bao. Na tacce czeka 6 bao z listkiem.",
+      recording: "ticket96.mp3",
     },
     full: {
-      caption: "Koszyk pełny! Zostały trzy bao na tacce.",
-      recording: "full.mp3",
+      caption: "Koszyk pełny! Zostało pięć bao na tacce.",
+      recording: "full96.mp3",
     },
     exact: {
       caption: "Koszyk pełny! Wszystkie się zmieściły!",
@@ -332,11 +342,11 @@ export const sevenPlusSix = {
 
 export const kitchenOrders = [
   eightPlusFive,
-  ninePlusFour,
+  ninePlusThree,
   sevenPlusThree,
   sixPlusFour,
   ninePlusFive,
-  sevenPlusSix,
+  ninePlusSix,
 ] as const;
 
 export function nextOrder(mission: Mission): Mission {

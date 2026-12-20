@@ -178,22 +178,24 @@ export function steamerStep(game: SteamerGame): 1 | 2 | 3 {
   if (game.stage !== "play" && game.stage !== "packed" && game.stage !== "conserved")
     return 1;
   if (game.stage === "packed" || game.stage === "conserved") return 3;
-  if (steamerCounts(game.board).basket === TIER) return 3;
-  return game.selected !== null ? 2 : 1;
+  if (steamerCounts(game.board).basket === TIER) return 2;
+  return 1;
 }
 
 export function steamerStepLabels(
   game: SteamerGame,
 ): readonly [string, string, string] {
-  if (game.stage === "packed" || game.stage === "conserved")
+  if (game.stage === "conserved")
     return [
-      "Zobacz pełne piętra",
-      "Rozpakuj jedno piętro",
-      "Sprawdź, że bao jest tyle samo",
+      "Włóż 10 bao do koszyka",
+      "Zamknij pełne piętro",
+      "Sprawdź wynik",
     ];
-  if (steamerCounts(game.board).basket === TIER)
-    return ["Weź luźne bao", "Połóż w koszyku", "Zamknij pełne piętro"];
-  return ["Weź luźne bao", "Połóż w koszyku", "Zamknij pełne piętro"];
+  return [
+    "Włóż 10 bao do koszyka",
+    "Zamknij pełne piętro",
+    "Rozpakuj i sprawdź",
+  ];
 }
 
 function cueFor(game: SteamerGame): SteamerCue {
@@ -308,8 +310,8 @@ function unpackTier(game: SteamerGame, tier: number): SteamerGame {
   if (steamerCounts(game.board).basket !== 0)
     return bump(game, "space", null);
   const nextBoard: SteamerBoard = {
-    loose: [...game.board.loose, ...group],
-    basket: [...game.board.basket],
+    loose: [...game.board.loose],
+    basket: BASKET_SLOTS.map((slot) => group[slot] ?? null),
     tiers: game.board.tiers.filter((_, index) => index !== tier),
   };
   const fromPacked = game.stage === "packed" || game.stage === "conserved";

@@ -59,7 +59,7 @@ const kittenLook = {
 function filledSave() {
   const start = rememberCharacter(emptySave(), kittenLook);
   const gifted = completeOrder(
-    completeOrder(completeOrder(start, "85").save, "94").save,
+    completeOrder(completeOrder(start, "85").save, "93").save,
     "73",
   ).save;
   return wearKeepsake(gifted, "hat");
@@ -128,7 +128,7 @@ test("Auto-save writes character, companion, keepsakes, and kitchen progress to 
   const loaded = loadBook(storage);
   assert.equal(loaded.activeSlot, 0);
   assert.deepEqual(loaded.slots[0]?.character, kittenLook);
-  assert.deepEqual(loaded.slots[0]?.completed, ["85", "94", "73"]);
+  assert.deepEqual(loaded.slots[0]?.completed, ["85", "93", "73"]);
   assert.deepEqual(loaded.slots[0]?.keepsakes, ["hat", "pin", "apron"]);
   assert.deepEqual(loaded.slots[0]?.wearing, ["hat"]);
   assert.equal(loaded.slots[1], null);
@@ -147,7 +147,7 @@ test("A legacy single-slot save migrates into Slot 1 without losing progress", (
   assert.equal(book.slots[0]?.character?.companion, "kitten");
   assert.deepEqual(book.slots[0]?.keepsakes, ["hat", "pin", "apron"]);
   assert.deepEqual(book.slots[0]?.wearing, ["hat"]);
-  assert.deepEqual(book.slots[0]?.completed, ["85", "94", "73"]);
+  assert.deepEqual(book.slots[0]?.completed, ["85", "93", "73"]);
   assert.equal(book.activeSlot, 0);
   assert.equal(book.lastPlayedSlot, 0);
   assert.equal(book.slots[1], null);

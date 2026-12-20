@@ -45,7 +45,9 @@ export function steamerOnes(total: SteamerTotal): number {
 
 export function steamerGuesses(mission: SteamerMission): readonly number[] {
   const tens = steamerTens(mission.total);
-  return [Math.max(0, tens - 1), tens, tens + 1];
+  if (mission.id === "16") return [tens, tens + 1, tens + 2];
+  if (mission.id === "12") return [Math.max(0, tens - 1), tens, tens + 1];
+  return [Math.max(0, tens - 2), tens - 1, tens];
 }
 
 const shared = {
@@ -54,7 +56,7 @@ const shared = {
     recording: "steamerpredict.mp3",
   },
   pack: {
-    caption: "Weź luźne bao i połóż je w koszyku.",
+    caption: "Włóż dziesięć bao do koszyka.",
     recording: "steamerpack.mp3",
   },
   place: {
@@ -70,8 +72,7 @@ const shared = {
     recording: "steamerseal.mp3",
   },
   unpack: {
-    caption:
-      "Stuknij pełne piętro. Rozpakuj je i sprawdź, czy bao jest tyle samo.",
+    caption: "Stuknij piętro, żeby rozpakować. Sprawdź, czy bao jest tyle samo.",
     recording: "steamerunpack.mp3",
   },
   choice: {

@@ -19,8 +19,21 @@ import {
   type BasketSlot,
   type SteamerMission,
 } from "./steamers";
-import { SteamerDiorama } from "./steamer-view";
+import { SteamerDiorama, type SteamerFx } from "./steamer-view";
 import type { Answer } from "./game";
+import {
+  chime,
+  hmm,
+  knock,
+  pickBun,
+  plop,
+  puff,
+  serveStamp,
+  steam,
+  tapSoft,
+  tenFanfare,
+} from "./audio";
+
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 
@@ -63,10 +76,56 @@ export function createSteamerPlay(hooks: {
     return button;
   });
   let game = initialSteamer(sixteenBao);
+  let tenPlayed = "";
   const scene = new SteamerDiorama(canvas, game.board, { loose, basket, tiers });
+  let gesture:
+    | {
+        pointer: number;
+        kind: "loose" | "basket" | "tier";
+        id: number;
+        x: number;
+        y: number;
+        drag: boolean;
+      }
+    | undefined;
 
   function prompt() {
     return steamerPrompt(game);
+  }
+
+  function fx(prev?: SteamerGame): SteamerFx {
+    const fill = steamerCounts(game.board).basket;
+    return {
+      shake: game.shake,
+      selected: game.selected,
+      fill,
+      ten: game.stage === "play" && fill === 10,
+      cheer: game.stage === "packed" || game.stage === "conserved",
+      sealing: Boolean(
+        prev &&
+          prev.board.tiers.length < game.board.tiers.length &&
+          steamerCounts(prev.board).basket === 10,
+      ),
+      unpacking: Boolean(
+        prev && prev.board.tiers.length > game.board.tiers.length,
+      ),
+    };
+  }
+
+  function burst(x: number, y: number) {
+    const box = $("#sparkles");
+    box.hidden = false;
+    box.replaceChildren();
+    for (let i = 0; i < 8; i++) {
+      const star = document.createElement("i");
+      star.style.left = `${x + (i - 4) * 10}px`;
+      star.style.top = `${y - 8 - (i % 3) * 8}px`;
+      star.style.animationDelay = `${i * 0.03}s`;
+      box.append(star);
+    }
+    window.setTimeout(() => {
+      box.hidden = true;
+    }, 820);
   }
 
   function render() {
@@ -75,6 +134,9 @@ export function createSteamerPlay(hooks: {
     $("#ones-count").textContent = String(counts.ones);
     const tensLabel = $("#place-counter p span");
     if (tensLabel) tensLabel.textContent = steamerTierLabel(counts.tens);
+    const onesLabel = $("#place-counter p + p span");
+    if (onesLabel)
+      onesLabel.textContent = counts.ones === 1 ? "luźne bao" : "luźne bao";
     const nums = steamerEquation(game);
     const eq = $("#equation");
     eq.setAttribute("aria-label", nums);
@@ -92,7 +154,8 @@ export function createSteamerPlay(hooks: {
         const label = labels[i];
         const span = item.querySelector("span");
         if (label && span) span.textContent = label;
-        item.toggleAttribute("aria-current", i + 1 === current);
+        if (i + 1 === current) item.setAttribute("aria-current", "step");
+        else item.removeAttribute("aria-current");
       });
     const guesses = steamerGuesses(game.mission);
     document
@@ -112,11 +175,15 @@ export function createSteamerPlay(hooks: {
     $("#ticket-leaf").textContent = "10";
     $("#ticket-title").textContent = "Parowar na 10 bao";
     const packing = game.stage === "play";
+    const verifying = game.stage === "packed" || game.stage === "conserved";
     loose.forEach((button, id) => {
-      const visible = packing && game.board.loose.includes(id);
+      const visible =
+        (packing || game.stage === "conserved") && game.board.loose.includes(id);
       button.style.visibility = visible ? "visible" : "hidden";
       button.dataset["picked"] = String(game.selected === id);
-      button.dataset["hint"] = String(game.hint > 0 && game.board.loose[0] === id);
+      button.dataset["hint"] = String(
+        game.hint > 0 && game.board.loose[0] === id,
+      );
       button.setAttribute(
         "aria-label",
         visible ? `Luźne bao ${id + 1}` : "Luźne bao schowane",
@@ -125,13 +192,18 @@ export function createSteamerPlay(hooks: {
     });
     basket.forEach((button, slot) => {
       const occupant = game.board.basket[slot];
-      button.style.visibility = packing ? "visible" : "hidden";
+      const showBasket =
+        packing || game.stage === "conserved" || game.stage === "packed";
+      button.style.visibility = showBasket ? "visible" : "hidden";
       button.dataset["vacant"] = String(occupant === null);
       button.dataset["space"] = String(
-        packing && game.selected !== null && occupant === null,
+        packing && occupant === null && (game.selected !== null || counts.basket < 10),
       );
       button.dataset["hint"] = String(
         game.hint > 1 && occupant === null && packing,
+      );
+      button.dataset["pulse"] = String(
+        packing && occupant === null && counts.basket < 10,
       );
       button.setAttribute(
         "aria-label",
@@ -140,15 +212,14 @@ export function createSteamerPlay(hooks: {
     });
     tiers.forEach((button, tier) => {
       const visible =
-        Boolean(game.board.tiers[tier]) &&
-        (game.stage === "play" ||
-          game.stage === "packed" ||
-          game.stage === "conserved");
+        Boolean(game.board.tiers[tier]) && (packing || verifying);
       button.style.visibility = visible ? "visible" : "hidden";
-      button.dataset["hint"] = String(
-        visible && (game.stage === "packed" || game.hint > 0),
+      button.dataset["ready"] = String(visible && game.stage === "packed");
+      button.dataset["hint"] = String(visible && game.hint > 0 && game.stage === "packed");
+      button.setAttribute(
+        "aria-label",
+        `Pełne piętro ${tier + 1}, stuknij aby rozpakować`,
       );
-      button.setAttribute("aria-label", `Pełne piętro ${tier + 1}, stuknij aby rozpakować`);
       button.tabIndex = visible ? 0 : -1;
     });
     const check = $("#check");
@@ -161,11 +232,12 @@ export function createSteamerPlay(hooks: {
         game.stage === "conserved"
       ),
     );
+    check.classList.toggle("call", game.stage === "play" && full);
     $("#check span").textContent =
       game.stage === "packed" || game.stage === "conserved"
         ? "Dalej"
         : full
-          ? "Zamknij piętro"
+          ? "Zamknij piętro (10)"
           : "Sprawdź";
     $("#demo").hidden = !(game.stage === "play" && game.offerDemo && !full);
     const chip = $("#guess-chip");
@@ -173,7 +245,8 @@ export function createSteamerPlay(hooks: {
       (game.stage === "play" || game.stage === "packed") &&
       game.prediction !== null &&
       !game.confirmReset;
-    chip.hidden = !guessed || game.stage === "packed" || game.stage === "conserved";
+    chip.hidden =
+      !guessed || game.stage === "packed" || game.stage === "conserved";
     if (game.prediction === "unknown") chip.textContent = "Twój typ: nie wiem";
     else if (game.prediction !== null)
       chip.textContent = `Twój typ: ${game.prediction}`;
@@ -187,10 +260,26 @@ export function createSteamerPlay(hooks: {
       reveal.textContent = outcome.text;
       reveal.dataset["match"] = String(outcome.match);
     }
-    $("#place-counter").hidden =
-      !(game.stage === "play" || game.stage === "packed" || game.stage === "conserved") ||
-      game.confirmReset;
-    scene.draw(game.board);
+    const playing =
+      (game.stage === "play" ||
+        game.stage === "packed" ||
+        game.stage === "conserved") &&
+      !game.confirmReset;
+    $("#place-counter").hidden = !playing;
+    const meter = $("#steamer-meter");
+    meter.hidden = game.stage !== "play" || game.confirmReset;
+    meter.dataset["near"] = String(counts.basket >= 9 && counts.basket < 10);
+    meter.dataset["full"] = String(counts.basket === 10);
+    $("#steamer-count").textContent = String(counts.basket);
+    const glow = $("#steamer-glow");
+    glow.hidden = game.stage !== "play" || game.confirmReset;
+    glow.dataset["full"] = String(counts.basket === 10);
+    glow.dataset["near"] = String(counts.basket >= 9);
+    $("#ten-call").hidden = !(game.stage === "play" && full) || game.confirmReset;
+    $("#unpack-cue").hidden = game.stage !== "packed" || game.confirmReset;
+    document.body.dataset["flavor"] = game.mission.flavor;
+    document.body.dataset["fill"] = String(counts.basket);
+    scene.draw(game.board, undefined, fx());
   }
 
   function layout() {
@@ -199,11 +288,71 @@ export function createSteamerPlay(hooks: {
     render();
   }
 
+  function juice(prev: SteamerGame, action: SteamerAction) {
+    const fill = steamerCounts(game.board).basket;
+    const prevFill = steamerCounts(prev.board).basket;
+    if (action.type === "undo" || action.type === "cancelReset") {
+      puff();
+      return;
+    }
+    if (action.type === "tapLoose" && game.selected !== null) {
+      pickBun();
+      return;
+    }
+    if (
+      (action.type === "tapBasket" || action.type === "dragToBasket") &&
+      fill > prevFill
+    ) {
+      plop(fill);
+      const slot =
+        action.type === "tapBasket" ? action.slot : action.slot;
+      const spot = basket[slot];
+      if (spot) {
+        const box = spot.getBoundingClientRect();
+        burst(box.left + box.width / 2, box.top);
+      }
+      if (fill === 10 && tenPlayed !== game.mission.id + String(game.board.tiers.length)) {
+        tenPlayed = game.mission.id + String(game.board.tiers.length);
+        tenFanfare();
+        steam();
+        document.body.classList.add("ten", "puff");
+      }
+      return;
+    }
+    if (action.type === "seal" || (action.type === "check" && prevFill === 10)) {
+      knock();
+      steam();
+      if (game.stage === "packed") {
+        serveStamp();
+        document.body.classList.add("served", "happy");
+      }
+      return;
+    }
+    if (action.type === "unpack") {
+      chime();
+      steam();
+      return;
+    }
+    if (game.shake !== null) {
+      hmm();
+      return;
+    }
+    if (
+      action.type === "tapLoose" ||
+      action.type === "tapBasket" ||
+      action.type === "dragToBasket"
+    )
+      tapSoft();
+  }
+
   function dispatch(action: SteamerAction) {
     const prev = game;
     game = reduceSteamer(game, action);
-    if (game.mission !== prev.mission) scene.rebuild(game.board);
-    else scene.draw(game.board);
+    if (game.mission !== prev.mission) {
+      tenPlayed = "";
+      scene.rebuild(game.board, game.mission.flavor);
+    } else scene.draw(game.board, undefined, fx(prev));
+    juice(prev, action);
     render();
     if (prev.stage !== "packed" && game.stage === "packed") hooks.onPacked(game);
     if (game.stage === "choice" && prev.stage !== "choice") hooks.onChoice();
@@ -213,12 +362,83 @@ export function createSteamerPlay(hooks: {
 
   function start(mission: SteamerMission) {
     game = initialSteamer(mission);
-    scene.rebuild(game.board);
+    tenPlayed = "";
+    scene.rebuild(game.board, mission.flavor);
     layout();
     hooks.onChange();
   }
 
+  function hitLoose(target: EventTarget | null) {
+    if (!(target instanceof HTMLButtonElement)) return null;
+    if (!target.classList.contains("loose-bao")) return null;
+    const id = Number(target.dataset["bao"]);
+    return Number.isInteger(id) ? id : null;
+  }
+  function hitBasket(target: EventTarget | null) {
+    if (!(target instanceof HTMLButtonElement)) return null;
+    if (!target.classList.contains("basket-slot")) return null;
+    const slot = Number(target.dataset["basket"]);
+    return BASKET_SLOTS.includes(slot as BasketSlot) ? (slot as BasketSlot) : null;
+  }
+  function hitTier(target: EventTarget | null) {
+    if (!(target instanceof HTMLButtonElement)) return null;
+    if (!target.classList.contains("tier-spot")) return null;
+    const tier = Number(target.dataset["tier"]);
+    return tier === 0 || tier === 1 ? tier : null;
+  }
+
+  food.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || gesture) return;
+    if (game.stage !== "play" && game.stage !== "packed" && game.stage !== "conserved")
+      return;
+    const looseId = hitLoose(event.target);
+    const slot = hitBasket(event.target);
+    const tier = hitTier(event.target);
+    if (looseId === null && slot === null && tier === null) return;
+    gesture = {
+      pointer: event.pointerId,
+      kind: looseId !== null ? "loose" : slot !== null ? "basket" : "tier",
+      id: looseId ?? slot ?? tier ?? 0,
+      x: event.clientX,
+      y: event.clientY,
+      drag: false,
+    };
+    food.setPointerCapture(event.pointerId);
+    if (looseId !== null) scene.press(looseId);
+  });
+  food.addEventListener("pointermove", (event) => {
+    if (!gesture || event.pointerId !== gesture.pointer) return;
+    if (Math.hypot(gesture.x - event.clientX, gesture.y - event.clientY) > 16)
+      gesture.drag = true;
+    if (gesture.drag && gesture.kind === "loose")
+      scene.press(gesture.id, { x: event.clientX, y: event.clientY });
+  });
+  food.addEventListener("pointerup", (event) => {
+    if (!gesture || event.pointerId !== gesture.pointer) return;
+    const current = gesture;
+    gesture = undefined;
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    const slot = hitBasket(target);
+    if (current.kind === "loose" && current.drag && slot !== null) {
+      dispatch({ type: "dragToBasket", id: current.id, slot });
+      return;
+    }
+    if (current.kind === "loose" && !current.drag)
+      dispatch({ type: "tapLoose", id: current.id });
+    else if (current.kind === "basket" && !current.drag)
+      dispatch({ type: "tapBasket", slot: current.id as BasketSlot });
+    else if (current.kind === "tier" && !current.drag)
+      dispatch({ type: "unpack", tier: current.id });
+    else scene.press(null);
+  });
+  for (const name of ["pointercancel", "lostpointercapture"])
+    food.addEventListener(name, () => {
+      gesture = undefined;
+      scene.press(null);
+    });
+
   food.addEventListener("click", (event) => {
+    if (event.detail !== 0) return;
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) return;
     if (target.classList.contains("loose-bao")) {
