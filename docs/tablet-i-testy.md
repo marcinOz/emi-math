@@ -1,39 +1,39 @@
 # Tablet, głos, offline i testy
 
-[Wróć do README](../README.md) · [Budowanie i wydawanie](wydania.md)
+[Wróć do README](../README.md) · [Budowanie i wydawanie](wydania.md) · [Mapa restauracji](restaurant-roadmap.md)
 
-## Gra na tablecie
+## Uruchomienie na tablecie
 
-- Otwórz [wersję publiczną](https://marcinoz.github.io/emi-math/) w przeglądarce z WebGL 2 i dźwiękiem HTML5. Jeśli pojawi się komunikat o braku WebGL 2, sprawdź inną obsługiwaną przeglądarkę na tym urządzeniu. Wydanie nie ma płaskiego trybu zastępczego.
-- Stuknij wyspę, pracownię, kuchnię albo dymek, aby uruchomić lub powtórzyć głos. Przeglądarka zwykle wymaga gestu do odtwarzania. Narracja jest po polsku, ma podpisy, a muzyka cichnie podczas mowy. Przycisk głośnika wycisza narrację i efekty; gra pozostaje możliwa bez dźwięku.
-- Stuknij bao i wolne miejsce. Przeciąganie to skrót, nie warunek. Gra ma przyciski HTML z opisami, reaguje na zmianę orientacji i uwzględnia ustawienie ograniczenia ruchu. Nie wymaga długiego przytrzymania, gestów wielopalczastych ani klawiatury.
-- Do offline potrzebne jest pierwsze pełne pobranie z HTTPS, zanim wyłączysz sieć. Następnie otwieraj ten sam adres w tym samym profilu. W trybie prywatnym, po usunięciu danych witryny lub po zmianie urządzenia pobranie może być potrzebne ponownie. Nie otwieraj `index.html` z dysku ani ze zwykłego HTTP pod adresem LAN. Lokalny `localhost` lub `127.0.0.1` na urządzeniu uruchamiającym test to wyjątek przeglądarek dla podglądu.
-- Odświeżenie wraca na ekran tytułowy i nie wznawia planszy kuchni. Wygląd, pamiątki i trzy zapisy zostają na urządzeniu. Po aktualizacji zamknij wszystkie karty z grą, aby nowa wersja mogła przejąć obsługę. Wyczyszczenie danych witryny usuwa kopię offline.
+Źródła zawierają nową restaurację. [Publiczny build GitHub Pages](https://marcinoz.github.io/emi-math/) jest publikowany osobno i może nadal pokazywać poprzednią kuchnię. Do oceny nowej restauracji użyj odpowiednio udostępnionego buildu z bieżących źródeł. Przeglądarka wymaga WebGL 2. Gra ma duże przyciski dotykowe, polski głos i podpisy oraz przycisk wyciszenia. Odtwarzanie głosu może wymagać pierwszego gestu.
+
+Przed próbą offline pobierz kompletny build przez HTTPS. Następnie otwieraj ten sam adres i profil przeglądarki. `localhost` lub `127.0.0.1` są wyjątkami dla podglądu na tym samym urządzeniu. Plik `index.html` otwierany z dysku ani zwykły adres HTTP w sieci lokalnej nie są próbą service workera. Tryb dev nie rejestruje workera. Po aktualizacji zamknij wszystkie karty gry. Usunięcie danych przeglądarki usuwa zapis i kopię offline. Odświeżenie wraca na ekran tytułowy bez wznawiania zamówienia.
 
 ## Testy z katalogu głównego
 
-Zacznij od `npm ci` i `npm test`. Do prób gotowych paczek zbuduj `npm run build` i `npm run build:pages`. `npm run dev` korzysta z `src/index.html` i służy do szybkich testów podczas zmian; offline sprawdzaj w podglądzie skompilowanej paczki, nie w trybie dev.
+Użyj `npm ci` oraz poniższych poleceń. Do prób paczki najpierw zbuduj odpowiedni wariant. Przeglądarkowe scenariusze używają Playwright i zainstalowanego Google Chrome.
 
-| Polecenie lub plik | Co sprawdza |
-|---|---|
-| `npm test` | Uruchamia wszystkie trzy kontrole TypeScript i testy reguł przez `node:test`. Sprawdza karteczkę, przewidywanie, pasek kroków, niepoprawne gesty, równanie, zachowanie identyfikatorów bao, cofanie, podpowiedź wolnych miejsc, pokaz jednego ruchu, zablokowane pakowanie, restart z potwierdzeniem, nagrania, palety bao mango, jagód i matchy, zamówienia `8 + 5`, `9 + 3`, `7 + 3`, `6 + 4`, `9 + 5` i `9 + 6` oraz Parowary piętrowe `16`, `12` i `20`, w tym pakowanie, rozpakowanie i zachowanie liczby. |
-| `tests/contracts.ts` | Negatywne kontrakty kompilacji: m.in. dostawa ponad 5, pole poza planszą, przeciąganie bez celu oraz wybrane bao w zamkniętym koszyku. `@ts-expect-error` wykrywa poluzowanie kontraktu. |
-| `npm run tablet:pages` | Startuje własny lokalny podgląd `dist-pages` pod `/emi-math/`. Używa Playwright i zainstalowanego Google Chrome do prób karteczki, dotyku, cofania, anulowania, zmiany orientacji, wymiarów pól, głosu i wyciszenia. Sprawdza brak plików źródłowych w pamięci offline i przechodzi misję trzy razy offline, weryfikując głos, zakres bajtów MP3 (HTTP 206) oraz zapakowanie po odnalezieniu listków. |
-| `npm run tablet` | Odpowiednik dla `dist` z nagłówkami `firebase.json`, lokalnie bez wdrożenia. Opcjonalny argument wskazuje rozpakowaną paczkę z `firebase.json` i `dist`; w `tablet:pages` argument wskazuje katalog z samym statycznym buildem. |
-| `URL=http://127.0.0.1:4173 node tests/screens.mjs` | Przy działającym podglądzie zapisuje kadry do `test-results/`. |
-| `URL=http://127.0.0.1:4173 node tests/frames.mjs` | Przez minutę mierzy odstępy między klatkami przy aktywnej scenie. Podaje średnie FPS, percentyl 95 i udział odstępów do 34 ms. Nie mierzy czasu rozwiązania przez gracza. |
+| Polecenie lub plik                                 | Zakres                                                                                                                                                            |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                                         | Trzy kontrole TypeScript i testy `node:test`, w tym ceny, pomyłki, pojemność, wspólne i osobne partie, spójność przedmiotów, cofanie, wypłatę, zapisy i migrację. |
+| `npm run build`                                    | Kontrola typów i pakiet w `dist/` dla hostingu w katalogu głównym.                                                                                                |
+| `npm run build:pages`                              | Kontrola typów i pakiet w `dist-pages/` z podstawą `/emi-math/`.                                                                                                  |
+| `npm run tablet`                                   | Scenariusze dotyku i offline dla lokalnego buildu `dist/`, bez publikacji.                                                                                        |
+| `npm run tablet:pages`                             | Odpowiednie scenariusze dla lokalnego buildu Pages.                                                                                                               |
+| `URL=http://127.0.0.1:4173 node tests/screens.mjs` | Zapis kadrów przy działającym podglądzie do `test-results/`.                                                                                                      |
+| `URL=http://127.0.0.1:4173 node tests/frames.mjs`  | Pomiar odstępów klatek przy działającym podglądzie.                                                                                                               |
 
-Dla dwóch ostatnich skryptów przy podglądzie Pages ustaw w `URL` także `/emi-math/`. Nie publikuj plików z `test-results/`. Aby zweryfikować gotową paczkę, wykonaj `npm run tablet:pages -- /ścieżka/do/statycznych-plików` albo `npm run tablet -- /ścieżka/do/paczki-root`.
+Przy podglądzie Pages dodaj `/emi-math/` do `URL`. Nie publikuj wyników z `test-results/`. Opcjonalny argument `npm run tablet -- /ścieżka/do/paczki-root` wskazuje pakiet z `firebase.json` i `dist`, a `npm run tablet:pages -- /ścieżka/do/statycznych-plików` katalog z buildem Pages.
 
-## Kryteria odbioru na tablecie
+## Kryteria odbioru na docelowym tablecie
 
-To cele projektu. Publicznie sprawdzono działanie bez logowania, pełną misję i ponowne przejście offline w Chrome. Nie zastępuje to pomiaru na docelowym tablecie. Próbę przeprowadź w pionie i poziomie, z etui jeśli jest używane.
+To wymagania do sprawdzenia. Automatyczny Chrome nie potwierdza fizycznej próby na tablecie ani samodzielnej zabawy dziecka. Wykonaj próbę w pionie i poziomie, z etui, jeśli jest używane.
 
-| Obszar | Próba i próg |
-|---|---|
-| Kadr i matematyka | Sprawdź `8 + 5`, `9 + 3` i `10 + 2` przed zamknięciem w obu orientacjach (sześć ujęć), również bez koloru. Widać 10 gniazd, 13 osobnych bao i 5 listków. Niczego nie zasłania para, rant ani interfejs. Kontrast cyfr co najmniej 4,5:1, obrysu wyboru co najmniej 3:1. |
-| Dotyk | Cele co najmniej 56 × 56 pikseli CSS i odstępy co najmniej 8 pikseli. Na 20 celowych stuknięć przy krawędziach minimum 19 trafień w każdej orientacji. Anuluj dotyk, stuknij tło, obróć tablet podczas wyboru: zero podwójnych ruchów i zmian po anulowaniu. Dziecko może samodzielnie przesunąć i cofnąć bao. |
-| Reakcja i płynność | Na początku i po 10 minutach wykonaj dwie aktywne próby po 60 sekund z głosem i parą. W każdej co najmniej 95% dotknięć daje widoczną reakcję do 100 ms. Cel to 60 FPS, minimum średnio 30 FPS i co najmniej 95% odstępów nie dłuższych niż 34 ms. Bez utraty obrazu i stanu. |
-| Offline i ciągłość | Po pełnym pobraniu trzy razy otwórz grę w trybie samolotowym. Przejdź misję z głosem, sprawdź wyciszanie, obrót, uśpienie i wznowienie bez przeładowania. Obraz i zapis muszą odpowiadać planszy. Nie może być zależności od plików spoza aplikacji. |
+| Obszar             | Próba i próg                                                                                                                                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kadr i matematyka  | Sprawdź zamówienie jednego gościa oraz wspólną partię dwóch gości w obu orientacjach. Widać menu, karteczki, sześć miejsc tacki i dziesięć miejsc parowaru. Smaki są rozróżnialne bez samego koloru. Para ani interfejs nie zasłaniają przedmiotów. Kontrast cyfr co najmniej 4,5:1, obrysu wyboru co najmniej 3:1. |
+| Dotyk              | Cele co najmniej 56 × 56 px CSS, odstępy co najmniej 8 px. Na 20 celowych stuknięć przy krawędziach minimum 19 trafień w każdej orientacji. Anulowany dotyk i obrót nie wykonują podwójnego ruchu. Dziecko może samodzielnie przenieść i cofnąć bao.                                                                |
+| Reakcja i płynność | Na początku i po 10 minutach wykonaj dwie aktywne próby po 60 sekund z głosem i parą. W każdej co najmniej 95% dotknięć daje widoczną reakcję do 100 ms. Cel to 60 FPS, minimum średnio 30 FPS i co najmniej 95% odstępów nie dłuższych niż 34 ms.                                                                  |
+| Offline i ciągłość | Po pełnym pobraniu trzy razy otwórz grę w trybie samolotowym i obsłuż gościa. Sprawdź głos, wyciszenie, obrót, ograniczenie ruchu, uśpienie i wznowienie bez przeładowania. Obraz i zapis odpowiadają stanowi. Gra nie zależy od plików spoza aplikacji.                                                            |
+| Zabawa             | Bez coachingu obserwuj zrozumienie zamówienia, ceny, ruchu i poprawiania błędów. Po pięciu dostawach sprawdź, czy dziecko chce kolejną. Nie mierz czasu rozwiązania.                                                                                                                                                |
 
-Jeśli tablet nie daje rady, najpierw obniż rozdzielczość renderowania 3D, uprość cienie na rzecz tekstur, współdziel modele i ogranicz parę. Nie zmniejszaj przycisków ani ostrości HTML. Powtórz pomiar. Gdy problemem jest brak WebGL 2 lub utrzymująca się niska płynność, odłóż drugą dioramę i wróć do decyzji o zgodności lub dekoracjach.
+Jeśli tablet nie daje rady, najpierw zmniejsz rozdzielczość renderowania 3D, uprość cienie, współdziel modele i ogranicz parę. Nie zmniejszaj przycisków ani ostrości HTML. Powtórz pomiar.

@@ -2,11 +2,13 @@
 
 [Wróć do README](../README.md) · [Plan gry](plan-gry.md)
 
-## Wersja publiczna dziś
+## Źródła i wersja publiczna
 
-Gra nie wymaga konta. Nie prowadzi analityki, nie korzysta z kamery, mikrofonu, rozpoznawania mowy, lokalizacji, czatu ani modelu językowego. Polskie nagrania są gotowymi plikami, a stan planszy i cofanie żyją tylko w pamięci otwartej strony. Po przeładowaniu gra wraca na wyspę festiwalu.
+Nowa restauracja znajduje się w źródłach. Osobny build GitHub Pages może nadal zawierać poprzednią kuchnię. Gra nie wymaga konta. Nie prowadzi analityki, nie korzysta z kamery, mikrofonu, rozpoznawania mowy, lokalizacji, czatu ani modelu językowego. Polskie nagrania są gotowymi plikami. Bieżące zamówienia i cofanie żyją tylko w pamięci otwartej strony. Po przeładowaniu gra wraca na ekran tytułowy.
 
-W `localStorage` zostają klucze `kuchnia-bao:slots` oraz lustrzany `kuchnia-bao:progress`. Są w nich trzy zapisy gry. Każdy zapis trzyma: identyfikator ostatniej ukończonej karteczki albo parowara, listę ukończonych karteczek (`85`, `93`, `73`, `64`, `95`, `96`) i parowarów (`16`, `12`, `20`), wybrany wygląd organizatorki (fryzura, kolor włosów, kolor oczu, kolor stroju, przyjaciel), pamiątki i to, które z nich są założone, oraz czas ostatniej gry. Stary pojedynczy zapis przenosi się automatycznie do **Zapisu 1**. Pamiątki z kuchni zapisują się po ukończeniu trzech różnych zamówień spośród sześciu karteczek. Bambusowy parowarek zapisuje się po ukończeniu trzech parowarów piętrowych. Nie ma imienia, historii dotknięć, głosu, nastroju ani synchronizacji. Brak zapisu nie blokuje zabawy. Wyczyszczenie danych witryny usuwa te wpisy razem z kopią offline.
+W `localStorage` zostają klucze `kuchnia-bao:slots` i lustrzany `kuchnia-bao:progress`. Trzy lokalne zapisy zawierają wygląd i przyjaciela, pamiątki, ukończenia oraz czas ostatniej gry. Nowe źródła zapisują także saldo, zakupione dekoracje i postęp restauracji. Początkowa wersja nie oferuje jeszcze zakupów dekoracji. Dawne identyfikatory ukończeń są zachowane. Stary pojedynczy zapis przenosi się do **Zapisu 1**. Trzy różne zamówienia restauracji i starsze ukończenia liczą się do pamiątek kucharza. Za powtórną prawidłową dostawę restauracja nadal otrzymuje zapłatę.
+
+Brak imienia, historii dotknięć, głosu, nastroju i synchronizacji. Brak trwałego zapisu nie blokuje gry. Czyszczenie danych witryny usuwa lokalne zapisy i kopię offline.
 
 GitHub Pages udostępnia publiczne pliki przez HTTPS. Pobranie tych plików to zwykłe żądania do hostingu, odrębne od danych rozgrywki. Zasady przetwarzania danych technicznych przez usługodawcę opisuje [polityka prywatności GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 

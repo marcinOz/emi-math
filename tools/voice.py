@@ -1,4 +1,6 @@
 """Optional asset regeneration with Piper 1.9.2, pl_PL-gosia-medium and FFmpeg."""
+import json
+from pathlib import Path
 import subprocess
 import sys
 import wave
@@ -6,7 +8,7 @@ from io import BytesIO
 from piper import PiperVoice, SynthesisConfig
 
 voice = PiperVoice.load(sys.argv[1])
-for key, line in {
+festival = {
     "ticket85": "Pełny koszyk mieści dziesięć bao. W środku jest już osiem zwykłych bao. Na tacce czeka pięć bao z listkiem.",
     "ticket93": "Pełny koszyk mieści dziesięć bao. W środku jest już dziewięć zwykłych bao. Na tacce czeka trzy bao z listkiem.",
     "ticket94": "Pełny koszyk mieści dziesięć bao. W środku jest już dziewięć zwykłych bao. Na tacce czeka cztery bao z listkiem.",
@@ -97,7 +99,17 @@ for key, line in {
     "steamerempty": "Najpierw weź luźne bao.",
     "steamerspace": "W koszyku jest jeszcze miejsce.",
     "giftsteamer": "Kucharz daje Ci bambusowy parowarek!",
-}.items():
+}
+captions = json.loads(subprocess.check_output([
+    "node", "--experimental-strip-types", "--input-type=module", "-e",
+    "import { cues } from './src/restaurant/cues.ts'; console.log(JSON.stringify(cues))"
+]))
+restaurant = {f"bao-{key}": text for key, text in captions.items()}
+if not restaurant:
+    raise ValueError("Brak tekstów restauracji")
+for key, line in (restaurant if "--restaurant" in sys.argv else festival | restaurant).items():
+    if "--missing" in sys.argv and Path(f"public/voice/{key}.mp3").exists():
+        continue
     data = BytesIO()
     with wave.open(data, "wb") as wav:
         voice.synthesize_wav(

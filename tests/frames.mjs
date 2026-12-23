@@ -1,3 +1,4 @@
+import { welcome, enter, visit, coin, action } from "./restaurant-steps.mjs";
 // Local benchmark for an adult tester. No instrumentation ships with the game.
 import { chromium } from "playwright";
 const browser = await chromium.launch({
@@ -10,17 +11,18 @@ try {
     viewport: { width: 1024, height: 768 },
   });
   await p.goto(process.env.URL ?? "http://127.0.0.1:4173");
-  await p.waitForSelector(".spot");
-  const coords = await p.evaluate(() =>
-    [10, 8, 11, 9, "undo", "undo"].map((id) => {
-      const { x, y, width, height } = document
-        .querySelector(
-          typeof id === "number" ? `[data-slot="${id}"]` : "#" + id,
-        )
-        .getBoundingClientRect();
-      return [x + width / 2, y + height / 2];
-    }),
-  );
+  await enter(p);
+  await welcome(p);
+  for (const selector of [coin(5), coin(2), action("check-price")])
+    await p.locator(selector).tap();
+  const route = [
+    "mango",
+    "blueberry",
+    "matcha",
+    "steamer",
+    "packing",
+    "counter",
+  ];
   await p.evaluate(() => {
     window.framesMs = [];
     let last;
@@ -33,7 +35,7 @@ try {
   let i = 0;
   const start = Date.now();
   while (Date.now() - start < 60000) {
-    await p.touchscreen.tap(...coords[i++ % coords.length]);
+    await visit(p, route[i++ % route.length]);
     await p.waitForTimeout(720);
   }
   console.log(

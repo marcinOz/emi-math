@@ -1,4 +1,4 @@
-import type { Prompt } from "./missions";
+import type { Prompt } from "./lines";
 const narrate = new Audio();
 const audio = new AudioContext();
 const output = audio.createGain();
@@ -62,7 +62,10 @@ function marimba(
     const partial = audio.createGain();
     tone.type = type;
     tone.frequency.setValueAtTime(hz * ratio, t);
-    tone.frequency.exponentialRampToValueAtTime(hz * ratio * drop, t + duration);
+    tone.frequency.exponentialRampToValueAtTime(
+      hz * ratio * drop,
+      t + duration,
+    );
     partial.gain.value = amp;
     tone.connect(partial).connect(mix);
     tone.start(t);
@@ -71,7 +74,11 @@ function marimba(
 }
 function wood(level = 0.09, delay = 0) {
   const t = audio.currentTime + delay;
-  const noise = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.05), audio.sampleRate);
+  const noise = audio.createBuffer(
+    1,
+    Math.floor(audio.sampleRate * 0.05),
+    audio.sampleRate,
+  );
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++)
     data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
@@ -127,7 +134,8 @@ export function pickBun() {
   marimba(659, 0.18, 0.09, 0.01);
 }
 export function plop(count: number) {
-  const hz = pentatonic[Math.max(0, Math.min(pentatonic.length - 1, count - 1))] ?? 523;
+  const hz =
+    pentatonic[Math.max(0, Math.min(pentatonic.length - 1, count - 1))] ?? 523;
   wood(0.08);
   marimba(hz, 0.26, 0.12, 0.012, 0.97);
   marimba(hz * 2, 0.16, 0.035, 0.02);

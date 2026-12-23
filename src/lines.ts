@@ -1,4 +1,4 @@
-import type { Prompt } from "./missions";
+export type Prompt = Readonly<{ caption: string; recording: `${string}.mp3` }>;
 
 export const creatorLines = {
   intro: {
@@ -23,29 +23,6 @@ export const islandAwake = {
   caption:
     "Festiwal budzi się, bo pomogłaś. Możesz znowu pomóc w Kuchni Obłoczków i założyć pamiątki.",
   recording: "awake.mp3",
-} as const satisfies Prompt;
-
-export const kitchenIntro = {
-  caption:
-    "Tu jest Kuchnia Obłoczków. Pomóż kucharzowi, czerwonej pandzie, przygotować i spakować ciepłe bao dla gości festiwalu. Każdy czeka na swoje zamówienie! Ukończ trzy różne zamówienia, a dostaniesz pamiątki kucharza.",
-  recording: "kitchenland.mp3",
-} as const satisfies Prompt;
-
-export const predictChoices = {
-  caption: "Wybierz liczbę albo nie wiem.",
-  recording: "predictchoices.mp3",
-} as const satisfies Prompt;
-
-export const kitchenPick = {
-  caption:
-    "Wybierz zabawę. Możesz pakować zamówienia albo układać piętra parowara.",
-  recording: "kitchenpick.mp3",
-} as const satisfies Prompt;
-
-export const steamerIntro = {
-  caption:
-    "Tu układamy piętrowe parowary. Pełne piętro mieści dziesięć bao.",
-  recording: "steamerintro.mp3",
 } as const satisfies Prompt;
 
 export const titleWelcome = {

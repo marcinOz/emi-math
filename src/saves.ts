@@ -1,9 +1,4 @@
-import {
-  emptySave,
-  parseSave,
-  serializeSave,
-  type Save,
-} from "./festival.ts";
+import { emptySave, parseSave, serializeSave, type Save } from "./festival.ts";
 
 export const LEGACY_STORE = "kuchnia-bao:progress";
 export const SLOTS_STORE = "kuchnia-bao:slots";
@@ -27,23 +22,21 @@ export type SaveStorage = Pick<Storage, "getItem" | "setItem">;
 
 const memoryFallback = new Map<string, string>();
 
-function fallbackStorage(): SaveStorage {
-  return {
-    getItem: (key) => memoryFallback.get(key) ?? null,
-    setItem: (key, value) => {
-      memoryFallback.set(key, value);
-    },
-  };
-}
+const fallbackStorage: SaveStorage = {
+  getItem: (key) => memoryFallback.get(key) ?? null,
+  setItem: (key, value) => {
+    memoryFallback.set(key, value);
+  },
+};
 
 function resolveStorage(
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
 ): SaveStorage | null {
   if (storage) return storage;
   try {
-    return globalThis.localStorage ?? fallbackStorage();
+    return globalThis.localStorage ?? fallbackStorage;
   } catch {
-    return fallbackStorage();
+    return fallbackStorage;
   }
 }
 
@@ -68,9 +61,12 @@ export function isOccupied(save: Save | null | undefined): boolean {
   if (!save) return false;
   return Boolean(
     save.character ||
-      save.completed.length ||
-      save.keepsakes.length ||
-      save.lastFinished,
+    save.completed.length ||
+    save.keepsakes.length ||
+    save.lastFinished ||
+    save.restaurant.balance ||
+    save.restaurant.purchases.length ||
+    save.restaurant.progression.length,
   );
 }
 
@@ -118,9 +114,7 @@ export function mostRecentSlot(book: SaveBook): SlotIndex | null {
   return best;
 }
 
-function cloneSlots(
-  slots: SaveBook["slots"],
-): SaveBook["slots"] {
+function cloneSlots(slots: SaveBook["slots"]): SaveBook["slots"] {
   return [slots[0], slots[1], slots[2]];
 }
 
@@ -135,6 +129,11 @@ export function toSlotRecord(save: Save, lastPlayed = stampNow()): SlotRecord {
     character: save.character,
     keepsakes: [...save.keepsakes],
     wearing: [...save.wearing],
+    restaurant: {
+      ...save.restaurant,
+      purchases: [...save.restaurant.purchases],
+      progression: [...save.restaurant.progression],
+    },
     lastPlayed,
   };
 }
@@ -147,6 +146,11 @@ export function fromSlotRecord(record: SlotRecord | null): Save {
     character: record.character,
     keepsakes: [...record.keepsakes],
     wearing: [...record.wearing],
+    restaurant: {
+      ...record.restaurant,
+      purchases: [...record.restaurant.purchases],
+      progression: [...record.restaurant.progression],
+    },
   };
 }
 
@@ -168,11 +172,9 @@ export function parseBook(raw: string | null): SaveBook | null {
     };
     if (!Array.isArray(parsed.slots) || parsed.slots.length !== SLOT_COUNT)
       return null;
-    const slots = SLOT_INDEXES.map((slot) => parseSlot(parsed.slots?.[slot])) as [
-      SlotRecord | null,
-      SlotRecord | null,
-      SlotRecord | null,
-    ];
+    const slots = SLOT_INDEXES.map((slot) =>
+      parseSlot(parsed.slots?.[slot]),
+    ) as [SlotRecord | null, SlotRecord | null, SlotRecord | null];
     const book: SaveBook = {
       version: 2,
       activeSlot: isSlotIndex(parsed.activeSlot) ? parsed.activeSlot : null,
@@ -183,9 +185,13 @@ export function parseBook(raw: string | null): SaveBook | null {
     };
     if (book.activeSlot !== null && !slotOccupied(book, book.activeSlot))
       book.activeSlot = mostRecentSlot(book);
-    if (book.lastPlayedSlot !== null && !slotOccupied(book, book.lastPlayedSlot))
+    if (
+      book.lastPlayedSlot !== null &&
+      !slotOccupied(book, book.lastPlayedSlot)
+    )
       book.lastPlayedSlot = mostRecentSlot(book);
-    if (book.lastPlayedSlot === null) book.lastPlayedSlot = mostRecentSlot(book);
+    if (book.lastPlayedSlot === null)
+      book.lastPlayedSlot = mostRecentSlot(book);
     return book;
   } catch {
     return null;
@@ -205,6 +211,7 @@ export function serializeBook(book: SaveBook): string {
             character: slot.character,
             keepsakes: slot.keepsakes,
             wearing: slot.wearing,
+            restaurant: slot.restaurant,
             lastPlayed: slot.lastPlayed,
           }
         : null,
@@ -226,25 +233,35 @@ function writeLegacyMirror(storage: SaveStorage, save: Save) {
   storage.setItem(LEGACY_STORE, serializeSave(save));
 }
 
+let lastWriteOk = true;
+export function lastWriteSucceeded(): boolean {
+  return lastWriteOk;
+}
+
 export function writeBook(
   book: SaveBook,
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
 ) {
   const store = resolveStorage(storage);
-  if (!store) return;
+  if (!store) {
+    lastWriteOk = false;
+    return;
+  }
   try {
     store.setItem(SLOTS_STORE, serializeBook(book));
+    lastWriteOk = store !== fallbackStorage;
     const active =
       (book.activeSlot !== null ? book.slots[book.activeSlot] : null) ??
       (book.lastPlayedSlot !== null ? book.slots[book.lastPlayedSlot] : null);
     writeLegacyMirror(store, fromSlotRecord(active));
   } catch {
+    lastWriteOk = false;
     /* Missing storage never blocks play. */
   }
 }
 
 export function loadBook(
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
   now = new Date(),
 ): SaveBook {
   const store = resolveStorage(storage);
@@ -268,7 +285,7 @@ export function activeSave(book: SaveBook): Save {
 export function persistActive(
   book: SaveBook,
   save: Save,
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
   now = new Date(),
 ): SaveBook {
   const slot =
@@ -280,7 +297,7 @@ export function writeSlot(
   book: SaveBook,
   slot: SlotIndex,
   save: Save,
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
   now = new Date(),
 ): SaveBook {
   const slots = cloneSlots(book.slots);
@@ -298,7 +315,7 @@ export function writeSlot(
 export function activateSlot(
   book: SaveBook,
   slot: SlotIndex,
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
   now = new Date(),
 ): SaveBook {
   const current = book.slots[slot];
@@ -317,7 +334,7 @@ export function activateSlot(
 export function claimEmptySlot(
   book: SaveBook,
   slot: SlotIndex,
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
   now = new Date(),
 ): SaveBook | null {
   if (slotOccupied(book, slot)) return null;
@@ -326,7 +343,7 @@ export function claimEmptySlot(
 
 export function beginNewAdventure(
   book: SaveBook,
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
   now = new Date(),
 ): { book: SaveBook; slot: SlotIndex } | { book: SaveBook; full: true } {
   const slot = firstEmptySlot(book);
@@ -337,7 +354,7 @@ export function beginNewAdventure(
 export function eraseSlot(
   book: SaveBook,
   slot: SlotIndex,
-  storage: SaveStorage | null | undefined = globalThis.localStorage,
+  storage: SaveStorage | null | undefined = undefined,
 ): SaveBook {
   const slots = cloneSlots(book.slots);
   slots[slot] = null;
@@ -379,12 +396,7 @@ export function slotProgressSummary(save: Save): string {
   const orders = save.completed.length;
   const keeps = save.keepsakes.length;
   if (!orders && !keeps) return "Przygoda dopiero się zaczyna";
-  const orderText = polishCount(
-    orders,
-    "zamówienie",
-    "zamówienia",
-    "zamówień",
-  );
+  const orderText = polishCount(orders, "zamówienie", "zamówienia", "zamówień");
   const keepText = polishCount(keeps, "pamiątka", "pamiątki", "pamiątek");
   return `${orderText} · ${keepText}`;
 }

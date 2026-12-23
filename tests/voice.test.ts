@@ -6,24 +6,10 @@ import {
   creatorLines,
   islandAwake,
   islandIntro,
-  kitchenIntro,
-  kitchenPick,
-  predictChoices,
-  steamerIntro,
   titleNewAdventure,
   titleWelcome,
 } from "../src/lines.ts";
-import {
-  doneHit,
-  doneMiss,
-  doneUnknown,
-  eightPlusFive,
-  kitchenOrders,
-  ninePlusFive,
-  ninePlusSix,
-  sixPlusFour,
-} from "../src/missions.ts";
-
+import { cues } from "../src/restaurant/cues.ts";
 const voice = (name: string) =>
   existsSync(new URL(`../public/voice/${name}`, import.meta.url));
 
@@ -56,83 +42,23 @@ test("Festival Island and Cloud Kitchen story intros have matching recordings", 
   assert.match(islandIntro.caption, /pamiątki/);
   assert.equal(islandIntro.recording, "island.mp3");
   assert.equal(islandAwake.recording, "awake.mp3");
-  assert.match(kitchenIntro.caption, /Kuchnia Obłoczków/);
-  assert.match(kitchenIntro.caption, /czerwonej pandzie/);
-  assert.match(kitchenIntro.caption, /bao/);
-  assert.match(kitchenIntro.caption, /trzy różne zamówienia/);
-  assert.match(kitchenIntro.caption, /pamiątki kucharza/);
-  assert.equal(kitchenIntro.recording, "kitchenland.mp3");
-  assert.match(kitchenPick.caption, /parowara/);
-  assert.equal(kitchenPick.recording, "kitchenpick.mp3");
-  assert.match(steamerIntro.caption, /dziesięć bao/);
-  assert.equal(steamerIntro.recording, "steamerintro.mp3");
-  assert.equal(predictChoices.caption, "Wybierz liczbę albo nie wiem.");
-  assert.equal(predictChoices.recording, "predictchoices.mp3");
-  assert.match(titleWelcome.caption, /kontynuować/);
-  assert.match(titleNewAdventure.caption, /nową przygodę/);
-  assert.equal(titleWelcome.recording, "island.mp3");
-  assert.equal(titleNewAdventure.recording, "island.mp3");
-  assert.match(eightPlusFive.prompts.ticket.caption, /10 bao/);
-  assert.equal(eightPlusFive.prompts.predict.caption, "Ile bao będzie razem?");
-  assert.equal(eightPlusFive.prompts.predict.recording, "predict.mp3");
-  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-  assert.equal(main.includes("showIsland(true)"), true);
-  assert.equal(
-    main.includes("playAll([kitchenIntro, game.mission.prompts.ticket])"),
-    true,
-  );
-  assert.equal(main.includes("playAll([prompt(), predictChoices])"), true);
-  for (const recording of [
-    islandIntro.recording,
-    islandAwake.recording,
-    kitchenIntro.recording,
-    kitchenPick.recording,
-    steamerIntro.recording,
-    predictChoices.recording,
-    eightPlusFive.prompts.ticket.recording,
-    eightPlusFive.prompts.predict.recording,
-    "leavehint.mp3",
+  for (const prompt of [
+    islandIntro,
+    islandAwake,
+    titleWelcome,
+    titleNewAdventure,
   ]) {
-    assert.equal(voice(recording), true, recording);
+    assert.ok(voice(prompt.recording), prompt.recording);
   }
-  const html = readFileSync(new URL("../src/index.html", import.meta.url), "utf8");
-  assert.match(html, /pamiątki kucharza/);
-  assert.equal(main.includes("leavehint.mp3"), true);
-  assert.equal(
-    main.includes("playAll([kitchenIntro, game.mission.prompts.ticket])"),
-    true,
-  );
 });
 
-test("Solved-order Chef lines congratulate, encourage a near miss, or celebrate a shared discovery", () => {
-  assert.equal(doneHit.caption, "Gratulacje! Podałaś poprawną odpowiedź!");
-  assert.equal(doneHit.recording, "donehit.mp3");
-  assert.equal(doneMiss.caption, "Prawie! Teraz już znamy wynik!");
-  assert.equal(doneMiss.recording, "donemiss.mp3");
-  assert.equal(
-    doneUnknown.caption,
-    "Świetnie! Razem odkryliśmy poprawną odpowiedź!",
-  );
-  assert.equal(doneUnknown.recording, "doneunknown.mp3");
-  assert.equal(sixPlusFour.prompts.ticket.recording, "ticket64.mp3");
-  assert.equal(ninePlusFive.prompts.ticket.recording, "ticket95.mp3");
-  assert.equal(ninePlusFive.prompts.full.recording, "full95.mp3");
-  assert.equal(ninePlusSix.prompts.ticket.recording, "ticket96.mp3");
-  assert.equal(ninePlusSix.prompts.found.recording, "found76.mp3");
-  for (const mission of kitchenOrders) {
-    assert.equal(mission.prompts.done.recording, "doneunknown.mp3");
-    for (const { recording } of Object.values(mission.prompts)) {
-      assert.equal(voice(recording), true, recording);
-    }
-    assert.equal(mission.prompts.done.caption.includes("w koszyku i"), false);
-  }
-  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-  assert.equal(main.includes("kitchenPrompt(game)"), true);
-  for (const recording of [
-    doneHit.recording,
-    doneMiss.recording,
-    doneUnknown.recording,
-  ]) {
-    assert.equal(voice(recording), true, recording);
+test("Every restaurant cue has a Polish caption and a local MP3", () => {
+  for (const [key, caption] of Object.entries(cues)) {
+    assert.ok(caption.length > 4);
+    const audio = readFileSync(
+      new URL(`../public/voice/bao-${key}.mp3`, import.meta.url),
+    );
+    assert.ok(audio.length > 3000, key);
+    assert.equal(audio.subarray(0, 3).toString(), "ID3");
   }
 });

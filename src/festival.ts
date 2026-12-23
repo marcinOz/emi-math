@@ -12,6 +12,11 @@ export const kitchenEncore = ["64", "95", "96"] as const;
 const retiredOrders = { "94": "93", "76": "96" } as const;
 export const kitchenCatalog = [...kitchenRound, ...kitchenEncore] as const;
 export const steamerRound = ["16", "12", "20"] as const;
+export const restaurantOrders = [
+  "restaurant-solo-panda",
+  "restaurant-duo-panda",
+  "restaurant-duo-kitten",
+] as const;
 
 export type Hair = (typeof hairs)[number];
 export type HairColor = (typeof hairColors)[number];
@@ -37,6 +42,12 @@ export type Save = {
   character: Character | null;
   keepsakes: Keepsake[];
   wearing: Keepsake[];
+  restaurant: {
+    experience: number;
+    balance: number;
+    purchases: string[];
+    progression: string[];
+  };
 };
 
 export const defaultCharacter: Character = {
@@ -95,7 +106,11 @@ export const roundCopy = {
     "Możesz wrócić na wyspę. Pamiątki kucharza dostaniesz po ukończeniu trzech różnych zamówień.",
 } as const;
 
-const saveIds = [...kitchenCatalog, ...steamerRound] as const;
+const saveIds = [
+  ...kitchenCatalog,
+  ...steamerRound,
+  ...restaurantOrders,
+] as const;
 
 function canonicalSaveId(id: string): string {
   if (id === "94" || id === "76") return retiredOrders[id];
@@ -128,15 +143,18 @@ export function emptySave(): Save {
     character: null,
     keepsakes: [],
     wearing: [],
+    restaurant: { experience: 0, balance: 0, purchases: [], progression: [] },
   };
 }
 
 export function roundProgress(save: Save): {
-  done: CatalogOrder[];
+  done: (CatalogOrder | (typeof restaurantOrders)[number])[];
   left: number;
   complete: boolean;
 } {
-  const done = kitchenCatalog.filter((id) => save.completed.includes(id));
+  const done = [...kitchenCatalog, ...restaurantOrders].filter((id) =>
+    save.completed.includes(id),
+  );
   return {
     done,
     left: Math.max(0, kitchenRound.length - done.length),
@@ -159,7 +177,7 @@ function grandfatherKeepsakes(
   const owned = Array.isArray(parsedKeepsakes)
     ? parsedKeepsakes.filter(isKeepsake)
     : [];
-  const catalogDone = kitchenCatalog.filter((id) =>
+  const catalogDone = [...kitchenCatalog, ...restaurantOrders].filter((id) =>
     uniqueCompleted.includes(id),
   ).length;
   const roundDone =
@@ -222,6 +240,26 @@ export function parseSave(raw: string | null): Save {
             companion: savedLook.companion,
           }
         : null;
+    const rawRestaurant = parsed.restaurant;
+    const balance =
+      Number.isSafeInteger(rawRestaurant?.balance) &&
+      (rawRestaurant?.balance ?? -1) >= 0
+        ? rawRestaurant!.balance
+        : 0;
+    const purchases = Array.isArray(rawRestaurant?.purchases)
+      ? rawRestaurant.purchases.filter(
+          (value): value is string => typeof value === "string",
+        )
+      : [];
+    const progression = Array.isArray(rawRestaurant?.progression)
+      ? rawRestaurant.progression.filter(
+          (value): value is string =>
+            typeof value === "string" &&
+            restaurantOrders.includes(
+              value as (typeof restaurantOrders)[number],
+            ),
+        )
+      : [];
     return {
       lastFinished:
         typeof parsed.lastFinished === "string"
@@ -231,6 +269,16 @@ export function parseSave(raw: string | null): Save {
       character,
       keepsakes: keepsakeList,
       wearing: [...new Set(wearing)],
+      restaurant: {
+        balance,
+        experience:
+          Number.isSafeInteger(rawRestaurant?.experience) &&
+          rawRestaurant!.experience >= 0
+            ? Math.min(3, rawRestaurant!.experience)
+            : Math.min(3, new Set(progression).size),
+        purchases: [...new Set(purchases)],
+        progression: [...new Set(progression)],
+      },
     };
   } catch {
     return emptySave();
@@ -244,6 +292,7 @@ export function serializeSave(save: Save): string {
     character: save.character,
     keepsakes: save.keepsakes,
     wearing: save.wearing,
+    restaurant: save.restaurant,
   });
 }
 
@@ -283,7 +332,9 @@ export function completeOrder(
     ? save.completed
     : [...save.completed, orderId];
   const next = { ...save, lastFinished: orderId, completed };
-  const missing = orderKeepsakes.filter((item) => !save.keepsakes.includes(item));
+  const missing = orderKeepsakes.filter(
+    (item) => !save.keepsakes.includes(item),
+  );
   const gifts = roundProgress(next).complete ? missing : [];
   return {
     save: {
@@ -291,6 +342,32 @@ export function completeOrder(
       keepsakes: gifts.length ? [...save.keepsakes, ...gifts] : save.keepsakes,
     },
     gifts,
+  };
+}
+
+export function recordSale(
+  save: Save,
+  orderId: string,
+  balance: number,
+): { save: Save; gifts: Keepsake[] } {
+  if (
+    !restaurantOrders.includes(orderId as (typeof restaurantOrders)[number]) ||
+    !Number.isSafeInteger(balance) ||
+    balance < 0
+  )
+    return { save, gifts: [] };
+  const result = completeOrder(save, orderId);
+  return {
+    save: {
+      ...result.save,
+      restaurant: {
+        ...save.restaurant,
+        balance,
+        experience: Math.min(3, save.restaurant.experience + 1),
+        progression: [...new Set([...save.restaurant.progression, orderId])],
+      },
+    },
+    gifts: result.gifts,
   };
 }
 
