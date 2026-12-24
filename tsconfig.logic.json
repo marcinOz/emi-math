@@ -9,6 +9,7 @@
     "src/restaurant/model.ts",
     "src/restaurant/guidance.ts",
     "src/restaurant/orders.ts",
-    "src/restaurant/reducer.ts"
+    "src/restaurant/reducer.ts",
+    "src/dreambound/engine.ts"
   ]
 }

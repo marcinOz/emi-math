@@ -1,0 +1,272 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import {
+  createDuel,
+  createTutorial,
+  legalActions,
+  reduceDuel,
+  chooseAiAction,
+  parseDuel,
+  manaLimit,
+  type Action,
+  type State,
+  type CreatureId,
+} from "../src/dreambound/engine.ts";
+const play = (s: State, card: string, extra: Record<string, unknown> = {}) => {
+  const a = legalActions(s, s.currentPlayer).find(
+    (a) =>
+      a.type === "play" &&
+      s.players[a.player].hand[a.cardIndex] === card &&
+      Object.entries(extra).every(
+        ([k, v]) =>
+          JSON.stringify((a as unknown as Record<string, unknown>)[k]) ===
+          JSON.stringify(v),
+      ),
+  );
+  assert.ok(a, `no legal ${card}`);
+  return reduceDuel(s, a).state;
+};
+const c = (card: CreatureId, power: number, shield = false) => ({
+  card,
+  power,
+  shield,
+  moved: false,
+});
+test("seeded setup, save validation and illegal actions", () => {
+  const a = createDuel(42);
+  assert.deepEqual(a, createDuel(42));
+  assert.notDeepEqual(a, createDuel(43));
+  assert.equal(a.players.emi.hand.length, 5);
+  assert.equal(a.players.mimi.hand.length, 4);
+  assert.deepEqual(parseDuel(JSON.parse(JSON.stringify(a))), a);
+  assert.equal(parseDuel({ ...a, version: 2 }), null);
+  assert.equal(reduceDuel(a, { type: "end", player: "mimi" }).state, a);
+});
+test("card effects, shield, cake distribution and undo", () => {
+  let s = createDuel(1);
+  s.energy = 10;
+  s.players.emi.hand = ["fox", "cake", "mirror", "snowflake"];
+  s.players.emi.lanes[0] = [c("bee", 1), c("rabbit", 3)];
+  s.players.mimi.lanes[0] = [c("panda", 4, true)];
+  s = play(s, "fox");
+  assert.deepEqual(
+    s.players.emi.lanes[0]!.map((x) => x.power),
+    [2, 4, 2],
+  );
+  const cake = legalActions(s, "emi").find(
+    (a) =>
+      a.type === "play" &&
+      s.players.emi.hand[a.cardIndex] === "cake" &&
+      a.targets?.map((t) => t.index).join(",") === "0,0,0,1",
+  );
+  assert.ok(cake);
+  const before = structuredClone(s);
+  s = reduceDuel(s, cake).state;
+  assert.deepEqual(
+    s.players.emi.lanes[0]!.map((x) => x.power),
+    [5, 5, 2],
+  );
+  s = reduceDuel(s, { type: "undo", player: "emi" }).state;
+  assert.deepEqual(s.players, before.players);
+  assert.equal(s.energy, before.energy);
+  s = play(s, "mirror", { target: { player: "emi", lane: 0, index: 1 } });
+  assert.equal(s.players.emi.lanes[0]![1]!.power, 7);
+  s = play(s, "snowflake");
+  assert.equal(s.players.mimi.lanes[0]![0]!.power, 4);
+  assert.equal(s.players.mimi.lanes[0]![0]!.shield, false);
+});
+test("frog moves once, retreat and undo boundaries", () => {
+  let s = createDuel(2);
+  s.players.emi.lanes[0] = [c("frog", 2)];
+  s = reduceDuel(s, {
+    type: "move",
+    player: "emi",
+    fromLane: 0,
+    index: 0,
+    toLane: 1,
+  }).state;
+  assert.equal(
+    legalActions(s, "emi").some((a) => a.type === "move"),
+    false,
+  );
+  s = reduceDuel(s, {
+    type: "retreat",
+    player: "emi",
+    lane: 1,
+    index: 0,
+  }).state;
+  assert.equal(s.players.emi.discard.at(-1), "frog");
+  s = reduceDuel(s, { type: "end", player: "emi" }).state;
+  assert.equal(s.history.length, 0);
+  assert.equal(s.currentPlayer, "mimi");
+});
+test("complete deterministic AI games and tutorial terminate", () => {
+  for (const initial of [createDuel(12), createTutorial()]) {
+    let s = initial;
+    let steps = 0;
+    while (s.phase !== "finished" && steps++ < 500) {
+      const a = chooseAiAction(s, steps);
+      assert.ok(a);
+      assert.deepEqual(a, chooseAiAction(s, steps));
+      s = reduceDuel(s, a as Action).state;
+      assert.ok(parseDuel(s));
+    }
+    assert.equal(s.phase, "finished");
+    assert.ok(steps < 500);
+  }
+});
+
+test("all creature powers, apple, snowflake removal, and shuffled cake taps", () => {
+  for (const [card, power] of [
+    ["bee", 1],
+    ["chicken", 1],
+    ["rabbit", 3],
+    ["frog", 2],
+    ["dragon", 2],
+    ["panda", 4],
+    ["fox", 2],
+    ["bear", 6],
+  ] as const) {
+    let s = createDuel(1);
+    s.energy = 10;
+    s.players.emi.hand = [card];
+    s = play(s, card);
+    assert.equal(s.players.emi.lanes[0]![0]!.power, power);
+  }
+  let s = createDuel(1);
+  s.energy = 10;
+  s.players.emi.hand = ["apple", "snowflake", "cake"];
+  s.players.emi.lanes[0] = [c("bee", 1)];
+  s.players.emi.lanes[1] = [c("rabbit", 3)];
+  s.players.mimi.lanes[0] = [c("bee", 1)];
+  s = play(s, "apple");
+  assert.equal(s.players.emi.lanes[0]![0]!.power, 3);
+  s = play(s, "snowflake");
+  assert.equal(s.players.mimi.lanes[0]!.length, 0);
+  assert.deepEqual(s.players.mimi.discard, ["bee"]);
+  const targets = [
+    { player: "emi" as const, lane: 1, index: 0 },
+    { player: "emi" as const, lane: 0, index: 0 },
+    { player: "emi" as const, lane: 1, index: 0 },
+    { player: "emi" as const, lane: 0, index: 0 },
+  ];
+  s = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 1,
+    targets,
+  }).state;
+  assert.equal(s.players.emi.lanes[0]![0]!.power, 5);
+  assert.equal(s.players.emi.lanes[1]![0]!.power, 5);
+});
+test("act scoring grows chicken and tied regulation starts fixed tiebreak", () => {
+  let s = createDuel(1);
+  s.round = 3;
+  s.turnsThisRound = 1;
+  s.currentPlayer = "mimi";
+  s.initiative = "emi";
+  s.players.emi.lanes[0] = [c("chicken", 1)];
+  s.players.mimi.lanes[1] = [c("bear", 6)];
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  assert.deepEqual(s.scores, { emi: 1, mimi: 1 });
+  assert.equal(s.players.emi.lanes[0]![0]!.power, 2);
+  assert.equal(s.round, 4);
+  s.round = 9;
+  s.turnsThisRound = 1;
+  s.initiative = "emi";
+  s.currentPlayer = "mimi";
+  s.players.emi.lanes = [[], [], []];
+  s.players.mimi.lanes = [[], [], []];
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  assert.equal(s.phase, "tiebreak");
+  assert.equal(s.currentPlayer, "mimi");
+  assert.equal(s.energy, 5);
+  assert.deepEqual(s.players.emi.hand, [
+    "bee",
+    "rabbit",
+    "apple",
+    "snowflake",
+    "bear",
+  ]);
+  assert.equal(s.players.emi.lanes.length, 1);
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  s = reduceDuel(s, { type: "end", player: "emi" }).state;
+  assert.equal(s.winner, "shared");
+  assert.equal(s.phase, "finished");
+  assert.ok(parseDuel(s));
+});
+
+test("both players can deploy on their first turn across opening seeds", () => {
+  for (let seed = 0; seed < 1000; seed++) {
+    let state = createDuel(seed);
+    for (const player of ["emi", "mimi"] as const) {
+      assert.equal(state.currentPlayer, player);
+      assert.ok(
+        legalActions(state, player).some(
+          (a) =>
+            a.type === "play" &&
+            ["bee", "chicken", "rabbit", "frog", "dragon"].includes(
+              state.players[player].hand[a.cardIndex]!,
+            ),
+        ),
+        `seed ${seed}, ${player}`,
+      );
+      assert.equal(
+        state.players[player].deck.length + state.players[player].hand.length,
+        16,
+      );
+      state = reduceDuel(state, { type: "end", player }).state;
+    }
+  }
+});
+
+test("guided training uses the full duel rules and a deterministic opening", () => {
+  let s = createTutorial();
+  assert.deepEqual(s, createTutorial());
+  assert.deepEqual(s.players.emi.hand, [
+    "bee",
+    "apple",
+    "rabbit",
+    "frog",
+    "chicken",
+  ]);
+  assert.equal(s.players.emi.lanes.length, 3);
+  assert.equal(s.energy, 2);
+  s = play(s, "bee", { lane: 0 });
+  s = play(s, "apple", { target: { player: "emi", lane: 0, index: 0 } });
+  assert.equal(s.players.emi.lanes[0]![0]!.power, 3);
+  const rounds = new Set<number>();
+  let steps = 0;
+  while (s.phase !== "finished" && steps++ < 500) {
+    if (s.phase === "duel") rounds.add(s.round);
+    assert.equal(manaLimit(s), s.phase === "tiebreak" ? 5 : s.round + 1);
+    const action = chooseAiAction(s, steps);
+    assert.ok(action);
+    s = reduceDuel(s, action).state;
+    assert.ok(parseDuel(s));
+  }
+  assert.deepEqual([...rounds], [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(s.phase, "finished");
+});
+
+test("training draws normally and tied training reaches the standard tiebreak", () => {
+  let s = createTutorial();
+  s = reduceDuel(s, { type: "end", player: "emi" }).state;
+  assert.equal(s.players.mimi.hand.length, 5);
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  assert.equal(s.round, 2);
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  assert.equal(s.players.emi.hand.at(-1), "dragon");
+  assert.equal(s.energy, 3);
+  while (s.phase === "duel")
+    s = reduceDuel(s, { type: "end", player: s.currentPlayer }).state;
+  assert.equal(s.phase, "tiebreak");
+  assert.equal(manaLimit(s), 5);
+  assert.equal(s.players.emi.lanes.length, 1);
+  s = reduceDuel(s, { type: "end", player: s.currentPlayer }).state;
+  s = reduceDuel(s, { type: "end", player: s.currentPlayer }).state;
+  assert.equal(s.phase, "finished");
+  assert.equal(manaLimit(s), 5);
+  assert.ok(parseDuel(s));
+});

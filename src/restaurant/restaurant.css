@@ -743,7 +743,11 @@
   overflow: visible;
 }
 .r-modal .r-workbench {
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 /* Finger scrolling on tablets. The global reset in style.css gives every
    element `touch-action: none`, which also hit the panel and all of its cards,

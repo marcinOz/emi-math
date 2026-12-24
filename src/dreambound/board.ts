@@ -1,0 +1,856 @@
+import "./board.css";
+import {
+  CARDS,
+  chooseAiAction,
+  legalActions,
+  reduceDuel,
+  type Action,
+  type CardId,
+  type Creature,
+  type Player,
+  type State,
+  type Target,
+} from "./engine";
+import { summon } from "./summon";
+import { topHud, middleHud, helpStrip, manaHud } from "./hud";
+import { effects, hint, suggestedCard } from "./guidance";
+import { createTutorialGuide } from "./tutorial";
+import {
+  speak,
+  speakSequence,
+  stopVoice,
+  setMuted,
+  isMuted,
+} from "./narration";
+
+const names: Record<CardId, string> = {
+  bee: "Pszczoła",
+  chicken: "Kurczak",
+  rabbit: "Królik",
+  frog: "Żaba",
+  dragon: "Smok",
+  panda: "Panda",
+  fox: "Lis",
+  bear: "Niedźwiedź",
+  apple: "Jabłko",
+  snowflake: "Śnieżynka",
+  cake: "Tort",
+  mirror: "Lustro",
+};
+const artIndex: Record<CardId, number> = {
+  bee: 0,
+  chicken: 1,
+  rabbit: 2,
+  frog: 3,
+  dragon: 4,
+  panda: 5,
+  fox: 6,
+  bear: 7,
+  apple: 0,
+  snowflake: 1,
+  cake: 2,
+  mirror: 3,
+};
+const laneNames = ["Księżyc", "Gwiazda", "Słońce"];
+const laneIcons = ["☾", "✦", "☼"];
+const spritePos = (i: number) =>
+  `${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%`;
+const escape = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ]!,
+  );
+
+export function mountBoard(
+  root: HTMLElement,
+  initial: State,
+  save: (state: State) => void,
+  exit: () => void,
+  restart: (tutorial: boolean) => void,
+): () => void {
+  let state = initial;
+  let selected: number | null = null;
+  let cakeTargets: Target[] = [];
+  let modalKind = "";
+  let pointer: {
+    id: number;
+    index: number;
+    x: number;
+    y: number;
+    moved: boolean;
+    ghost?: HTMLElement;
+  } | null = null;
+  let aiTimer: ReturnType<typeof setTimeout> | null = null;
+  let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  let audioMuted = isMuted();
+  let summonCleanup: (() => void) | null = null;
+  const cardSound = new Audio(`${import.meta.env.BASE_URL}dreambound/card.mp3`);
+  cardSound.preload = "auto";
+  let status = "Wybierz kartę";
+  let scoreExplanation = "";
+  let scoreDetails = "";
+  let scoreComparisons: string[] = [];
+  let scoringPending = false;
+  let scoreCues: string[] = [];
+  let scoreValues: { emi: number; mimi: number; points: number }[] = [];
+  let modalOpen = false;
+  let tiebreakAcknowledged = false;
+  const asset = (n: string) => `${import.meta.env.BASE_URL}dreambound/${n}`;
+  const app = document.createElement("section");
+  app.className = "db-board-app";
+  app.style.setProperty("--db-sky", `url("${asset("sky.webp")}")`);
+  app.style.setProperty("--db-portraits", `url("${asset("portraits.webp")}")`);
+  root.replaceChildren(app);
+  const guide = state.tutorial
+    ? createTutorialGuide(
+        app,
+        () => state,
+        () => {
+          render();
+          scheduleAI();
+        },
+      )
+    : null;
+  const creatureArt = (c: Creature) =>
+    c.card === "dragon"
+      ? c.power >= 10
+        ? 9
+        : c.power >= 5
+          ? 8
+          : 4
+      : artIndex[c.card];
+  const cardKind = (id: CardId) =>
+    CARDS[id].power === undefined ? "zaklęcie" : "stworzenie";
+  const currentLegal = () =>
+    state.currentPlayer === "emi" ? legalActions(state, "emi") : [];
+  const apply = (action: Action) => {
+    const before = state;
+    const result = reduceDuel(state, action);
+    if (result.state === state || !result.events.length) return false;
+    state = result.state;
+    guide?.transition(before, state, action);
+    if (action.type === "undo") guide?.syncUndo(state);
+    selected = null;
+    cakeTargets = [];
+    const played = result.events.find(
+      (e) => e.type === "play" && e.player === "emi",
+    );
+    if (played && !audioMuted) {
+      cardSound.currentTime = 0;
+      void cardSound.play().catch(() => undefined);
+    }
+    status =
+      result.events
+        .map((e) =>
+          e.type === "score"
+            ? "Punktowanie źródła"
+            : e.message ||
+              (e.card ? `${names[e.card]} — ` : "") +
+                ({
+                  play: "zagrano",
+                  move: "Żaba przeskoczyła",
+                  retreat: "Stworzenie wycofane",
+                  undo: "Cofnięto ruch",
+                  end: "Tura zakończona",
+                  score: "Punktowanie źródła",
+                  round: "Nowa runda",
+                  tiebreak: "Dogrywka!",
+                  finish: "Pojedynek zakończony",
+                  removed: "Stworzenie zniknęło",
+                }[e.type] || ""),
+        )
+        .filter(Boolean)
+        .join(" · ") || status;
+    if (
+      action.type === "end" &&
+      before.turnsThisRound === 1 &&
+      before.phase === "duel" &&
+      [3, 6, 9].includes(before.round)
+    ) {
+      const points = before.round === 9 ? 2 : 1;
+      const details = before.players.emi.lanes.map((lane, i) => {
+        const a = lane.reduce((n, c) => n + c.power, 0);
+        const b = before.players.mimi.lanes[i]!.reduce(
+          (n, c) => n + c.power,
+          0,
+        );
+        return `${laneNames[i]}: Emi ${a}, Mimi ${b} — ${a === b ? "remis, bez punktów" : `${a > b ? "Emi" : "Mimi"} +${points} pkt`}`;
+      });
+      scoreValues = before.players.emi.lanes.map((lane, i) => ({
+        emi: lane.reduce((sum, c) => sum + c.power, 0),
+        mimi: before.players.mimi.lanes[i]!.reduce(
+          (sum, c) => sum + c.power,
+          0,
+        ),
+        points,
+      }));
+      scoreCues = before.players.emi.lanes.map((lane, i) => {
+        const a = lane.reduce((sum, c) => sum + c.power, 0);
+        const b = before.players.mimi.lanes[i]!.reduce(
+          (sum, c) => sum + c.power,
+          0,
+        );
+        return a === b ? "scoreNone" : a > b ? "scoreEmi" : "scoreMimi";
+      });
+      scoreComparisons = details.map((detail) => detail.split(" — ")[0]!);
+      scoreExplanation = `Po rundzie ${before.round} porównano moc każdego źródła: ${points} pkt za wygraną, zero za remis.`;
+      scoreDetails = details
+        .map((detail) => `<li>${escape(detail)}</li>`)
+        .join("");
+    }
+    scoringPending =
+      action.type === "end" &&
+      before.turnsThisRound === 1 &&
+      before.phase === "duel" &&
+      [3, 6, 9].includes(before.round) &&
+      !!guide &&
+      !guide.isSkipped();
+    save(state);
+    summonCleanup?.();
+    summonCleanup = null;
+    modalOpen = false;
+    modalKind = "";
+    render();
+    if (
+      played?.card &&
+      CARDS[played.card].power !== undefined &&
+      played.lane !== undefined
+    ) {
+      const target = app.querySelector<HTMLElement>(
+        `[data-testid="slot-emi-${played.lane}-${(state.players.emi.lanes[played.lane]?.length || 1) - 1}"]`,
+      );
+      if (target)
+        summonCleanup = summon(
+          app,
+          played.card as Creature["card"],
+          target,
+          state.players.emi.lanes[played.lane]?.at(-1)?.power || 1,
+        );
+    }
+    const scored =
+      action.type === "end" &&
+      before.turnsThisRound === 1 &&
+      before.phase === "duel" &&
+      [3, 6, 9].includes(before.round);
+    const afterScoring = () => {
+      if (state.phase === "tiebreak" && before.phase !== "tiebreak")
+        showTiebreak();
+      else if (state.phase === "finished") {
+        stopVoice();
+        showResult();
+      }
+    };
+    if (scored) showScore(afterScoring);
+    else afterScoring();
+    scheduleAI();
+    return true;
+  };
+  const targetFor = (p: Player, lane: number, index: number): Target => ({
+    player: p,
+    lane,
+    index,
+  });
+  const modal = (title: string, body: string, footer = "") => {
+    if (aiTimer) clearTimeout(aiTimer);
+    modalOpen = true;
+    const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
+    veil.innerHTML = `<section class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-modal-title"><h2 id="db-modal-title">${title}</h2><div>${body}</div><div class="db-modalfoot">${footer}<button class="db-iconbutton" data-close-modal>Wróć do gry</button></div></section>`;
+    veil.classList.add("open");
+    veil.querySelector<HTMLElement>("[data-close-modal]")?.focus();
+  };
+  const closeModal = () => {
+    const veil = app.querySelector<HTMLElement>('[data-testid="modal"]');
+    veil?.classList.remove("open");
+    modalKind = "";
+    modalOpen = false;
+    scheduleAI();
+  };
+  const showToast = (msg: string) => {
+    const t = app.querySelector<HTMLElement>('[data-testid="toast"]');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1900);
+  };
+  function render(): void {
+    const me = state.players.emi;
+    const selectedPlays =
+      selected === null
+        ? []
+        : currentLegal().filter(
+            (action) => action.type === "play" && action.cardIndex === selected,
+          );
+    const renderSide = (p: Player) => {
+      const side = state.players[p];
+      return `<div class="db-track" data-testid="track-${p}">${side.lanes
+        .map((lane, l) => {
+          const sum = lane.reduce((n, c) => n + c.power, 0);
+          const otherSum = state.players[p === "emi" ? "mimi" : "emi"].lanes[
+            l
+          ]!.reduce((n, c) => n + c.power, 0);
+          const lead =
+            sum === otherSum ? "remis" : sum > otherSum ? "przewaga" : "za";
+          return `<div class="db-source" data-testid="lane-${p}-${l}"><div class="db-sourcehead"><span class="icon">${laneIcons[l] || "✧"}</span><span class="label">${laneNames[l] || "Źródło"}</span><b class="power" aria-label="Moc na źródle: ${sum}">MOC ${sum}</b><span class="db-lanelead ${lead}" aria-label="${lead === "remis" ? "Remis między Emi i Mimi" : lead === "przewaga" ? `Przewaga ${p === "emi" ? "Emi" : "Mimi"}` : `Mniejsza moc ${p === "emi" ? "Emi" : "Mimi"}`}">${lead === "remis" ? "=" : lead === "przewaga" ? "↑" : "↓"}</span><button type="button" class="db-listena" data-listen-lane="${l}" aria-label="Słuchaj o ${laneNames[l] || "źródle"}">🔊</button></div><div class="db-sockets">${Array.from(
+            { length: 3 },
+            (_, i) => {
+              const c = lane[i];
+              const legal = selectedPlays.some(
+                (a) =>
+                  a.type === "play" &&
+                  ((a.target?.player === p &&
+                    a.target.lane === l &&
+                    a.target.index === i) ||
+                    a.targets?.some(
+                      (target) =>
+                        target.player === p &&
+                        target.lane === l &&
+                        target.index === i,
+                    ) ||
+                    (!a.target &&
+                      !a.targets &&
+                      p === "emi" &&
+                      a.lane === l &&
+                      i >= lane.length)),
+              );
+              const art = c ? creatureArt(c) : 0;
+              const label = c
+                ? `${names[c.card]}, siła ${c.power}${c.shield ? ", tarcza aktywna" : ""}${c.moved ? ", ruch wykorzystany" : ""}`
+                : "wolne miejsce";
+              return `<button type="button" class="db-socket ${c ? "filled" : ""} ${legal ? "legal" : ""}" data-side="${p}" data-lane="${l}" data-index="${i}" data-testid="slot-${p}-${l}-${i}" aria-label="${p === "emi" ? "Emi" : "Mimi"}, ${laneNames[l] || "Źródło"}, ${label}" >${c ? `<span class="db-socketart" style="background-image:url('${asset("portraits.webp")}');background-position:${spritePos(art)}"></span><span class="db-socketpower">${c.power}</span>${c.shield ? '<span class="db-shield">🛡</span>' : ""}` : ""}</button>`;
+            },
+          ).join("")}</div></div>`;
+        })
+        .join("")}</div>`;
+    };
+    const active = state.currentPlayer === "emi" ? "Twoja tura" : "Ruch Mimi";
+    app.innerHTML = `<div class="db-stars"></div><main class="db-app"><header class="db-top"><div class="db-brand">Dreambound <em>POJEDYNEK</em></div><div class="db-topright">${topHud(state)}<button class="db-iconbutton" data-testid="audio" type="button" aria-label="Włącz lub wyłącz dźwięki">${audioMuted ? "🔇" : "🔊"}</button><button class="db-iconbutton" data-testid="exit" type="button" aria-label="Wróć do menu">Menu</button></div></header>
+      <div class="db-title"><div class="db-eyebrow">${state.phase === "tiebreak" ? "Jedno źródło rozstrzygnie remis" : "Przyjaźń ponad zwycięstwo"}</div><h1>Bitwa pod gwiazdami</h1><div class="db-subtitle" data-testid="${state.phase === "finished" ? "winner" : "player"}">${state.phase === "finished" ? winnerText() : active}</div></div>
+      <section class="db-board" aria-label="Plansza pojedynku"><div class="db-player"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-position:${spritePos(11)}"></div></div><div><div class="db-name">Mimi</div><div class="db-role">Strażniczka snów</div></div></div>${renderSide("mimi")}<div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Punkty</span></div><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty Mimi"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div></div>
+      ${middleHud(state)}
+      <div class="db-player bottom"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-position:${spritePos(10)}"></div></div><div><div class="db-name">Emi</div><div class="db-role">Wędrowniczka</div></div></div>${renderSide("emi")}<div class="db-score"><strong data-testid="score-emi">${String(state.scores.emi).padStart(2, "0")}</strong><span>Punkty</span></div></div></section>
+      ${guide?.paused() && selected === null ? "" : helpStrip(guide?.paused() ? "" : hint(state, selected), preview())}<div class="db-actionrow"><button class="db-action" data-testid="end-turn" ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""}>${state.phase === "finished" ? "Pojedynek zakończony" : "Zakończ turę"}</button><span class="db-status" data-testid="status" aria-live="polite">${escape(status)}</span></div>
+      <div class="db-hand-area"><div class="db-mydeck" aria-label="Karty w talii Emi"><span class="db-deck-stack"></span><b class="db-deck-count">${me.deck.length}</b></div><div class="db-hands" data-testid="hand" aria-label="Twoje karty" style="--count:${me.hand.length}">${me.hand
+        .map((id, i) => {
+          const c = CARDS[id];
+          const power =
+            c.power ??
+            (id === "apple"
+              ? "+2"
+              : id === "snowflake"
+                ? "−2"
+                : id === "cake"
+                  ? "+4"
+                  : "↗");
+          const art = artIndex[id];
+          const disabled = c.cost > state.energy && state.phase !== "tiebreak";
+          return `<button type="button" class="db-card ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt ${c.cost}, ${cardKind(id)} ${power}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="background-image:url('${asset(CARDS[id].power === undefined ? "spells.webp" : "portraits.webp")}');background-size:${CARDS[id].power === undefined ? "200% 200%" : "400% 300%"};background-position:${CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art)}"></span><span class="db-cost">${c.cost}</span><span class="db-badge">${power}</span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span></button>`;
+        })
+        .join("")}</div>${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
+      <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div></main><div class="db-toast" data-testid="toast" role="status"></div><div class="db-veil" data-testid="modal"></div>`;
+    bind();
+    if (!scoringPending) guide?.render();
+  }
+  function preview(): string {
+    const id = selected === null ? undefined : state.players.emi.hand[selected];
+    if (!id) return "";
+    const spell = CARDS[id].power === undefined;
+    const art = artIndex[id];
+    const position = spell
+      ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%`
+      : spritePos(art);
+    const power = spell ? "zaklęcie" : `moc ${CARDS[id].power}`;
+    return `<span class="db-preview-art" style="background-image:url('${asset(spell ? "spells.webp" : "portraits.webp")}');background-size:${spell ? "200% 200%" : "400% 300%"};background-position:${position}"></span><div><b>${names[id]} · koszt ${CARDS[id].cost} · ${power}</b><span>${effects[id]}</span><button type="button" class="db-listena" data-listen-preview="${id}" aria-label="Posłuchaj opisu karty ${names[id]}" style="width:44px;height:44px">🔊</button></div>`;
+  }
+  function showScore(done: () => void): void {
+    if (!state.tutorial || guide?.isSkipped()) {
+      modal(
+        "Punktowanie źródeł",
+        `<p>${escape(scoreExplanation)}</p><ul>${scoreDetails}</ul><p>Wynik: Emi ${state.scores.emi} · Mimi ${state.scores.mimi}</p>`,
+      );
+      if (state.phase === "finished" || state.phase === "tiebreak") done();
+      return;
+    }
+    let index = 0;
+    const show = () => {
+      if (index < scoreComparisons.length) {
+        speak(index === 0 ? "lesson-scoring" : index === 1 ? "star" : "sun");
+        const value = scoreValues[index]!;
+        modal(
+          "Porównujemy źródła",
+          `<div class="db-score-lesson"><div class="db-score-symbol">${laneIcons[index]} <span>${laneNames[index]}</span></div><p>Porównaj moce. Punkty zobaczymy za chwilę.</p><div class="db-score-versus"><div><span class="db-score-portrait emi"></span><b>Emi</b><strong>${value.emi}</strong></div><em>kontra</em><div><span class="db-score-portrait mimi"></span><b>Mimi</b><strong>${value.mimi}</strong></div></div></div>`,
+          '<button class="db-action" data-score-next>Dalej</button>',
+        );
+      } else {
+        if (scoreValues[0]?.points !== 2)
+          speakSequence(...scoreCues.map((cue) => "lesson-" + cue));
+        const results = scoreValues
+          .map(
+            (value, i) =>
+              `<div class="db-score-award"><b>${laneIcons[i]} ${laneNames[i]}</b><span>${value.emi === value.mimi ? "Remis · bez punktów" : `${value.emi > value.mimi ? "Emi" : "Mimi"} <strong>💎 +${value.points}</strong>`}</span></div>`,
+          )
+          .join("");
+        modal(
+          "Punktowanie źródeł",
+          `<p>${escape(scoreExplanation)}</p><div class="db-score-awards">${results}</div><p>Wynik: Emi ${state.scores.emi} · Mimi ${state.scores.mimi}</p>`,
+          '<button class="db-action" data-score-finish>Gotowe</button>',
+        );
+      }
+      modalKind = "tutorial-score";
+      app.querySelector("[data-close-modal]")?.remove();
+      app.querySelector("[data-score-next]")?.addEventListener("click", () => {
+        index++;
+        show();
+      });
+      app
+        .querySelector("[data-score-finish]")
+        ?.addEventListener("click", () => {
+          closeModal();
+          scoringPending = false;
+          render();
+          done();
+          scheduleAI();
+        });
+    };
+    show();
+  }
+  function showTiebreak(): void {
+    if (state.tutorial && !guide?.isSkipped())
+      speakSequence("lesson-tie", "lesson-tieRules");
+    modalKind = "tiebreak";
+    modal(
+      `Remis ${state.scores.emi} : ${state.scores.mimi} · Dogrywka`,
+      `<p>Po dziewięciu rundach punkty są równe. ${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>Teraz gracie tylko o Księżyc. Każda z was ma 5 punktów many i taki sam zestaw kart. Mimi zaczyna; każda z was ma tylko jedną dodatkową turę. Większa moc wygrywa; jeśli moce będą równe, zwyciężacie wspólnie.</p>`,
+    );
+  }
+  function selectCard(index: number): void {
+    if (state.currentPlayer !== "emi" || state.phase === "finished") return;
+    const card = state.players.emi.hand[index];
+    if (!card) return;
+    if (guide && !guide.allows("card", card)) return;
+    guide?.performed("card");
+    if (selected === index) {
+      const spell = CARDS[card].power === undefined;
+      const art = artIndex[card];
+      const position = spell
+        ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%`
+        : spritePos(art);
+      speak(card);
+      modal(
+        `${names[card]} · koszt ${CARDS[card].cost}`,
+        `<div class="db-inspect-card"><span class="db-inspect-art" style="background-image:url('${asset(spell ? "spells.webp" : "portraits.webp")}');background-size:${spell ? "200% 200%" : "400% 300%"};background-position:${position}"></span><p>${effects[card]}</p></div>`,
+        `<button class="db-action secondary" data-listen="${card}">🔊 Posłuchaj</button>`,
+      );
+      return;
+    }
+    selected = index;
+    if (!guide?.paused()) speak(card);
+    cakeTargets = [];
+    const legal = legalActions(state, "emi").filter(
+      (a) => a.type === "play" && a.cardIndex === index,
+    );
+    if (!legal.length) status = `${names[card]}: za mało many albo brak celu`;
+    else
+      status =
+        card === "cake"
+          ? "Tort: wybierz cztery punkty wśród swoich stworzeń"
+          : CARDS[card].power !== undefined
+            ? "Wybierz wolne miejsce Emi"
+            : card === "snowflake"
+              ? "Wybierz stworzenie Mimi"
+              : `${names[card]}: wybierz swoje stworzenie`;
+    render();
+  }
+  function winnerText(): string {
+    return state.winner === "shared"
+      ? "Wspólne zwycięstwo!"
+      : state.winner === "emi"
+        ? "Emi wygrywa pojedynek!"
+        : "Mimi wygrywa pojedynek!";
+  }
+  function showResult(): void {
+    if (state.tutorial && !guide?.isSkipped())
+      speak(
+        `lesson-${state.winner === "shared" ? "shared" : state.winner === "emi" ? "win" : "loss"}`,
+      );
+    const tie = state.players.emi.lanes.length === 1;
+    const text =
+      state.winner === "shared"
+        ? "Wasze moce zrównały się. Świętujcie wspólne zwycięstwo!"
+        : state.winner === "emi"
+          ? tie
+            ? "Emi miała większą moc na Księżycu w dogrywce."
+            : "Emi zdobyła więcej punktów na źródłach."
+          : tie
+            ? "Mimi miała większą moc na Księżycu w dogrywce."
+            : "Mimi zdobyła więcej punktów na źródłach.";
+    modal(
+      winnerText(),
+      `<p>${text}</p>${tie ? "<p>Poniżej przypominamy punktowanie po rundzie 9, przed dogrywką.</p>" : ""}<p>${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>${tie ? "Wynik po dogrywce" : "Wynik"}: Emi ${state.scores.emi} · Mimi ${state.scores.mimi}</p>`,
+      `<button class="db-action" data-result-replay>Zagraj ponownie</button><button class="db-action secondary" data-result-exit>Wróć do menu</button>`,
+    );
+    app
+      .querySelector<HTMLElement>("[data-result-replay]")
+      ?.addEventListener("click", () => restart(state.tutorial));
+    app
+      .querySelector<HTMLElement>("[data-result-exit]")
+      ?.addEventListener("click", exit);
+  }
+  function pickSlot(p: Player, lane: number, index: number): void {
+    if (state.currentPlayer !== "emi" || state.phase === "finished") return;
+    if (guide && !guide.allows("slot", lane, index)) return;
+    if (guide && p !== "emi" && guide.paused()) return;
+    if (selected === null) {
+      const c = state.players[p].lanes[lane]?.[index];
+      if (c) {
+        speak(c.card);
+        modalKind = `creature:${lane}:${index}`;
+        modal(
+          `${names[c.card]} · siła ${c.power}`,
+          `<p>${p === "emi" ? "Emi" : "Mimi"} na źródle ${laneNames[lane] || "Snu"}. ${effects[c.card]} ${c.shield ? "Tarcza Pandy jest aktywna." : ""} ${c.card === "frog" && !c.moved ? "Żaba może jeszcze przeskoczyć do sąsiedniego źródła." : ""}</p>`,
+          `<button class="db-action secondary" data-listen="${c.card}">🔊 Posłuchaj</button>` +
+            (p === "emi"
+              ? `<button class="db-action secondary" data-modal-retreat>Wycofaj stworzenie</button>${c.card === "frog" && !c.moved ? '<button class="db-action" data-modal-move>Przesuń żabę</button>' : ""}`
+              : ""),
+        );
+        return;
+      }
+    }
+    const cardIndex = selected as number;
+    const id = state.players.emi.hand[cardIndex];
+    if (!id) return;
+    if (id === "cake") {
+      const t = targetFor(p, lane, index);
+      if (p !== "emi" || !state.players.emi.lanes[lane]?.[index]) {
+        showToast("Tort wzmacnia tylko stworzenia Emi");
+        return;
+      }
+      cakeTargets.push(t);
+      status = `Tort: ${cakeTargets.length} z 4 punktów rozdzielono`;
+      if (cakeTargets.length === 4) {
+        const count = (items: Target[], t: Target) =>
+          items.filter(
+            (x) =>
+              x.player === t.player && x.lane === t.lane && x.index === t.index,
+          ).length;
+        const action = legalActions(state, "emi").find(
+          (a) =>
+            a.type === "play" &&
+            a.cardIndex === cardIndex &&
+            a.targets?.length === 4 &&
+            cakeTargets.every(
+              (t) => count(a.targets || [], t) === count(cakeTargets, t),
+            ),
+        );
+        if (action) apply(action);
+        else showToast("Ten podział tortu nie jest dostępny");
+      } else render();
+      return;
+    }
+    const action = legalActions(state, "emi").find(
+      (a) =>
+        a.type === "play" &&
+        a.cardIndex === cardIndex &&
+        ((a.target?.player === p &&
+          a.target.lane === lane &&
+          a.target.index === index) ||
+          (!a.target &&
+            !a.targets &&
+            p === "emi" &&
+            a.lane === lane &&
+            index >= (state.players.emi.lanes[lane]?.length ?? 0))),
+    );
+    if (action) {
+      guide?.performed("slot");
+      apply(action);
+      return;
+    }
+    if (p === "emi" && state.players.emi.lanes[lane]?.[index]) {
+      const c = state.players.emi.lanes[lane][index]!;
+      modalKind = `creature:${lane}:${index}`;
+      modal(
+        `${names[c.card]} · siła ${c.power}`,
+        `<p>${effects[c.card]} Źródło ${laneNames[lane] || "Snu"} · ${c.shield ? "tarcza aktywna" : "bez tarczy"}${c.card === "frog" && !c.moved ? " · żaba może jeszcze przeskoczyć" : ""}</p>`,
+        `<button class="db-action secondary" data-modal-retreat>Wycofaj stworzenie</button>${c.card === "frog" && !c.moved ? '<button class="db-action" data-modal-move>Przesuń żabę</button>' : ""}`,
+      );
+    } else showToast("Wybierz podświetlone miejsce");
+  }
+  function showLegalHint(): void {
+    if (state.currentPlayer !== "emi" || state.phase === "finished") return;
+    selected = null;
+    cakeTargets = [];
+    render();
+    const action = currentLegal().find(
+      (candidate) => candidate.type === "play",
+    );
+    if (!action || action.type !== "play") {
+      app
+        .querySelector('[data-testid="end-turn"]')
+        ?.classList.add("db-legal-hint");
+      showToast("Nie ma dostępnej karty. Zakończ turę.");
+      return;
+    }
+    const card = state.players.emi.hand[action.cardIndex];
+    app
+      .querySelector(`[data-card="${action.cardIndex}"]`)
+      ?.classList.add("db-legal-hint");
+    const target = action.target || action.targets?.[0];
+    const side = target?.player || "emi";
+    const lane = target?.lane ?? action.lane;
+    const index = target?.index ?? state.players.emi.lanes[lane]?.length ?? 0;
+    app
+      .querySelector(`[data-testid="slot-${side}-${lane}-${index}"]`)
+      ?.classList.add("db-legal-hint");
+    if (card) {
+      showToast(`Spróbuj: ${names[card]} i podświetlone miejsce.`);
+      speak(card);
+    }
+  }
+  function bind(): void {
+    app.onclick = (event) => {
+      const target = event.target as HTMLElement;
+      if (
+        selected === null ||
+        guide?.paused() ||
+        target.closest("button, .db-tutorial, .db-veil, .db-card")
+      )
+        return;
+      selected = null;
+      cakeTargets = [];
+      status = "Wybierz kartę";
+      render();
+    };
+    app
+      .querySelector<HTMLElement>("[data-listen-preview]")
+      ?.addEventListener("click", (event) => {
+        event.stopPropagation();
+        speak(
+          (event.currentTarget as HTMLElement).dataset["listenPreview"] || "",
+        );
+      });
+    app.querySelectorAll<HTMLElement>("[data-listen-lane]").forEach((el) => {
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        speak(
+          (["moon", "star", "sun"] as const)[
+            Number(el.dataset["listenLane"])
+          ] || "moon",
+        );
+      });
+    });
+    app
+      .querySelector<HTMLElement>("[data-listen-rounds]")
+      ?.addEventListener("click", () => speak("rounds"));
+    app.querySelectorAll<HTMLElement>("[data-card]").forEach((el) => {
+      el.addEventListener("pointerdown", (e) => {
+        const ev = e as PointerEvent;
+        pointer = {
+          id: ev.pointerId,
+          index: Number(el.dataset["card"]),
+          x: ev.clientX,
+          y: ev.clientY,
+          moved: false,
+        };
+      });
+      el.addEventListener("click", () =>
+        selectCard(Number(el.dataset["card"])),
+      );
+    });
+    app
+      .querySelectorAll<HTMLElement>("[data-side]")
+      .forEach((el) =>
+        el.addEventListener("click", () =>
+          pickSlot(
+            el.dataset["side"] as Player,
+            Number(el.dataset["lane"]),
+            Number(el.dataset["index"]),
+          ),
+        ),
+      );
+    app
+      .querySelector<HTMLElement>('[data-testid="end-turn"]')
+      ?.addEventListener("click", () => {
+        if (guide && !guide.allows("end")) return;
+        guide?.performed("end");
+        apply({ type: "end", player: "emi" });
+      });
+    app
+      .querySelector<HTMLElement>('[data-testid="undo"]')
+      ?.addEventListener("click", () => apply({ type: "undo", player: "emi" }));
+    app
+      .querySelector<HTMLElement>('[data-testid="exit"]')
+      ?.addEventListener("click", () => {
+        stopVoice();
+        exit();
+      });
+    app
+      .querySelector<HTMLElement>('[data-testid="audio"]')
+      ?.addEventListener("click", () => {
+        audioMuted = !audioMuted;
+        setMuted(audioMuted);
+        render();
+      });
+    app
+      .querySelector<HTMLElement>('[data-testid="help-hint"]')
+      ?.addEventListener("click", showLegalHint);
+    app
+      .querySelector<HTMLElement>('[data-testid="rules"]')
+      ?.addEventListener("click", () =>
+        modal(
+          "Jak grać?",
+          `<p><b>Cel i rundy.</b> Gracie 9 rund. W każdej rundzie Emi i Mimi mają po jednej turze, a osoba zaczynająca zmienia się co rundę. Wygrywa osoba z większą liczbą punktów.</p><p><b>Twoja tura.</b> Dobierasz kartę (maksymalnie 7 w ręce). Mana odnawia się od 2 w pierwszej rundzie do 10 w dziewiątej. Niewykorzystana mana przepada. Wybierz kartę i dotknij podświetlonego celu albo przeciągnij ją na niego. Możesz zagrać kilka kart, jeśli starczy many; potem zakończ turę.</p><p><b>Źródła i punkty.</b> Na każdym źródle mieszczą się trzy stworzenia, a ich moc się sumuje. Po rundach 3 i 6 większa moc na źródle daje 1 punkt, po rundzie 9 daje 2 punkty. Remis źródła nie daje punktów. Stworzenia i punkty zostają na kolejne rundy.</p><p><b>Ruchy.</b> Żaba może raz na turę przeskoczyć do sąsiedniego źródła. Dotknij stworzenia bez wybranej karty, by je obejrzeć lub wycofać. Przed końcem tury możesz cofnąć ostatnią akcję.</p><p><b>Dogrywka.</b> Przy remisie punktów po rundzie 9 każda osoba ma jedną dodatkową turę: na jednym Księżycu, z 5 punktami many i tym samym zestawem kart. Mimi zaczyna. Większa moc wygrywa; przy remisie mocy zwyciężacie wspólnie.</p>`,
+        ),
+      );
+    const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
+    veil.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      if (
+        (t === veil &&
+          modalKind !== "tiebreak" &&
+          modalKind !== "tutorial-score") ||
+        t.closest("[data-close-modal]")
+      ) {
+        if (modalKind === "tiebreak") tiebreakAcknowledged = true;
+        closeModal();
+        return;
+      }
+      const listen = t.closest<HTMLElement>("[data-listen]");
+      if (listen) {
+        speak(listen.dataset["listen"] || "");
+        return;
+      }
+      if (t.closest("[data-modal-retreat]")) {
+        const m = modalKind.match(/creature:(\d+):(\d+)/);
+        if (m)
+          apply({
+            type: "retreat",
+            player: "emi",
+            lane: Number(m[1]),
+            index: Number(m[2]),
+          });
+        return;
+      }
+      if (t.closest("[data-modal-move]")) {
+        const m = modalKind.match(/creature:(\d+):(\d+)/);
+        if (m) {
+          const from = Number(m[1]),
+            idx = Number(m[2]);
+          closeModal();
+          modal(
+            "Przesuń żabę",
+            `<p>Wybierz sąsiednie źródło z wolnym miejscem.</p>${[
+              from - 1,
+              from + 1,
+            ]
+              .filter(
+                (l) =>
+                  l >= 0 &&
+                  l < state.players.emi.lanes.length &&
+                  (state.players.emi.lanes[l]?.length || 0) < 3,
+              )
+              .map(
+                (l) =>
+                  `<button class="db-action" data-to-lane="${l}">${laneNames[l] || "Źródło"}</button>`,
+              )
+              .join("")}`,
+          );
+          app.querySelectorAll<HTMLElement>("[data-to-lane]").forEach(
+            (b) =>
+              (b.onclick = () =>
+                apply({
+                  type: "move",
+                  player: "emi",
+                  fromLane: from,
+                  index: idx,
+                  toLane: Number(b.dataset["toLane"]),
+                })),
+          );
+        }
+        return;
+      }
+    });
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onCancel);
+  }
+  const onMove = (e: PointerEvent) => {
+    if (!pointer || e.pointerId !== pointer.id) return;
+    if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 8) {
+      pointer.moved = true;
+      if (selected !== pointer.index) selectCard(pointer.index);
+      if (!pointer.ghost) {
+        const card = app.querySelector<HTMLElement>(
+          `[data-card=\"${pointer.index}\"]`,
+        );
+        if (card) {
+          pointer.ghost = card.cloneNode(true) as HTMLElement;
+          pointer.ghost.classList.add("db-drag-ghost");
+          pointer.ghost.setAttribute("aria-hidden", "true");
+          app.append(pointer.ghost);
+        }
+      }
+      if (pointer.ghost) {
+        pointer.ghost.style.left = `${e.clientX}px`;
+        pointer.ghost.style.top = `${e.clientY}px`;
+      }
+    }
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!pointer || e.pointerId !== pointer.id) return;
+    const p = pointer;
+    p.ghost?.remove();
+    pointer = null;
+    if (!p.moved) return;
+    const target = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<HTMLElement>("[data-side]");
+    if (target)
+      pickSlot(
+        target.dataset["side"] as Player,
+        Number(target.dataset["lane"]),
+        Number(target.dataset["index"]),
+      );
+  };
+  const onCancel = () => {
+    pointer?.ghost?.remove();
+    pointer = null;
+  };
+  const scheduleAI = () => {
+    if (aiTimer) clearTimeout(aiTimer);
+    if (
+      modalOpen ||
+      (guide?.paused() ?? false) ||
+      (state.phase === "tiebreak" && !tiebreakAcknowledged) ||
+      state.currentPlayer !== "mimi" ||
+      state.phase === "finished"
+    )
+      return;
+    aiTimer = setTimeout(() => {
+      if (
+        modalOpen ||
+        state.currentPlayer !== "mimi" ||
+        state.phase === "finished"
+      )
+        return;
+      const action = guide?.aiAction(state) || chooseAiAction(state, state.rng);
+      if (action) apply(action);
+    }, 620);
+  };
+  render();
+  if (state.phase === "tiebreak") showTiebreak();
+  scheduleAI();
+  if (state.phase === "finished") showResult();
+  return () => {
+    if (aiTimer) clearTimeout(aiTimer);
+    if (toastTimer) clearTimeout(toastTimer);
+    summonCleanup?.();
+    stopVoice();
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerup", onUp);
+    document.removeEventListener("pointercancel", onCancel);
+    root.replaceChildren();
+  };
+}

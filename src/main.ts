@@ -3,6 +3,7 @@ import "./festival.css";
 import "./title.css";
 import { play, silence, unlock, toggleMute, onNarration } from "./audio";
 import { creatorLines, islandLine, titleLine } from "./lines";
+import { createDreamboundPlay } from "./dreambound/play";
 import { createRestaurantPlay } from "./restaurant/play";
 import { recordSale } from "./festival";
 import { lastWriteSucceeded } from "./saves";
@@ -42,6 +43,8 @@ import {
   loadBook,
   persistActive,
   showcaseSlot,
+  writeActiveDuel,
+  writeActiveDeck,
   type SaveBook,
   type SlotIndex,
 } from "./saves";
@@ -54,8 +57,14 @@ let save: Save = activeSave(book);
 let draft: Character = save.character ?? defaultCharacter;
 let pendingGifts: Keepsake[] | null = null;
 let place:
-  "title" | "saves" | "atelier" | "island" | "kitchen" | "wardrobe" | "gift" =
-  "title";
+  | "title"
+  | "saves"
+  | "atelier"
+  | "island"
+  | "kitchen"
+  | "wardrobe"
+  | "gift"
+  | "dreambound" = "title";
 let eraseTarget: SlotIndex | null = null;
 let holdTimer = 0;
 const HOLD_MS = 2000;
@@ -392,6 +401,35 @@ function enterKitchen() {
     },
   });
 }
+function enterDreambound() {
+  silence();
+  place = "dreambound";
+  hideFestival();
+  document.body.className = "dreambound";
+  const root = $("#dreambound");
+  root.hidden = false;
+  const slot = book.activeSlot ?? book.lastPlayedSlot;
+  const saved = slot === null ? null : (book.slots[slot]?.dreambound ?? null);
+  const dispose = createDreamboundPlay(
+    root,
+    saved,
+    slot === null ? null : (book.slots[slot]?.dreamboundDeck ?? null),
+    (deck) => {
+      book = writeActiveDeck(book, save, deck);
+    },
+    (duel) => {
+      book = writeActiveDuel(book, save, duel);
+    },
+    () => {
+      dispose();
+      root.hidden = true;
+      if (location.hash === "#dreambound")
+        history.replaceState(null, "", location.pathname + location.search);
+      if (save.character) showIsland();
+      else showTitle();
+    },
+  );
+}
 paintGuests();
 for (let i = 0; i < 18; i++) {
   const sparkle = document.createElement("i");
@@ -401,7 +439,8 @@ for (let i = 0; i < 18; i++) {
   petal.style.cssText = `left:${(i * 13.9) % 100}%;animation-delay:${-i * 0.7}s;animation-duration:${9 + (i % 5)}s;`;
   $("#title-petals").append(petal);
 }
-showTitle();
+if (location.hash === "#dreambound") enterDreambound();
+else showTitle();
 window.addEventListener("resize", () => {
   if (place === "island" || place === "wardrobe") placeIslandHero();
 });
@@ -466,6 +505,7 @@ control($("#atelier-speech"), () =>
 control($("#festival-speech"), () =>
   speakLine(nowSpeaking ?? islandLine(awakeLevel(save) > 0)),
 );
+control($("#dreambound-open"), enterDreambound);
 control($("#land-kitchen"), () => {
   enterKitchen();
 });

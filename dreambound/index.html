@@ -1,0 +1,1498 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Dreambound — Pojedynek w blasku księżyca</title>
+    <style>
+      :root {
+        --ink: #f4eefb;
+        --muted: #a9a0be;
+        --gold: #e5c28a;
+        --aqua: #9be7e0;
+        --rose: #e7a9c5;
+        --night: #141226;
+        --deep: #0b0b17;
+        --line: #77628b66;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+        background:
+          linear-gradient(#1210209c, #10101de6),
+          url("sky.webp") center 38% / cover fixed,
+          #10101d;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      .stars {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.5;
+        background-image:
+          radial-gradient(1px 1px at 7% 14%, #fff 99%, transparent),
+          radial-gradient(1px 1px at 83% 18%, #eacfa4 99%, transparent),
+          radial-gradient(1.3px 1.3px at 27% 82%, #fff 99%, transparent),
+          radial-gradient(1px 1px at 96% 72%, #fff 99%, transparent),
+          radial-gradient(1px 1px at 48% 6%, #e8d8ff 99%, transparent);
+        background-size: 230px 190px;
+      }
+      .app {
+        position: relative;
+        max-width: 1180px;
+        margin: auto;
+        padding: 17px 26px 26px;
+      }
+      .top {
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        font-family: Georgia, serif;
+        font-size: 20px;
+        letter-spacing: 0.04em;
+      }
+      .brand em {
+        font-size: 11px;
+        color: var(--gold);
+        font-style: normal;
+        letter-spacing: 0.2em;
+        margin-left: 9px;
+      }
+      .top-right {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .round {
+        background: #ffffff0b;
+        border: 1px solid var(--line);
+        border-radius: 50px;
+        padding: 8px 13px;
+        min-height: 56px;
+      }
+      .round button {
+        background: none;
+        color: inherit;
+        border: 0;
+        font: inherit;
+        cursor: pointer;
+      }
+      .title {
+        text-align: center;
+        margin: 0 0 11px;
+      }
+      .eyebrow {
+        font-size: 10px;
+        letter-spacing: 0.28em;
+        color: var(--gold);
+        text-transform: uppercase;
+      }
+      .title h1 {
+        font:
+          500 27px Georgia,
+          serif;
+        margin: 2px 0 2px;
+      }
+      .subtitle {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .board {
+        position: relative;
+        border: 1px solid #aa8ab455;
+        border-radius: 22px;
+        padding: 10px 15px 10px;
+        background: linear-gradient(
+          145deg,
+          #21182e48,
+          #16132132 48%,
+          #21182e45
+        );
+        backdrop-filter: blur(1px);
+        box-shadow:
+          0 24px 70px #08071090,
+          inset 0 1px #fff2;
+        overflow: hidden;
+      }
+      .board:before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border: 1px solid #d5b98922;
+        border-radius: 16px;
+        pointer-events: none;
+      }
+      .player {
+        display: grid;
+        grid-template-columns: 145px 1fr 132px;
+        gap: 14px;
+        align-items: center;
+      }
+      .player.bottom {
+        margin-top: 5px;
+      }
+      .identity {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .avatar {
+        height: 58px;
+        width: 58px;
+        border-radius: 50%;
+        border: 2px solid var(--gold);
+        box-shadow: 0 0 20px #dbbc7950;
+        background: #211a32;
+        overflow: hidden;
+        flex: none;
+      }
+      .portrait {
+        width: 100%;
+        height: 100%;
+        background-image: url("portraits.webp");
+        background-size: 400% 300%;
+        background-repeat: no-repeat;
+      }
+      .name {
+        font:
+          500 17px Georgia,
+          serif;
+      }
+      .role {
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .pips {
+        display: flex;
+        gap: 3px;
+        margin-top: 7px;
+      }
+      .pip {
+        width: 10px;
+        height: 4px;
+        border-radius: 5px;
+        background: #61576e;
+      }
+      .pip.on {
+        background: var(--gold);
+        box-shadow: 0 0 7px #f0d19a;
+      }
+      .score {
+        text-align: right;
+      }
+      .score strong {
+        display: block;
+        font:
+          500 25px Georgia,
+          serif;
+        color: var(--gold);
+      }
+      .score span {
+        font-size: 9px;
+        letter-spacing: 0.15em;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .track {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .track:before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 10%;
+        right: 10%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, #c6a57977, transparent);
+      }
+      .source {
+        height: 82px;
+        position: relative;
+        border-radius: 13px;
+        border: 1px solid #c5a87366;
+        background: linear-gradient(145deg, #3b3151, #25213b 64%, #322844);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        box-shadow: inset 0 1px #fff1;
+        overflow: hidden;
+      }
+      .source:after {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border: 1px solid #fff1;
+        border-radius: 9px;
+        pointer-events: none;
+      }
+      .source.empty {
+        background: linear-gradient(150deg, #211f34, #18182a);
+        border-style: dashed;
+        border-color: #9281a655;
+        box-shadow: none;
+      }
+      .source .icon {
+        font-size: 25px;
+        line-height: 1;
+        filter: drop-shadow(0 0 9px #ffd68f88);
+      }
+      .source .label {
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #d9c9ae;
+        margin-top: 5px;
+      }
+      .source-art {
+        position: absolute;
+        inset: 0;
+        background-repeat: no-repeat;
+        opacity: 0.8;
+      }
+      .source.with-card .label {
+        z-index: 1;
+        background: #171226bb;
+        padding: 2px 6px;
+        border-radius: 9px;
+        color: #ffe7b0;
+      }
+      .source.with-card .power {
+        z-index: 1;
+        background: #182139cc;
+        border-radius: 50%;
+        padding: 2px 6px;
+      }
+      .source .power {
+        position: absolute;
+        right: 7px;
+        top: 6px;
+        color: var(--aqua);
+        font-weight: 700;
+        font-size: 12px;
+      }
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        justify-content: center;
+        margin: 10px 0 8px;
+        color: var(--muted);
+        font-size: 9px;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+      }
+      .divider:before,
+      .divider:after {
+        content: "";
+        height: 1px;
+        flex: 1;
+        background: linear-gradient(90deg, transparent, #d9bd8950);
+      }
+      .divider:after {
+        transform: rotate(180deg);
+      }
+      .middle {
+        display: grid;
+        grid-template-columns: 1fr 190px 1fr;
+        gap: 14px;
+        align-items: center;
+      }
+      .totals {
+        font-size: 10px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .totals b {
+        font:
+          500 20px Georgia,
+          serif;
+        color: var(--aqua);
+        display: block;
+      }
+      .totals small {
+        font-size: 9px;
+      }
+      .moonwell {
+        height: 83px;
+        position: relative;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+      .moonwell:before {
+        content: "";
+        position: absolute;
+        width: 118px;
+        height: 72px;
+        border: 1px solid #d5b47c55;
+        border-radius: 50%;
+        box-shadow:
+          0 0 18px #d4b07d17,
+          inset 0 0 22px #d4b07d12;
+      }
+      .moonwell:after {
+        content: "";
+        position: absolute;
+        width: 84px;
+        height: 46px;
+        border: 1px dashed #d7c49d33;
+        border-radius: 50%;
+        transform: rotate(-18deg);
+      }
+      .moon {
+        font-size: 27px;
+        color: var(--gold);
+        text-shadow: 0 0 18px #e2c283;
+        z-index: 1;
+      }
+      .turn {
+        position: absolute;
+        bottom: 2px;
+        font-size: 8px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold);
+        z-index: 1;
+      }
+      .actionrow {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin: 12px 0 9px;
+      }
+      .action {
+        border: 1px solid #dcc18a88;
+        color: #241a29;
+        background: linear-gradient(#f2d89e, #c9a76b);
+        border-radius: 22px;
+        padding: 10px 20px;
+        min-height: 42px;
+        font:
+          700 13px "Avenir Next",
+          Avenir,
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.07em;
+        box-shadow: 0 6px 15px #09081270;
+        cursor: pointer;
+      }
+      .action.secondary {
+        background: #ffffff08;
+        color: var(--muted);
+        border-color: #ffffff1a;
+        box-shadow: none;
+      }
+      .action:active {
+        transform: translateY(1px);
+      }
+      .status {
+        font-size: 10px;
+        color: var(--muted);
+        min-width: 120px;
+      }
+      .hands {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        height: 142px;
+        padding-top: 5px;
+        gap: 0;
+        perspective: 700px;
+      }
+      .card {
+        width: 124px;
+        height: 132px;
+        margin: 0 -4px;
+        position: relative;
+        border: 1px solid #d7bb8b99;
+        border-radius: 12px;
+        background: linear-gradient(155deg, #efe2c8, #c9b08a 44%, #8d7395);
+        color: #32233d;
+        padding: 7px;
+        box-shadow: 0 9px 18px #07071199;
+        transform: rotate(var(--rot)) translateY(var(--y));
+        transition: 0.2s;
+        cursor: grab;
+        touch-action: none;
+      }
+      .card:hover,
+      .card.selected {
+        transform: rotate(0) translateY(-13px);
+        z-index: 5;
+        box-shadow:
+          0 13px 28px #080710aa,
+          0 0 0 2px var(--aqua);
+      }
+      .card .cardinner {
+        height: 100%;
+        border: 1px solid #624b67aa;
+        border-radius: 8px;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(180deg, #f6ead2, #c7b4bd);
+      }
+      .card .cardportrait {
+        position: absolute;
+        inset: 0 0 22px;
+        background-image: url("portraits.webp");
+        background-size: 400% 300%;
+        background-repeat: no-repeat;
+      }
+      .card .ribbon {
+        position: absolute;
+        bottom: 20px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        background: #f2e6d4dd;
+        font:
+          500 12px Georgia,
+          serif;
+        padding: 3px;
+      }
+      .card .cost {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        background: #28213d;
+        color: var(--gold);
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 700;
+        box-shadow: 0 0 8px #111;
+      }
+      .card .powerbadge {
+        position: absolute;
+        right: 5px;
+        top: 5px;
+        color: #31233b;
+        background: #ffffffd8;
+        border-radius: 10px;
+        padding: 2px 5px;
+        font-weight: 700;
+        font-size: 10px;
+      }
+      .card .tag {
+        position: absolute;
+        bottom: 2px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 8px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #57425d;
+      }
+      .bottomhand {
+        padding-top: 0;
+      }
+      .bottomplayer {
+        margin-top: 0;
+      }
+      .toolbar {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .textbutton {
+        background: #ffffff08;
+        color: #ded3ec;
+        border: 1px solid #c9ab7d66;
+        border-radius: 20px;
+        text-decoration: none;
+        text-underline-offset: 3px;
+        font:
+          12px "Avenir Next",
+          Avenir,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+        min-height: 56px;
+        padding: 12px 16px;
+      }
+      .veil {
+        position: fixed;
+        inset: 0;
+        background: #090914bb;
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 20;
+      }
+      .veil.open {
+        display: flex;
+      }
+      .modal {
+        width: min(560px, 100%);
+        background: linear-gradient(145deg, #302743, #171725);
+        border: 1px solid #c5a87388;
+        border-radius: 20px;
+        padding: 19px;
+        box-shadow: 0 30px 90px #000b;
+      }
+      .modalhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .modal h2 {
+        font:
+          500 22px Georgia,
+          serif;
+        margin: 0;
+        color: var(--gold);
+      }
+      .close {
+        background: none;
+        border: 0;
+        color: #ddd;
+        font-size: 24px;
+        cursor: pointer;
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 9px;
+        margin-top: 15px;
+      }
+      .galleryitem {
+        background: #ffffff08;
+        border: 1px solid #ffffff12;
+        border-radius: 10px;
+        padding: 5px;
+        text-align: center;
+        font-size: 9px;
+        color: var(--muted);
+      }
+      .galleryportrait {
+        aspect-ratio: 1;
+        border-radius: 7px;
+        background-image: url("portraits.webp");
+        background-size: 400% 300%;
+        margin-bottom: 5px;
+      }
+      .evo {
+        display: grid;
+        grid-template-columns: 1fr 42px 1fr;
+        align-items: center;
+        text-align: center;
+        margin-top: 20px;
+      }
+      .evo .galleryportrait {
+        width: 130px;
+        margin: 0 auto 10px;
+      }
+      .arrow {
+        font-size: 24px;
+        color: var(--gold);
+      }
+      .modal p {
+        color: #c3b8cd;
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translate(-50%, 20px);
+        background: #29243c;
+        border: 1px solid #bba06c;
+        color: #f5e5c4;
+        padding: 10px 16px;
+        border-radius: 20px;
+        font-size: 11px;
+        opacity: 0;
+        transition: 0.3s;
+        pointer-events: none;
+        z-index: 40;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      .source {
+        height: auto;
+        min-height: 132px;
+        padding: 8px 6px 6px;
+        justify-content: flex-start;
+        background: #251c35a1;
+      }
+      .source:after {
+        inset: 3px;
+      }
+      .source-head {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        width: 100%;
+        margin-bottom: 7px;
+        min-height: 28px;
+      }
+      .source-head .icon {
+        font-size: 17px;
+      }
+      .source-head .label {
+        margin: 0;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+      }
+      .source-head .power {
+        position: static;
+        font-size: 11px;
+        color: var(--gold);
+        padding: 0;
+        background: none !important;
+      }
+      .sockets {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(56px, 1fr));
+        gap: 4px;
+        width: 100%;
+      }
+      .socket {
+        aspect-ratio: 1;
+        min-width: 56px;
+        min-height: 56px;
+        border: 1px solid #d5bd8775;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 35%, #65557877, #191629d9);
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+        min-width: 0;
+        box-shadow: inset 0 1px 5px #0a0914;
+      }
+      .socket.empty:after {
+        content: "＋";
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: #d4be8888;
+        font-size: 14px;
+      }
+      .socket.filled {
+        border-color: #f0d7a8;
+        box-shadow:
+          0 0 10px #d5b87966,
+          inset 0 0 12px #fff3;
+      }
+      .socket-art {
+        position: absolute;
+        inset: 0;
+        background-repeat: no-repeat;
+      }
+      .socket .socket-power {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        background: #171321e8;
+        color: #e8d099;
+        border: 1px solid #c8a767;
+        border-radius: 50%;
+        min-width: 17px;
+        min-height: 17px;
+        display: grid;
+        place-items: center;
+        font-size: 10px;
+        font-weight: 700;
+        z-index: 2;
+      }
+      .source.empty {
+        min-height: 132px;
+      }
+      .source.empty .source-head {
+        color: var(--muted);
+      }
+      .track:before {
+        display: none;
+      }
+      .divider {
+        margin: 5px 0;
+      }
+      .player {
+        grid-template-columns: 132px 1fr 85px;
+        gap: 10px;
+      }
+      .score strong {
+        font-size: 24px;
+      }
+      .score span {
+        font-size: 11px;
+      }
+      .middle {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+      }
+      .totals {
+        font-size: 12px;
+      }
+      .totals b {
+        font-size: 23px;
+      }
+      .action {
+        min-height: 56px;
+        padding: 13px 22px;
+        font-size: 13px;
+      }
+      .action.secondary {
+        min-height: 48px;
+      }
+      .textbutton {
+        font-size: 12px;
+        padding: 10px 12px;
+        min-height: 40px;
+      }
+      .toolbar {
+        margin-top: 5px;
+      }
+      .card {
+        touch-action: none;
+        width: 136px;
+        height: 148px;
+        margin: 0 -4px;
+        border: 2px solid #e6ca90;
+        border-radius: 16px;
+        padding: 7px;
+        background: linear-gradient(150deg, #f6ebd5, #c5a889 51%, #695774);
+        box-shadow:
+          0 11px 22px #080711b5,
+          0 0 0 1px #fff3,
+          inset 0 0 0 3px #55395d99;
+      }
+      .card:before {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border: 1px solid #fff9;
+        border-radius: 11px;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .card .cardinner {
+        border: 1px solid #644968;
+        border-radius: 10px;
+      }
+      .card .cardportrait {
+        inset: 0 0 26px;
+      }
+      .card .ribbon {
+        bottom: 22px;
+        font-size: 14px;
+        padding: 4px;
+      }
+      .card .tag {
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .card .cost {
+        width: 27px;
+        height: 27px;
+        font-size: 13px;
+        top: 6px;
+        left: 6px;
+        border: 1px solid #e5c992;
+      }
+      .card .powerbadge {
+        font-size: 12px;
+        right: 6px;
+        top: 6px;
+      }
+      .card .tag.spell {
+        color: #196378;
+      }
+      .card .tag.creature,
+      .card .tag.evolving {
+        color: #57405e;
+      }
+      @media (max-width: 900px) and (min-width: 701px) {
+        .player {
+          grid-template-columns: 100px minmax(0, 1fr) 64px;
+          gap: 7px;
+        }
+        .avatar {
+          width: 50px;
+          height: 50px;
+        }
+        .identity {
+          gap: 7px;
+        }
+        .name {
+          font-size: 15px;
+        }
+        .role {
+          font-size: 8px;
+        }
+        .score strong {
+          font-size: 22px;
+        }
+        .source {
+          padding-inline: 4px;
+        }
+        .source-head .label {
+          font-size: 9px;
+        }
+        .track {
+          gap: 5px;
+        }
+      }
+      @media (max-width: 700px) {
+        .player {
+          grid-template-columns: 1fr 70px;
+          gap: 7px;
+        }
+        .track {
+          grid-column: 1 / -1;
+          gap: 5px;
+        }
+        .source,
+        .source.empty {
+          min-height: 101px;
+          padding: 5px 3px;
+        }
+        .source-head {
+          gap: 2px;
+          margin-bottom: 4px;
+        }
+        .source-head .icon {
+          font-size: 14px;
+        }
+        .source-head .label {
+          font-size: 8px;
+        }
+        .source-head .power {
+          font-size: 9px;
+        }
+        .sockets {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 2px;
+        }
+        .socket {
+          min-width: 0;
+          min-height: 0;
+        }
+        .socket .socket-power {
+          font-size: 8px;
+          min-width: 13px;
+          min-height: 13px;
+        }
+        .socket.empty:after {
+          font-size: 11px;
+        }
+        .divider {
+          margin: 4px 0;
+        }
+        .card {
+          width: min(25vw, 120px);
+          height: 124px;
+          padding: 5px;
+        }
+        .card .ribbon {
+          font-size: 11px;
+        }
+        .card .tag {
+          font-size: 8px;
+        }
+        .toolbar {
+          flex-wrap: wrap;
+        }
+        .textbutton {
+          padding: 8px;
+        }
+        .actionrow {
+          margin: 6px 0;
+        }
+        .hands {
+          height: 132px;
+        }
+      }
+      @media (max-width: 390px) {
+        .source,
+        .source.empty {
+          min-height: 93px;
+          padding: 4px 2px;
+        }
+        .source-head .label {
+          font-size: 7px;
+        }
+        .player {
+          grid-template-columns: 1fr 60px;
+        }
+        .card {
+          width: 25vw;
+          height: 115px;
+        }
+      }
+
+      @media (min-height: 900px) {
+        .app {
+          padding-top: 23px;
+        }
+        .board {
+          padding-top: 21px;
+          padding-bottom: 19px;
+        }
+        .source {
+          height: 93px;
+        }
+        .hands {
+          height: 160px;
+        }
+        .card {
+          height: 145px;
+          width: 136px;
+        }
+        .moonwell {
+          height: 94px;
+        }
+      }
+      @media (max-width: 900px) and (min-width: 701px) {
+        .player {
+          grid-template-columns: 100px minmax(0, 1fr) 64px;
+          gap: 7px;
+        }
+        .avatar {
+          width: 50px;
+          height: 50px;
+        }
+        .identity {
+          gap: 7px;
+        }
+        .name {
+          font-size: 15px;
+        }
+        .role {
+          font-size: 8px;
+        }
+        .score strong {
+          font-size: 22px;
+        }
+        .source {
+          padding-inline: 4px;
+        }
+        .source-head .label {
+          font-size: 9px;
+        }
+        .track {
+          gap: 5px;
+        }
+      }
+      @media (max-width: 700px) {
+        .round {
+          min-height: 44px;
+        }
+        .app {
+          padding: 10px 10px 20px;
+        }
+        .top {
+          height: 38px;
+        }
+        .brand {
+          font-size: 17px;
+        }
+        .brand em {
+          font-size: 8px;
+        }
+        .top-right {
+          gap: 5px;
+          font-size: 10px;
+        }
+        .title {
+          margin-bottom: 8px;
+        }
+        .title h1 {
+          font-size: 22px;
+        }
+        .board {
+          padding: 12px 11px;
+          border-radius: 17px;
+        }
+        .player {
+          grid-template-columns: 1fr 75px;
+          gap: 7px;
+        }
+        .identity {
+          grid-column: 1;
+          grid-row: 1;
+        }
+        .score {
+          grid-column: 2;
+          grid-row: 1;
+        }
+        .avatar {
+          width: 47px;
+          height: 47px;
+        }
+        .name {
+          font-size: 15px;
+        }
+        .track {
+          grid-column: 1 / -1;
+          gap: 7px;
+        }
+        .source {
+          height: 67px;
+        }
+        .source .icon {
+          font-size: 20px;
+        }
+        .middle {
+          display: flex;
+          justify-content: center;
+          gap: 2px;
+        }
+        .moonwell {
+          height: 67px;
+        }
+        .moonwell:before {
+          width: 76px;
+          height: 52px;
+        }
+        .moonwell:after {
+          width: 59px;
+          height: 35px;
+        }
+        .totals b {
+          font-size: 18px;
+        }
+        .divider {
+          margin: 7px 0;
+        }
+        .hands {
+          height: 119px;
+        }
+        .card {
+          width: min(24vw, 105px);
+          height: 111px;
+          padding: 5px;
+          margin: 0 -4px;
+        }
+        .card .ribbon {
+          font-size: 10px;
+          bottom: 18px;
+        }
+        .card .tag {
+          font-size: 7px;
+        }
+        .actionrow {
+          margin: 8px 0;
+        }
+        .action {
+          padding: 9px 15px;
+          min-height: 40px;
+        }
+        .status {
+          min-width: auto;
+          font-size: 9px;
+        }
+        .toolbar {
+          margin-top: 4px;
+        }
+      }
+      @media (max-width: 400px) {
+        .card {
+          width: 23vw;
+          height: 102px;
+        }
+        .hands {
+          height: 110px;
+        }
+        .track {
+          gap: 5px;
+        }
+        .source {
+          height: 60px;
+        }
+        .source .label {
+          font-size: 8px;
+        }
+        .board {
+          padding-inline: 8px;
+        }
+        .top-right {
+          font-size: 9px;
+        }
+      }
+
+      /* Final layout refinements for the tablet mockup */
+      body {
+        background-color: #10101d;
+        background-image:
+          linear-gradient(180deg, #12102020, #10101d38), url("sky.webp");
+        background-size:
+          100% 100%,
+          100% 100%;
+        background-position: center;
+        background-attachment: fixed;
+      }
+      .board {
+        background: linear-gradient(
+          145deg,
+          #21182e3d,
+          #16132129 48%,
+          #21182e3a
+        );
+        backdrop-filter: blur(0.5px);
+      }
+      .round {
+        color: #f4eefb;
+        background: #161328d9;
+        border: 1px solid #dec28b;
+        font:
+          600 13px "Avenir Next",
+          Avenir,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      .top-right {
+        font-size: 13px;
+      }
+      .middle .totals {
+        display: none;
+      }
+      .middle {
+        min-height: 70px;
+      }
+      .card {
+        background: linear-gradient(150deg, #f6ebd5, #c5a889 51%, #695774);
+        color: #32233d;
+      }
+      .card .cardinner {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+      .card .cardportrait {
+        display: block;
+        inset: 0 0 26px;
+        background-repeat: no-repeat;
+      }
+      .card .ribbon {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 13px;
+        padding: 4px 2px;
+      }
+      .card .cost,
+      .card .powerbadge {
+        z-index: 3;
+        min-width: 28px;
+        min-height: 28px;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        border: 1px solid #d5b77b;
+        box-shadow: 0 2px 6px #16111b99;
+      }
+      .card .powerbadge {
+        background: #fff4db;
+        color: #30223c;
+      }
+      .card .tag {
+        font-size: 10px;
+        color: #43314b;
+        letter-spacing: 0.06em;
+      }
+      .sockets {
+        gap: 8px;
+      }
+      .socket {
+        display: block;
+        min-width: 56px;
+        min-height: 56px;
+        overflow: visible;
+      }
+      .socket-art {
+        display: block;
+        z-index: 0;
+        border-radius: 50%;
+        overflow: hidden;
+      }
+      .socket .socket-power {
+        width: 24px;
+        height: 24px;
+        min-width: 24px;
+        min-height: 24px;
+        display: grid;
+        place-items: center;
+        right: 2px;
+        bottom: 2px;
+        background: linear-gradient(#f7e3b2, #c7a263);
+        border: 1px solid #fff0c9;
+        color: #241a2d;
+        font-size: 13px;
+        font-weight: 800;
+        box-shadow: 0 2px 8px #000b;
+      }
+      .socket.legal {
+        outline: 2px solid #a9fff1;
+        outline-offset: 2px;
+        box-shadow:
+          0 0 18px #83f8eab0,
+          inset 0 0 16px #b4fff766;
+      }
+      .socket-shield {
+        position: absolute;
+        z-index: 3;
+        top: 2px;
+        left: 2px;
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #fae7ad;
+        border-radius: 50%;
+        background: #21374a;
+        color: #fff4c9;
+        font-size: 13px;
+        box-shadow: 0 2px 8px #080611;
+      }
+      .textbutton {
+        background: linear-gradient(145deg, #554166, #392a4d);
+        color: #fff1d2;
+        border: 1px solid #e1c58f;
+        font-size: 14px;
+        font-weight: 700;
+        min-height: 56px;
+        box-shadow: 0 4px 12px #08061177;
+      }
+      .textbutton:active {
+        transform: translateY(1px);
+        background: #745b86;
+      }
+      .action {
+        min-height: 56px;
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .status {
+        font-size: 13px;
+        color: #f0e2f5;
+      }
+      .role {
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        line-height: 1.3;
+        color: #d0c3dc;
+      }
+      .score span {
+        font-size: 11px;
+        color: #f0dfc0;
+      }
+      .source-head .label {
+        font-size: 11px;
+        color: #f3dfb6;
+      }
+      .score {
+        background: #171329d9;
+        border: 1px solid #dec28b99;
+        border-radius: 14px;
+        padding: 5px 9px;
+        min-width: 64px;
+      }
+      .card .tag {
+        bottom: 7px;
+      }
+      .toolbar {
+        margin-top: 14px;
+      }
+      @media (min-height: 1000px) {
+        body {
+          display: grid;
+          align-items: center;
+        }
+        .app {
+          width: 100%;
+          padding-top: 12px;
+          padding-bottom: 12px;
+        }
+      }
+      @media (max-width: 850px) and (min-width: 701px) {
+        .player {
+          grid-template-columns: 1fr 70px;
+          gap: 7px;
+        }
+        .identity {
+          grid-column: 1;
+          grid-row: 1;
+        }
+        .score {
+          grid-column: 2;
+          grid-row: 1;
+        }
+        .track {
+          grid-column: 1 / -1;
+          gap: 7px;
+        }
+        .source {
+          padding-inline: 6px;
+        }
+        .source-head .label {
+          font-size: 11px;
+        }
+        .avatar {
+          width: 52px;
+          height: 52px;
+        }
+        .name {
+          font-size: 16px;
+        }
+        .role {
+          font-size: 9px;
+        }
+      }
+      @media (max-width: 700px) {
+        body {
+          background-size:
+            100% 100%,
+            100% 100%;
+        }
+        .round {
+          min-height: 44px;
+        }
+        .textbutton {
+          font-size: 13px;
+          min-height: 52px;
+        }
+        .card .ribbon {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stars"></div>
+    <main class="app">
+      <header class="top">
+        <div class="brand">
+          DREAMBOUND <em>✦ POJEDYNEK W BLASKU KSIĘŻYCA</em>
+        </div>
+        <div class="top-right">
+          <span class="round">✧ <b id="energy">3</b> / 5</span
+          ><span class="round">Tura <b id="turn">04</b></span
+          ><button class="round" id="rules">Zasady</button>
+        </div>
+      </header>
+      <section class="board" aria-label="Dreambound game board">
+        <div class="player">
+          <div class="identity">
+            <div class="avatar">
+              <div
+                class="portrait"
+                style="background-position: 100% 100%"
+              ></div>
+            </div>
+            <div>
+              <div class="name">Mimi</div>
+              <div class="role">Strażniczka księżyca</div>
+              <div class="pips">
+                <i class="pip on"></i><i class="pip on"></i
+                ><i class="pip on"></i><i class="pip"></i><i class="pip"></i>
+              </div>
+            </div>
+          </div>
+          <div class="track" id="toptrack"></div>
+          <div class="score">
+            <strong id="topscore">05</strong><span>MOC</span>
+          </div>
+        </div>
+        <div class="divider">WSPÓLNE NIEBO</div>
+        <div class="middle">
+          <div class="totals">
+            <b id="mimitotal">05</b><small>Siła Mimi</small>
+          </div>
+          <div class="moonwell">
+            <span class="moon">☾</span><span class="turn">TWÓJ RUCH</span>
+          </div>
+          <div class="totals">
+            <b id="emitotal">03</b><small>Siła Emi</small>
+          </div>
+        </div>
+        <div class="player bottom">
+          <div class="identity">
+            <div class="avatar">
+              <div
+                class="portrait"
+                style="background-position: 66.6667% 100%"
+              ></div>
+            </div>
+            <div>
+              <div class="name">Emi</div>
+              <div class="role">Tkaczka snów</div>
+              <div class="pips">
+                <i class="pip on"></i><i class="pip on"></i><i class="pip"></i
+                ><i class="pip"></i><i class="pip"></i>
+              </div>
+            </div>
+          </div>
+          <div class="track" id="bottomtrack"></div>
+          <div class="score">
+            <strong id="bottomscore">03</strong><span>MOC</span>
+          </div>
+        </div>
+        <div class="actionrow">
+          <span class="status" id="status">Wybierz kartę</span
+          ><button class="action" id="endturn">Koniec tury&nbsp; ↗</button>
+        </div>
+        <div class="hands" id="hand"></div>
+        <div class="toolbar">
+          <button class="textbutton" id="undo">Cofnij ruch</button
+          ><button class="textbutton" id="reset">Od nowa</button
+          ><button class="textbutton" id="evolution">✦ Ewolucja smoka</button
+          ><button class="textbutton" id="gallerybtn">Galeria kart</button>
+        </div>
+      </section>
+    </main>
+    <div class="veil" id="veil">
+      <div class="modal">
+        <div class="modalhead">
+          <h2 id="modaltitle">Galeria kart</h2>
+          <button class="close" id="close">×</button>
+        </div>
+        <div id="modalbody"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="demo.js" defer></script>
+  </body>
+</html>

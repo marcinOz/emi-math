@@ -1,0 +1,19 @@
+# Kontrakty zasad i silnika
+
+9 rund; obaj gracze mają po jednej turze, inicjatywa zmienia się co rundę. Na początku tury energia uzupełnia się do kolejno 2…10 (nie kumuluje się); dobierz jedną kartę, limit ręki 7. Start: 16 kart, 4 w ręce. W turze można zagrywać legalne karty i zakończyć turę. Puste stosy nie powodują zmęczenia; gracz może dobrowolnie wycofać swoje stworzenie na stos odrzuconych. Zwierzęta pozostają między rundami. Po rundach 3, 6 i 9 porównaj sumy na każdym źródle: wyższa daje 1 punkt za każde źródło w rundach 3 i 6, a 2 punkty za każde źródło w rundzie 9; remis źródła 0 obu stronom.
+
+Remis meczu: dogrywka na jednym pustym źródle; identyczna ręka pszczoła/królik/jabłko/śnieżynka/niedźwiedź, 5 energii, bez dobierania; zaczyna drugi gracz. Dalszy remis oznacza wspólne zwycięstwo. Żaba przemieszcza się raz na turę na sąsiednie źródło z wolnym miejscem. Kurczak rośnie o 1 po punktowaniu aktu, czyli po rundach 3, 6 i 9. Smok zmienia wygląd przy sile 5 i 10, bez zmiany mechaniki.
+
+D1: jawny, wersjonowany `State`, `Action` i `Event`; `legalActions(state, player)` wylicza pełen zbiór, `reduceDuel(state, action)` waliduje i zwraca nowy stan oraz zdarzenia bez efektów ubocznych, `chooseAiAction(state, seed)` jest deterministyczne. Losowość, inicjatywa i stan generatora należą do stanu; nielegalna akcja nie zmienia stanu. Cofanie jest dostępne do końca tury lub ujawnienia ukrytej informacji, potem granica historii. Osobny zapis na slot zawiera wersję schematu, stan, RNG i historię cofania; wznowienie offline i jawne, testowane migracje starych zapisów. Brak integracji D0 z grą.
+
+Otwarcie: po deterministycznym potasowaniu każdej talii pierwsze pięć kart (cztery początkowe i dobranie na początku pierwszej tury) musi zawierać stworzenie kosztujące najwyżej 2. Jeśli go nie ma, pierwsze takie stworzenie z dalszej części talii zamienia się miejscem z piątą kartą. Zamiana zachowuje wszystkie 16 kart, a jej wynik zależy wyłącznie od ziarna.
+
+Trening to pełny pojedynek na trzech źródłach, według tych samych zasad dziewięciu rund i dogrywki, z podpowiedziami oraz deterministycznym przeciwnikiem Mimi. Początkowa ręka Emi zawiera pszczołę, jabłko, królika, żabę i kurczaka; kolejność dobierania jest stała. Trening nie zastępuje zapisanego pojedynku.
+
+## Talia, kolekcja i zapis
+
+Atlas pokazuje wszystkie 12 kart, ich koszty, efekty i liczbę egzemplarzy w wybranej talii; można filtrować po rodzaju i koszcie, obejrzeć kartę oraz trzy wyglądy smoka i odtworzyć jej opis. Edytor wymaga dokładnie 16 kart, najwyżej dwóch kopii każdej, co najmniej ośmiu stworzeń i czterech stworzeń za najwyżej 2 many. Pokazuje rozkład kosztów i powody, dla których nie można zapisać talii. Anulowanie odrzuca zmiany, reset wczytuje talię początkową, a dopiero zapis ją zatwierdza. Wybrana talia jest osobną właściwością slotu, niezależną od trwającego pojedynku; niepoprawna lub brakująca talia oznacza użycie talii początkowej. `createDuel(seed, deck?)` tasuje wybraną talię dla Emi i domyślną dla Mimi; trening zachowuje stałe otwarcie. Nowy pojedynek wymaga potwierdzenia przed zastąpieniem niezakończonego.
+
+## Mana obu stron
+
+`State.energy` pozostaje źródłem prawdy o manie aktywnej strony. Opcjonalne `State.mana` zachowuje ostatnią pozostałą manę i limit każdej strony, aktualizowane po wydaniu many, cofnięciu, zakończeniu i rozpoczęciu tury; dogrywka zeruje poprzednie wartości i ustawia limit 5. `manaStatus(state, player)` zwraca pozostałą manę, limit ostatniej/bieżącej tury i limit następnej tury. Drugi gracz oczekujący w bieżącej rundzie otrzyma jej bieżący limit; następne tury po zakończeniu rundy korzystają z limitu nowej rundy. Po dziewiątej rundzie 5 oznacza limit ewentualnej dogrywki, a po zakończeniu gry nie obiecuje kolejnej tury. Starszy zapis bez migawki pozostaje ważny; nieznana pozostała mana nieaktywnej strony jest pokazywana jako 0 do jej kolejnej tury.

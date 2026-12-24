@@ -1,3 +1,9 @@
+import {
+  parseDuel,
+  isValidDeck,
+  type CardId,
+  type State as DuelState,
+} from "./dreambound/engine.ts";
 import { emptySave, parseSave, serializeSave, type Save } from "./festival.ts";
 
 export const LEGACY_STORE = "kuchnia-bao:progress";
@@ -9,6 +15,8 @@ export type SlotIndex = (typeof SLOT_INDEXES)[number];
 
 export type SlotRecord = Save & {
   lastPlayed: string;
+  dreambound?: DuelState;
+  dreamboundDeck?: CardId[];
 };
 
 export type SaveBook = {
@@ -167,7 +175,12 @@ function parseSlot(value: unknown): SlotRecord | null {
     "lastPlayed" in value && typeof value.lastPlayed === "string"
       ? value.lastPlayed
       : stampNow();
-  return toSlotRecord(parsed, lastPlayed);
+  const record = toSlotRecord(parsed, lastPlayed);
+  const duel = "dreambound" in value ? parseDuel(value.dreambound) : null;
+  if (duel) record.dreambound = duel;
+  if ("dreamboundDeck" in value && isValidDeck(value.dreamboundDeck))
+    record.dreamboundDeck = [...value.dreamboundDeck];
+  return record;
 }
 
 export function parseBook(raw: string | null): SaveBook | null {
@@ -219,6 +232,10 @@ export function serializeBook(book: SaveBook): string {
             wearing: slot.wearing,
             restaurant: slot.restaurant,
             lastPlayed: slot.lastPlayed,
+            ...(slot.dreambound ? { dreambound: slot.dreambound } : {}),
+            ...(slot.dreamboundDeck
+              ? { dreamboundDeck: slot.dreamboundDeck }
+              : {}),
           }
         : null,
     ),
@@ -308,6 +325,10 @@ export function writeSlot(
 ): SaveBook {
   const slots = cloneSlots(book.slots);
   slots[slot] = toSlotRecord(save, stampNow(now));
+  if (book.slots[slot]?.dreambound)
+    slots[slot].dreambound = book.slots[slot].dreambound;
+  if (book.slots[slot]?.dreamboundDeck)
+    slots[slot].dreamboundDeck = [...book.slots[slot].dreamboundDeck];
   const next: SaveBook = {
     version: 2,
     activeSlot: slot,
@@ -435,4 +456,66 @@ export function eraseWarning(slot: SlotIndex, save: Save): string {
     ? "postać, przyjaciel, pamiątki i ukończone zamówienia"
     : "cały postęp tej przygody";
   return `Usunąć ${slotLabel(slot)}? ${save.character ? "Znikną" : "Zniknie"} ${who}. Tego nie da się cofnąć.`;
+}
+
+/** Store a duel with the active adventure; older slot and legacy data remain valid. */
+export function writeActiveDuel(
+  book: SaveBook,
+  save: Save,
+  duel: DuelState,
+  storage?: SaveStorage,
+): SaveBook {
+  const slot =
+    book.activeSlot ??
+    book.lastPlayedSlot ??
+    mostRecentSlot(book) ??
+    firstEmptySlot(book) ??
+    0;
+  const slots = cloneSlots(book.slots);
+  slots[slot] = {
+    ...toSlotRecord(save),
+    dreambound: duel,
+    ...(book.slots[slot]?.dreamboundDeck
+      ? { dreamboundDeck: [...book.slots[slot].dreamboundDeck!] }
+      : {}),
+  };
+  const next: SaveBook = {
+    version: 2,
+    activeSlot: slot,
+    lastPlayedSlot: slot,
+    slots,
+  };
+  writeBook(next, storage);
+  return next;
+}
+
+export function writeActiveDeck(
+  book: SaveBook,
+  save: Save,
+  deck: CardId[],
+  storage?: SaveStorage,
+): SaveBook {
+  if (!isValidDeck(deck)) return book;
+  const slot =
+    book.activeSlot ??
+    book.lastPlayedSlot ??
+    mostRecentSlot(book) ??
+    firstEmptySlot(book) ??
+    0;
+  const slots = cloneSlots(book.slots);
+  slots[slot] = {
+    ...toSlotRecord(save),
+    ...(book.slots[slot]?.dreambound
+      ? { dreambound: book.slots[slot].dreambound }
+      : {}),
+    dreamboundDeck: [...deck],
+  };
+  const next: SaveBook = {
+    version: 2,
+    activeSlot: slot,
+    lastPlayedSlot: slot,
+    slots,
+  };
+  writeBook(next, storage);
+  return next;
 }

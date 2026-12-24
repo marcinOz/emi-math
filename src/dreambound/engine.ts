@@ -1,0 +1,684 @@
+export type Player = "emi" | "mimi";
+export type CardId =
+  | "bee"
+  | "chicken"
+  | "rabbit"
+  | "frog"
+  | "dragon"
+  | "panda"
+  | "fox"
+  | "bear"
+  | "apple"
+  | "snowflake"
+  | "cake"
+  | "mirror";
+export type CreatureId = Exclude<
+  CardId,
+  "apple" | "snowflake" | "cake" | "mirror"
+>;
+export interface Creature {
+  card: CreatureId;
+  power: number;
+  shield: boolean;
+  moved: boolean;
+}
+export interface Side {
+  deck: CardId[];
+  hand: CardId[];
+  discard: CardId[];
+  lanes: Creature[][];
+}
+export interface Target {
+  player: Player;
+  lane: number;
+  index: number;
+}
+export type Action =
+  | {
+      type: "play";
+      player: Player;
+      cardIndex: number;
+      lane: number;
+      target?: Target;
+      targets?: Target[];
+    }
+  | {
+      type: "move";
+      player: Player;
+      fromLane: number;
+      index: number;
+      toLane: number;
+    }
+  | { type: "retreat"; player: Player; lane: number; index: number }
+  | { type: "end"; player: Player }
+  | { type: "undo"; player: Player };
+export interface Snapshot {
+  players: Record<Player, Side>;
+  energy: number;
+}
+export interface State {
+  version: 1;
+  phase: "duel" | "tiebreak" | "finished";
+  round: number;
+  currentPlayer: Player;
+  initiative: Player;
+  energy: number;
+  mana?: Record<Player, { amount: number; max: number }>;
+  scores: Record<Player, number>;
+  players: Record<Player, Side>;
+  history: Snapshot[];
+  winner: Player | "shared" | null;
+  rng: number;
+  turnsThisRound: number;
+  tutorial: boolean;
+}
+export interface Event {
+  type: string;
+  player?: Player;
+  card?: CardId;
+  lane?: number;
+  message?: string;
+}
+
+export const CARDS: Record<CardId, { cost: number; power?: number }> = {
+  bee: { cost: 1, power: 1 },
+  chicken: { cost: 1, power: 1 },
+  rabbit: { cost: 2, power: 3 },
+  frog: { cost: 2, power: 2 },
+  dragon: { cost: 2, power: 2 },
+  panda: { cost: 3, power: 4 },
+  fox: { cost: 3, power: 2 },
+  bear: { cost: 4, power: 6 },
+  apple: { cost: 1 },
+  snowflake: { cost: 2 },
+  cake: { cost: 2 },
+  mirror: { cost: 3 },
+};
+export const STARTER_DECK: CardId[] = [
+  "bee",
+  "chicken",
+  "rabbit",
+  "frog",
+  "dragon",
+  "panda",
+  "fox",
+  "bear",
+  "apple",
+  "snowflake",
+  "cake",
+  "mirror",
+  "bee",
+  "rabbit",
+  "apple",
+  "snowflake",
+];
+
+/** A playable collection is exactly sixteen cards with a reliable creature opening. */
+export function deckProblems(value: unknown): string[] {
+  if (
+    !Array.isArray(value) ||
+    !value.every((id) => typeof id === "string" && Object.hasOwn(CARDS, id))
+  )
+    return ["Talia zawiera nieznane karty."];
+  const cards = value as CardId[];
+  const issues: string[] = [];
+  if (cards.length !== 16)
+    issues.push(`Talia musi mieć 16 kart (teraz ${cards.length}).`);
+  if (
+    Object.keys(CARDS).some(
+      (id) => cards.filter((card) => card === id).length > 2,
+    )
+  )
+    issues.push("Możesz mieć najwyżej 2 kopie każdej karty.");
+  if (cards.filter((id) => CARDS[id].power !== undefined).length < 8)
+    issues.push("Dodaj przynajmniej 8 stworzeń.");
+  if (
+    cards.filter((id) => CARDS[id].power !== undefined && CARDS[id].cost <= 2)
+      .length < 4
+  )
+    issues.push("Dodaj przynajmniej 4 stworzenia za 1 lub 2 many.");
+  return issues;
+}
+export function isValidDeck(value: unknown): value is CardId[] {
+  return deckProblems(value).length === 0;
+}
+const PLAYERS: Player[] = ["emi", "mimi"];
+const other = (p: Player): Player => (p === "emi" ? "mimi" : "emi");
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+function random(state: State): number {
+  state.rng = (Math.imul(state.rng, 1664525) + 1013904223) >>> 0;
+  return state.rng;
+}
+function shuffle(state: State, cards: CardId[]): CardId[] {
+  const out = [...cards];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = random(state) % (i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+const emptySide = (): Side => ({
+  deck: [],
+  hand: [],
+  discard: [],
+  lanes: [[], [], []],
+});
+function draw(state: State, player: Player): void {
+  const side = state.players[player];
+  if (side.hand.length < 7 && side.deck.length)
+    side.hand.push(side.deck.shift()!);
+}
+export function createDuel(seed: number, playerDeck?: CardId[]): State {
+  const state: State = {
+    version: 1,
+    phase: "duel",
+    round: 1,
+    currentPlayer: "emi",
+    initiative: "emi",
+    energy: 2,
+    mana: { emi: { amount: 2, max: 2 }, mimi: { amount: 0, max: 2 } },
+    scores: { emi: 0, mimi: 0 },
+    players: { emi: emptySide(), mimi: emptySide() },
+    history: [],
+    winner: null,
+    rng: Number.isFinite(seed) ? seed >>> 0 : 0,
+    turnsThisRound: 0,
+    tutorial: false,
+  };
+  for (const p of PLAYERS) {
+    const deck = shuffle(
+      state,
+      p === "emi" && isValidDeck(playerDeck) ? playerDeck : STARTER_DECK,
+    );
+    // The opening four cards plus the first turn draw must allow a creature.
+    const deployable = (card: CardId) =>
+      CARDS[card].power !== undefined && CARDS[card].cost <= 2;
+    if (!deck.slice(0, 5).some(deployable)) {
+      const index = deck.findIndex(deployable);
+      [deck[4], deck[index]] = [deck[index]!, deck[4]!];
+    }
+    state.players[p].deck = deck;
+    for (let i = 0; i < 4; i++) draw(state, p);
+  }
+  draw(state, "emi");
+  return state;
+}
+export function createTutorial(): State {
+  const state = createDuel(1);
+  state.tutorial = true;
+  state.players.emi = {
+    deck: [
+      "dragon",
+      "panda",
+      "snowflake",
+      "fox",
+      "bear",
+      "cake",
+      "mirror",
+      "bee",
+      "rabbit",
+      "apple",
+      "snowflake",
+    ],
+    hand: ["bee", "apple", "rabbit", "frog", "chicken"],
+    discard: [],
+    lanes: [[], [], []],
+  };
+  return state;
+}
+function allTargets(state: State, p: Player): Target[] {
+  return state.players[p].lanes.flatMap((lane, l) =>
+    lane.map((_, index) => ({ player: p, lane: l, index })),
+  );
+}
+function cakeTargets(
+  targets: Target[],
+  start = 0,
+  prefix: Target[] = [],
+): Target[][] {
+  if (prefix.length === 4) return [prefix];
+  return targets.flatMap((target, i) =>
+    i < start ? [] : cakeTargets(targets, i, [...prefix, target]),
+  );
+}
+export function legalActions(state: State, player: Player): Action[] {
+  if (state.phase === "finished" || player !== state.currentPlayer) return [];
+  const actions: Action[] = [];
+  const side = state.players[player];
+  const friends = allTargets(state, player);
+  const enemies = allTargets(state, other(player));
+  side.hand.forEach((card, cardIndex) => {
+    if (CARDS[card].cost > state.energy) return;
+    if (CARDS[card].power !== undefined)
+      side.lanes.forEach((lane, n) => {
+        if (lane.length < 3)
+          actions.push({ type: "play", player, cardIndex, lane: n });
+      });
+    else if (card === "cake")
+      for (const targets of cakeTargets(friends))
+        actions.push({
+          type: "play",
+          player,
+          cardIndex,
+          lane: targets[0]!.lane,
+          targets,
+        });
+    else
+      for (const target of card === "snowflake" ? enemies : friends)
+        actions.push({
+          type: "play",
+          player,
+          cardIndex,
+          lane: target.lane,
+          target,
+        });
+  });
+  side.lanes.forEach((lane, l) =>
+    lane.forEach((creature, index) => {
+      actions.push({ type: "retreat", player, lane: l, index });
+      if (creature.card === "frog" && !creature.moved)
+        for (const toLane of [l - 1, l + 1])
+          if (side.lanes[toLane] && side.lanes[toLane]!.length < 3)
+            actions.push({ type: "move", player, fromLane: l, index, toLane });
+    }),
+  );
+  if (state.history.length) actions.push({ type: "undo", player });
+  actions.push({ type: "end", player });
+  return actions;
+}
+function same(a: Action, b: Action): boolean {
+  if (a.type !== b.type || a.player !== b.player) return false;
+  if (a.type === "play" && b.type === "play") {
+    if (a.cardIndex !== b.cardIndex) return false;
+    if (a.targets || b.targets) {
+      if (!a.targets || !b.targets || a.targets.length !== b.targets.length)
+        return false;
+      const key = (t: Target) => `${t.player}:${t.lane}:${t.index}`;
+      return (
+        a.targets.map(key).sort().join("|") ===
+        b.targets.map(key).sort().join("|")
+      );
+    }
+    return (
+      a.lane === b.lane &&
+      ((!a.target && !b.target) ||
+        (!!a.target &&
+          !!b.target &&
+          a.target.player === b.target.player &&
+          a.target.lane === b.target.lane &&
+          a.target.index === b.target.index))
+    );
+  }
+  if (a.type === "move" && b.type === "move")
+    return (
+      a.fromLane === b.fromLane && a.index === b.index && a.toLane === b.toLane
+    );
+  if (a.type === "retreat" && b.type === "retreat")
+    return a.lane === b.lane && a.index === b.index;
+  return a.type === "end" || a.type === "undo";
+}
+export function manaLimit(state: State): number {
+  return state.phase === "tiebreak" ||
+    (state.phase === "finished" && state.players.emi.lanes.length === 1)
+    ? 5
+    : state.round + 1;
+}
+/** Remaining mana is retained after a turn; old saves have an unknown inactive amount. */
+export function manaStatus(
+  state: State,
+  player: Player,
+): { amount: number; max: number; next: number } {
+  const active = player === state.currentPlayer;
+  const currentMax = manaLimit(state);
+  const stored = state.mana?.[player];
+  const max = active
+    ? currentMax
+    : (stored?.max ??
+      (state.phase === "duel" && state.turnsThisRound === 0 && state.round > 1
+        ? state.round
+        : currentMax));
+  const amount = active ? state.energy : (stored?.amount ?? 0);
+  const next =
+    state.phase !== "duel"
+      ? 5
+      : !active && state.turnsThisRound === 0
+        ? currentMax
+        : state.round < 9
+          ? state.round + 2
+          : 5;
+  return { amount, max, next };
+}
+function rememberMana(state: State, player: Player): void {
+  state.mana ??= {
+    emi: { amount: 0, max: manaLimit(state) },
+    mimi: { amount: 0, max: manaLimit(state) },
+  };
+  state.mana[player] = { amount: state.energy, max: manaLimit(state) };
+}
+function startTurn(state: State, player: Player): void {
+  state.currentPlayer = player;
+  state.history = [];
+  state.players[player].lanes.flat().forEach((c) => {
+    c.moved = false;
+  });
+  state.energy = manaLimit(state);
+  rememberMana(state, player);
+  if (state.phase === "duel") draw(state, player);
+}
+function score(state: State, points: number, events: Event[]): void {
+  for (let lane = 0; lane < state.players.emi.lanes.length; lane++) {
+    const sums = PLAYERS.map((p) =>
+      state.players[p].lanes[lane]!.reduce((n, c) => n + c.power, 0),
+    );
+    if (sums[0] !== sums[1]) {
+      const p = sums[0]! > sums[1]! ? "emi" : "mimi";
+      state.scores[p] += points;
+      events.push({ type: "score", player: p, lane, message: String(points) });
+    }
+  }
+  for (const p of PLAYERS)
+    for (const c of state.players[p].lanes.flat())
+      if (c.card === "chicken") c.power++;
+}
+function finish(state: State): void {
+  state.phase = "finished";
+  state.winner =
+    state.scores.emi === state.scores.mimi
+      ? "shared"
+      : state.scores.emi > state.scores.mimi
+        ? "emi"
+        : "mimi";
+}
+function tiebreak(state: State): void {
+  state.phase = "tiebreak";
+  state.turnsThisRound = 0;
+  state.initiative = "mimi";
+  state.mana = { emi: { amount: 0, max: 5 }, mimi: { amount: 0, max: 5 } };
+  for (const p of PLAYERS)
+    state.players[p] = {
+      deck: [],
+      hand: ["bee", "rabbit", "apple", "snowflake", "bear"],
+      discard: [],
+      lanes: [[]],
+    };
+  startTurn(state, "mimi");
+}
+export function reduceDuel(
+  state: State,
+  action: Action,
+): { state: State; events: Event[] } {
+  const legal = legalActions(state, action.player).find((a) => same(a, action));
+  if (!legal) return { state, events: [] };
+  action = legal;
+  const next = clone(state);
+  const events: Event[] = [];
+  const p = action.player;
+  const side = next.players[p];
+  if (action.type === "undo") {
+    const snapshot = next.history.pop()!;
+    next.players = snapshot.players;
+    next.energy = snapshot.energy;
+    rememberMana(next, p);
+    events.push({ type: "undo", player: p });
+  } else if (action.type === "end") {
+    events.push({ type: "end", player: p });
+    rememberMana(next, p);
+    next.history = [];
+    next.turnsThisRound++;
+    if (next.turnsThisRound === 1) startTurn(next, other(next.initiative));
+    else if (next.phase === "tiebreak") {
+      score(next, 1, events);
+      finish(next);
+    } else {
+      if ([3, 6, 9].includes(next.round))
+        score(next, next.round === 9 ? 2 : 1, events);
+      if (next.round === 9) {
+        if (next.scores.emi === next.scores.mimi) {
+          tiebreak(next);
+          events.push({ type: "tiebreak" });
+        } else finish(next);
+      } else {
+        next.round++;
+        next.turnsThisRound = 0;
+        next.initiative = other(next.initiative);
+        startTurn(next, next.initiative);
+        events.push({ type: "round", message: String(next.round) });
+      }
+    }
+    if (next.phase === "finished")
+      events.push({ type: "finish", message: next.winner ?? "" });
+  } else {
+    next.history.push({ players: clone(next.players), energy: next.energy });
+    if (action.type === "retreat") {
+      const [c0] = side.lanes[action.lane]!.splice(action.index, 1);
+      const c = c0!;
+      side.discard.push(c.card);
+      events.push({
+        type: "retreat",
+        player: p,
+        card: c.card,
+        lane: action.lane,
+      });
+    } else if (action.type === "move") {
+      const [c0] = side.lanes[action.fromLane]!.splice(action.index, 1);
+      const c = c0!;
+      c.moved = true;
+      side.lanes[action.toLane]!.push(c);
+      events.push({
+        type: "move",
+        player: p,
+        card: c.card,
+        lane: action.toLane,
+      });
+    } else {
+      const card = side.hand.splice(action.cardIndex, 1)[0]!;
+      next.energy -= CARDS[card].cost;
+      rememberMana(next, p);
+      events.push({ type: "play", player: p, card, lane: action.lane });
+      if (CARDS[card].power !== undefined) {
+        if (card === "fox") side.lanes[action.lane]!.forEach((c) => c.power++);
+        side.lanes[action.lane]!.push({
+          card: card as CreatureId,
+          power: CARDS[card].power!,
+          shield: card === "panda",
+          moved: false,
+        });
+      } else {
+        side.discard.push(card);
+        if (card === "cake")
+          for (const t of action.targets!)
+            next.players[t.player].lanes[t.lane]![t.index]!.power++;
+        else {
+          const t = action.target!;
+          const c = next.players[t.player].lanes[t.lane]![t.index]!;
+          if (card === "apple") c.power += 2;
+          if (card === "mirror") c.power += CARDS[c.card].power!;
+          if (card === "snowflake") {
+            if (c.shield) c.shield = false;
+            else {
+              c.power -= 2;
+              if (c.power <= 0) {
+                next.players[t.player].lanes[t.lane]!.splice(t.index, 1);
+                next.players[t.player].discard.push(c.card);
+                events.push({
+                  type: "removed",
+                  player: t.player,
+                  card: c.card,
+                  lane: t.lane,
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return { state: next, events };
+}
+export function chooseAiAction(state: State, seed: number): Action | null {
+  const actions = legalActions(state, state.currentPlayer);
+  if (!actions.length) return null;
+  const plays = actions.filter((a) => a.type === "play");
+  if (!plays.length) return actions.find((a) => a.type === "end") ?? null;
+  const rank = (a: Action): number => {
+    if (a.type !== "play") return -999;
+    const card = state.players[a.player].hand[a.cardIndex]!;
+    const lane = a.lane;
+    const mine = state.players[a.player].lanes[lane]!.reduce(
+      (n, c) => n + c.power,
+      0,
+    );
+    const theirs = state.players[other(a.player)].lanes[lane]!.reduce(
+      (n, c) => n + c.power,
+      0,
+    );
+    const gain =
+      card === "cake"
+        ? 4
+        : card === "snowflake"
+          ? 2
+          : card === "apple"
+            ? 2
+            : card === "mirror"
+              ? CARDS[
+                  state.players[a.player].lanes[a.target!.lane]![
+                    a.target!.index
+                  ]!.card
+                ].power!
+              : CARDS[card].power!;
+    return (
+      gain * 4 -
+      CARDS[card].cost +
+      (mine <= theirs ? 3 : 0) +
+      (card === "snowflake" &&
+      a.target &&
+      state.players[a.target.player].lanes[a.target.lane]![a.target.index]!
+        .shield
+        ? -5
+        : 0)
+    );
+  };
+  const best = Math.max(...plays.map(rank));
+  const tied = plays.filter((a) => rank(a) === best);
+  return tied[(seed >>> 0) % tied.length]!;
+}
+function validSide(value: unknown, laneCount: number): value is Side {
+  if (!value || typeof value !== "object") return false;
+  const side = value as Side;
+  const validCards = (x: unknown): x is CardId[] =>
+    Array.isArray(x) &&
+    x.every((c) => typeof c === "string" && Object.hasOwn(CARDS, c));
+  if (
+    !validCards(side.deck) ||
+    !validCards(side.hand) ||
+    side.hand.length > 7 ||
+    !validCards(side.discard) ||
+    !Array.isArray(side.lanes) ||
+    side.lanes.length !== laneCount
+  )
+    return false;
+  return side.lanes.every(
+    (lane) =>
+      Array.isArray(lane) &&
+      lane.length <= 3 &&
+      lane.every(
+        (c) =>
+          c &&
+          typeof c === "object" &&
+          typeof c.card === "string" &&
+          Object.hasOwn(CARDS, c.card) &&
+          CARDS[c.card as CardId].power !== undefined &&
+          Number.isSafeInteger(c.power) &&
+          c.power > 0 &&
+          typeof c.shield === "boolean" &&
+          typeof c.moved === "boolean",
+      ),
+  );
+}
+function validPlayers(
+  value: unknown,
+  laneCount: number,
+): value is Record<Player, Side> {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Record<Player, Side>;
+  return validSide(p.emi, laneCount) && validSide(p.mimi, laneCount);
+}
+export function parseDuel(value: unknown): State | null {
+  if (!value || typeof value !== "object") return null;
+  const s = value as State;
+  if (
+    s.version !== 1 ||
+    !["duel", "tiebreak", "finished"].includes(s.phase) ||
+    !PLAYERS.includes(s.currentPlayer) ||
+    !PLAYERS.includes(s.initiative) ||
+    !Number.isInteger(s.round) ||
+    s.round < 1 ||
+    s.round > 9 ||
+    !Number.isInteger(s.energy) ||
+    s.energy < 0 ||
+    s.energy > 10 ||
+    !Number.isInteger(s.rng) ||
+    s.rng < 0 ||
+    s.rng > 0xffffffff ||
+    ![0, 1, 2].includes(s.turnsThisRound) ||
+    typeof s.tutorial !== "boolean"
+  )
+    return null;
+  if (
+    s.mana !== undefined &&
+    (!s.mana ||
+      typeof s.mana !== "object" ||
+      !PLAYERS.every((p) => {
+        const m = s.mana?.[p];
+        return (
+          m &&
+          Number.isInteger(m.amount) &&
+          Number.isInteger(m.max) &&
+          m.max >= 2 &&
+          m.max <= 10 &&
+          m.amount >= 0 &&
+          m.amount <= m.max
+        );
+      }))
+  )
+    return null;
+  if (
+    !s.scores ||
+    !PLAYERS.every(
+      (p) => Number.isSafeInteger(s.scores[p]) && s.scores[p] >= 0,
+    ) ||
+    !(
+      s.winner === null ||
+      s.winner === "shared" ||
+      PLAYERS.includes(s.winner)
+    ) ||
+    (s.phase === "finished") !== (s.winner !== null)
+  )
+    return null;
+  const laneCount =
+    s.phase === "tiebreak"
+      ? 1
+      : s.phase === "finished"
+        ? s.players?.emi?.lanes?.length
+        : 3;
+  if (
+    ![1, 3].includes(laneCount) ||
+    !validPlayers(s.players, laneCount) ||
+    !Array.isArray(s.history) ||
+    s.history.length > 100
+  )
+    return null;
+  if (
+    !s.history.every(
+      (h) =>
+        h &&
+        typeof h === "object" &&
+        Number.isInteger(h.energy) &&
+        h.energy >= 0 &&
+        h.energy <= 10 &&
+        validPlayers(h.players, laneCount),
+    )
+  )
+    return null;
+  return clone(s);
+}

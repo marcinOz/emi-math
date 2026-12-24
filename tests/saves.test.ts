@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { createDuel } from "../src/dreambound/engine.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -29,6 +30,7 @@ import {
   slotLabel,
   slotOccupied,
   slotProgressSummary,
+  writeActiveDuel,
   writeBook,
   writeSlot,
   type SaveBook,
@@ -68,7 +70,11 @@ function filledSave() {
 test("A new adventure claims the first empty slot and never overwrites a save", () => {
   const storage = memoryStorage();
   let book = emptyBook();
-  const first = beginNewAdventure(book, storage, new Date("2026-12-20T10:00:00Z"));
+  const first = beginNewAdventure(
+    book,
+    storage,
+    new Date("2026-12-20T10:00:00Z"),
+  );
   assert.equal("slot" in first && first.slot, 0);
   book = first.book;
   book = persistActive(
@@ -77,7 +83,11 @@ test("A new adventure claims the first empty slot and never overwrites a save", 
     storage,
     new Date("2026-12-20T10:05:00Z"),
   );
-  const second = beginNewAdventure(book, storage, new Date("2026-12-20T11:00:00Z"));
+  const second = beginNewAdventure(
+    book,
+    storage,
+    new Date("2026-12-20T11:00:00Z"),
+  );
   assert.equal("slot" in second && second.slot, 1);
   book = second.book;
   assert.equal(slotOccupied(book, 0), true);
@@ -132,10 +142,7 @@ test("Auto-save writes character, companion, keepsakes, and kitchen progress to 
   assert.deepEqual(loaded.slots[0]?.keepsakes, ["hat", "pin", "apron"]);
   assert.deepEqual(loaded.slots[0]?.wearing, ["hat"]);
   assert.equal(loaded.slots[1], null);
-  assert.equal(
-    slotProgressSummary(progressed),
-    "3 zamówienia · 3 pamiątki",
-  );
+  assert.equal(slotProgressSummary(progressed), "3 zamówienia · 3 pamiątki");
 });
 
 test("A legacy single-slot save migrates into Slot 1 without losing progress", () => {
@@ -233,7 +240,10 @@ test("Starting a new game is refused when every slot is occupied", () => {
 
 test("Polish last-played labels stay readable for a child and a parent", () => {
   const now = new Date("2026-12-20T18:00:00");
-  assert.equal(formatPlayedAt("2026-12-20T09:05:00", now).startsWith("Dziś, "), true);
+  assert.equal(
+    formatPlayedAt("2026-12-20T09:05:00", now).startsWith("Dziś, "),
+    true,
+  );
   assert.equal(
     formatPlayedAt("2026-12-19T21:40:00", now).startsWith("Wczoraj, "),
     true,
@@ -258,4 +268,28 @@ test("A stored book round-trips through serialize and load", () => {
   const loaded = loadBook(storage);
   assert.equal(serializeBook(loaded).includes("kitten"), true);
   assert.deepEqual(loaded.slots[1]?.character, kittenLook);
+});
+
+test("duels round-trip per slot, survive ordinary progress and disappear with their slot", () => {
+  const storage = memoryStorage();
+  let book = writeSlot(emptyBook(), 0, filledSave(), storage);
+  const duel = createDuel(123);
+  book = writeActiveDuel(book, activeSave(book), duel, storage);
+  book = persistActive(book, activeSave(book), storage);
+  book = writeSlot(book, 1, emptySave(), storage);
+  assert.deepEqual(loadBook(storage).slots[0]?.dreambound, duel);
+  assert.equal(loadBook(storage).slots[1]?.dreambound, undefined);
+  book = eraseSlot(book, 0, storage);
+  assert.equal(loadBook(storage).slots[0], null);
+});
+
+test("invalid duel data is ignored without losing the adventure", () => {
+  const storage = memoryStorage();
+  const book = writeSlot(emptyBook(), 0, filledSave(), storage);
+  const raw = JSON.parse(serializeBook(book));
+  raw.slots[0].dreambound = { version: 999, phase: "duel" };
+  storage.setItem(SLOTS_STORE, JSON.stringify(raw));
+  const restored = loadBook(storage);
+  assert.equal(restored.slots[0]?.dreambound, undefined);
+  assert.deepEqual(restored.slots[0]?.character, book.slots[0]?.character);
 });
