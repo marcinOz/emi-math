@@ -23,3 +23,5 @@ Po obu buildach uruchom `node tests/dreambound-play.mjs` dla treningu i wznowien
 Menu udostępnia wznowienie pojedynku, wybór przeciwniczki Mimi, atlas kart, edytor talii i naukę gry. Talia i zapis pojedynku są niezależne w każdym slocie; trening nie nadpisuje pojedynku. Atlas i edytor obsługują filtry, opisy kart, dotyk i widoki pionowy oraz poziomy. Edytor podaje skład, rozkład kosztów oraz konkretne warunki poprawności. Test `node tests/dreambound-lobby.mjs` wymaga serwera deweloperskiego na porcie 5182 i Chrome; sprawdza między innymi edycję, anulowanie, wznowienie zapisu oraz rozpoczęcie gry wybraną talią.
 
 Silnik zachowuje ostatnią pozostałą manę obu stron i podaje limit kolejnej tury z uwzględnieniem inicjatywy. Starsze zapisy nadal się wczytują; brak migawki nieaktywnej strony ma wartość zastępczą 0. Testy `tests/dreambound-mana.test.ts` obejmują zmianę tury, cofanie, poprzedni format i dogrywkę.
+
+Każdą nową rundę i dogrywkę zaczyna Emi, po niej gra Mimi. Wznowiony zapis zachowuje kolejność rozpoczętej rundy, a nowa zasada obowiązuje od następnej rundy.

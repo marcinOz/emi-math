@@ -392,7 +392,7 @@ function finish(state: State): void {
 function tiebreak(state: State): void {
   state.phase = "tiebreak";
   state.turnsThisRound = 0;
-  state.initiative = "mimi";
+  state.initiative = "emi";
   state.mana = { emi: { amount: 0, max: 5 }, mimi: { amount: 0, max: 5 } };
   for (const p of PLAYERS)
     state.players[p] = {
@@ -401,7 +401,7 @@ function tiebreak(state: State): void {
       discard: [],
       lanes: [[]],
     };
-  startTurn(state, "mimi");
+  startTurn(state, "emi");
 }
 export function reduceDuel(
   state: State,
@@ -440,7 +440,7 @@ export function reduceDuel(
       } else {
         next.round++;
         next.turnsThisRound = 0;
-        next.initiative = other(next.initiative);
+        next.initiative = "emi";
         startTurn(next, next.initiative);
         events.push({ type: "round", message: String(next.round) });
       }

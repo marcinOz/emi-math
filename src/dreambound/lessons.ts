@@ -21,7 +21,7 @@ export const lessons: Record<string, string> = {
     "Jeden plus dwa to trzy! Tyle mocy ma teraz Pszczoła. Mana się skończyła. Zakończ turę.",
   mimi: "Teraz moja tura. Zobacz, gdzie położę kartę.",
   round2:
-    "Każda z nas ma jedną turę w rundzie. Zaczynamy na zmianę. Teraz znowu ja!",
+    "Każda z nas ma jedną turę w rundzie.",
   refill: "Druga runda! Twoja mana znów jest pełna. Masz już trzy kryształki.",
   draw: "Na początku tury dobierasz kartę, jeśli masz na nią miejsce. Spójrz na Smoka!",
   growth:
@@ -48,7 +48,7 @@ export const lessons: Record<string, string> = {
   final: "Dziewiąta runda! Teraz każde wygrane źródło daje aż dwa punkty!",
   tie: "Mamy tyle samo punktów! Zagramy jeszcze jedną rundę, tylko na Księżycu.",
   tieRules:
-    "Obie mamy te same karty i pięć kryształków many. Zaczynam ja. Większa moc wygrywa!",
+    "Obie mamy te same karty i pięć kryształków many. Większa moc wygrywa!",
   shared: "Znowu remis! Wygrałyśmy razem!",
   win: "Brawo! Wygrywasz pojedynek!",
   loss: "Tym razem wygrałam ja. Dziękuję za wspólną grę!",

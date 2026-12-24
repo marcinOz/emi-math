@@ -103,7 +103,7 @@ try {
       .textContent(),
     "2",
   );
-  // Force a tie after the last regular turn. Mimi must wait for the explanation.
+  // Force a tie after the last regular turn. Emi starts overtime after the explanation.
   const finalRound = createDuel(42);
   finalRound.round = 9;
   finalRound.energy = 10;
@@ -130,10 +130,50 @@ try {
     .locator('[data-testid="end-turn"]:enabled')
     .waitFor({ timeout: 6000 });
   assert.equal((await saved()).energy, 5);
+  assert.equal((await saved()).currentPlayer, "emi");
   assert.equal(await page.locator('[data-testid^="lane-emi-"]').count(), 1);
   await page.locator('[data-testid="end-turn"]').tap();
   await page.locator("[data-result-exit]").waitFor();
   assert.equal((await saved()).phase, "finished");
+  assert.equal(await page.locator(".db-veil.open button").count(), 1);
+  await page.locator("[data-result-exit]").tap();
+  await page.locator('[data-dream="duels"]').waitFor();
+
+  // Resume a legacy overtime in its second turn to exercise all result variants.
+  for (const [winner, emiPower, mimiPower] of [
+    ["emi", 2, 1],
+    ["mimi", 1, 2],
+    ["shared", 1, 1],
+  ]) {
+    const fixture = createDuel(42);
+    fixture.phase = "tiebreak";
+    fixture.round = 9;
+    fixture.initiative = "mimi";
+    fixture.currentPlayer = "emi";
+    fixture.turnsThisRound = 1;
+    fixture.energy = 5;
+    fixture.mana = { emi: { amount: 5, max: 5 }, mimi: { amount: 5, max: 5 } };
+    fixture.players.emi.hand = [];
+    fixture.players.emi.lanes = [[{ card: "bee", power: emiPower, shield: false, moved: false }]];
+    fixture.players.mimi.lanes = [[{ card: "bee", power: mimiPower, shield: false, moved: false }]];
+    await page.evaluate((state) => {
+      const key = "kuchnia-bao:slots";
+      const book = JSON.parse(localStorage.getItem(key));
+      book.slots[book.activeSlot].dreambound = state;
+      localStorage.setItem(key, JSON.stringify(book));
+    }, fixture);
+    await page.reload();
+    await page.locator('[data-dream="resume"]').tap();
+    await page.locator(".db-veil.open [data-close-modal]").tap();
+    await page.locator('[data-testid="end-turn"]').tap();
+    await page.locator("[data-result-exit]").waitFor();
+    assert.equal((await saved()).winner, winner);
+    assert.equal(await page.locator(".db-veil.open button").count(), 1);
+    await page.touchscreen.tap(5, 5);
+    assert.equal(await page.locator("[data-result-exit]").isVisible(), true);
+    await page.locator("[data-result-exit]").tap();
+    await page.locator('[data-dream="duels"]').waitFor();
+  }
   assert.deepEqual(errors, []);
   console.log("Dreambound touch drag, frog move, retreat and undo passed");
 } finally {

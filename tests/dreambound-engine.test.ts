@@ -180,7 +180,7 @@ test("act scoring grows chicken and tied regulation starts fixed tiebreak", () =
   s.players.mimi.lanes = [[], [], []];
   s = reduceDuel(s, { type: "end", player: "mimi" }).state;
   assert.equal(s.phase, "tiebreak");
-  assert.equal(s.currentPlayer, "mimi");
+  assert.equal(s.currentPlayer, "emi");
   assert.equal(s.energy, 5);
   assert.deepEqual(s.players.emi.hand, [
     "bee",
@@ -190,8 +190,8 @@ test("act scoring grows chicken and tied regulation starts fixed tiebreak", () =
     "bear",
   ]);
   assert.equal(s.players.emi.lanes.length, 1);
-  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
   s = reduceDuel(s, { type: "end", player: "emi" }).state;
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
   assert.equal(s.winner, "shared");
   assert.equal(s.phase, "finished");
   assert.ok(parseDuel(s));
@@ -256,7 +256,7 @@ test("training draws normally and tied training reaches the standard tiebreak", 
   assert.equal(s.players.mimi.hand.length, 5);
   s = reduceDuel(s, { type: "end", player: "mimi" }).state;
   assert.equal(s.round, 2);
-  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  assert.equal(s.currentPlayer, "emi");
   assert.equal(s.players.emi.hand.at(-1), "dragon");
   assert.equal(s.energy, 3);
   while (s.phase === "duel")
@@ -269,4 +269,51 @@ test("training draws normally and tied training reaches the standard tiebreak", 
   assert.equal(s.phase, "finished");
   assert.equal(manaLimit(s), 5);
   assert.ok(parseDuel(s));
+});
+
+test("Emi starts every new round and Mimi follows, including overtime", () => {
+  let s = createDuel(42);
+  for (let round = 1; round <= 9; round++) {
+    assert.equal(s.round, round);
+    assert.equal(s.currentPlayer, "emi");
+    s = reduceDuel(s, { type: "end", player: "emi" }).state;
+    assert.equal(s.currentPlayer, "mimi");
+    s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  }
+  assert.equal(s.phase, "tiebreak");
+  assert.equal(s.currentPlayer, "emi");
+  s = reduceDuel(s, { type: "end", player: "emi" }).state;
+  assert.equal(s.currentPlayer, "mimi");
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  assert.equal(s.winner, "shared");
+});
+
+test("legacy Mimi-first rounds finish in their saved order before switching", () => {
+  for (const turns of [0, 1]) {
+    let s = createDuel(42);
+    s.round = 2;
+    s.initiative = "mimi";
+    s.turnsThisRound = turns;
+    s.currentPlayer = turns === 0 ? "mimi" : "emi";
+    s = parseDuel(s)!;
+    if (turns === 0) {
+      s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+      assert.equal(s.currentPlayer, "emi");
+    }
+    s = reduceDuel(s, { type: "end", player: "emi" }).state;
+    assert.equal(s.round, 3);
+    assert.equal(s.currentPlayer, "emi");
+    assert.equal(s.initiative, "emi");
+  }
+  let s = createDuel(42);
+  s.phase = "tiebreak";
+  s.initiative = "mimi";
+  s.currentPlayer = "mimi";
+  s.players.emi.lanes = [[]];
+  s.players.mimi.lanes = [[]];
+  s = parseDuel(s)!;
+  s = reduceDuel(s, { type: "end", player: "mimi" }).state;
+  assert.equal(s.currentPlayer, "emi");
+  s = reduceDuel(s, { type: "end", player: "emi" }).state;
+  assert.equal(s.phase, "finished");
 });

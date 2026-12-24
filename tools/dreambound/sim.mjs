@@ -172,8 +172,7 @@ export function simulate(seed, options = {}) {
   };
   for (const p of players) for (let i = 0; i < 4; i++) draw(p);
   for (let round = 1; round <= 9; round++) {
-    const first = (round - 1) % 2;
-    for (const player of [first, 1 - first]) {
+    for (const player of [0, 1]) {
       const p = players[player];
       p.energy = options.energy === "flat5" ? 5 : round + 1;
       if (p.hand.length === 7 && p.deck.length) stats.drawBlocked++;
@@ -225,7 +224,7 @@ export function simulate(seed, options = {}) {
       })),
       points: [0, 0],
     };
-    for (const player of [1, 0]) {
+    for (const player of [0, 1]) {
       while (true) {
         const actions = legalActions(overtime, player).filter(
           (a) => a.l === 0 && (a.l2 === undefined || a.l2 === 0),

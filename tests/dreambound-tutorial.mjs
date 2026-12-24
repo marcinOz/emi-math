@@ -16,10 +16,19 @@ for (const viewport of [
     isMobile: true,
   });
   const errors = [];
+  const lessonHistory = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const step = () => page.locator(".db-tutorial p").innerText();
+  const waitForLesson = (text) =>
+    page.waitForFunction(
+      (needle) =>
+        document.querySelector(".db-tutorial p")?.textContent?.includes(needle),
+      text,
+      { timeout: 15000 },
+    );
   const advance = async () => {
     while (await page.locator("[data-tutorial-next]").count()) {
+      lessonHistory.push(await step());
       if ((await step()).includes("dwa niebieskie"))
         await page.screenshot({ path: "/tmp/db-mana.png" });
       await page.locator("[data-tutorial-next]").tap();
@@ -58,16 +67,25 @@ for (const viewport of [
         { timeout: 15000 },
       );
       if (!(await page.locator("[data-tutorial-next]").count())) break;
+      lessonHistory.push(await step());
       await page.locator("[data-tutorial-next]").tap();
     }
     await card("Królik").tap();
     await page.locator('[data-testid="slot-emi-0-1"]').tap();
     assert.match(await step(), /sześć|6/i);
     await page.locator('[data-testid="end-turn"]').tap();
+    await waitForLesson("Teraz moja tura.");
     await advance();
+    await page.waitForFunction(() => {
+      const lesson = document.querySelector(".db-tutorial p")?.textContent || "";
+      return lesson.includes("Trzecia runda!") || lesson.includes("Wybierz Smoka");
+    }, null, { timeout: 15000 });
+    if ((await step()).includes("Trzecia runda!")) await advance();
+    await waitForLesson("Wybierz Smoka");
     await card("Smok").tap();
     await page.locator('[data-testid="slot-emi-1-0"]').tap();
     await page.locator('[data-testid="end-turn"]').tap();
+    await waitForLesson("Teraz moja tura.");
     await advance();
     await page.locator("[data-score-next]").waitFor({ timeout: 15000 });
     await page.screenshot({ path: "/tmp/db-scoring.png" });
@@ -80,7 +98,7 @@ for (const viewport of [
     while (Date.now() < deadline) {
       if (
         await page
-          .locator("[data-result-replay]")
+          .locator("[data-result-exit]")
           .isVisible()
           .catch(() => false)
       )
@@ -135,12 +153,15 @@ for (const viewport of [
       if (await nextScore.count()) await nextScore.tap();
       else if (await finishScore.count()) await finishScore.tap();
       else if (await close.count()) await close.tap();
-      else if (await nextLesson.count()) await nextLesson.tap();
+      else if (await nextLesson.count()) {
+        lessonHistory.push(await step());
+        await nextLesson.tap();
+      }
       else if (await end.count()) await end.tap();
       else await page.waitForTimeout(200);
     }
     assert.equal(
-      await page.locator("[data-result-replay]").isVisible(),
+      await page.locator("[data-result-exit]").isVisible(),
       true,
       "duel should reach its result",
     );
@@ -148,6 +169,17 @@ for (const viewport of [
       checkedHelp,
       true,
       "help should be available after guided rounds",
+    );
+    const roundTwoLesson = lessonHistory.findIndex((line) =>
+      line.startsWith("Każda z nas ma jedną turę"),
+    );
+    const refillLesson = lessonHistory.findIndex((line) =>
+      line.startsWith("Druga runda!"),
+    );
+    assert.ok(roundTwoLesson >= 0, "round two turn order should be explained");
+    assert.ok(
+      refillLesson > roundTwoLesson,
+      "round two turn order should come before the refill lesson",
     );
     assert.deepEqual(errors, []);
     console.log(

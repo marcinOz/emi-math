@@ -96,7 +96,6 @@ export function createDreamboundPlay(
         }
       },
       menu,
-      start,
     );
   };
   const shell = (title: string, content: string) =>

@@ -1,3 +1,5 @@
+> Wyniki poniżej pochodzą ze starszego modelu ze zmienną inicjatywą; nie opisują obecnej kolejności Emi, potem Mimi.
+
 # D0: symulacja balansu
 
 Uruchom `node tools/dreambound/sim.mjs`. Ziarna 1–2000, ta sama zachłanna polityka dla obu stron; liczby opisują tę politykę, a nie skuteczność dzieci. Każdy wykonuje wszystkie legalne zagrania; punktowanie po rundach 3/6/9 daje odpowiednio 1/1/2 punktów za każde źródło. Kurczak rośnie po punktowaniu aktu. Model nie wykonuje ruchu żaby ani wycofania, nie optymalizuje podziału tortu; dogrywka jest założeniem opisanym w kontrakcie. Nie dowodzi balansu pełnej gry.

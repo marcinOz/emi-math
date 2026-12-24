@@ -69,7 +69,6 @@ export function mountBoard(
   initial: State,
   save: (state: State) => void,
   exit: () => void,
-  restart: (tutorial: boolean) => void,
 ): () => void {
   let state = initial;
   let selected: number | null = null;
@@ -253,15 +252,16 @@ export function mountBoard(
     lane,
     index,
   });
-  const modal = (title: string, body: string, footer = "") => {
+  const modal = (title: string, body: string, footer = "", showClose = true) => {
     if (aiTimer) clearTimeout(aiTimer);
     modalOpen = true;
     const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
-    veil.innerHTML = `<section class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-modal-title"><h2 id="db-modal-title">${title}</h2><div>${body}</div><div class="db-modalfoot">${footer}<button class="db-iconbutton" data-close-modal>Wróć do gry</button></div></section>`;
+    veil.innerHTML = `<section class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-modal-title"><h2 id="db-modal-title">${title}</h2><div>${body}</div><div class="db-modalfoot">${footer}${showClose ? '<button class="db-iconbutton" data-close-modal>Wróć do gry</button>' : ""}</div></section>`;
     veil.classList.add("open");
-    veil.querySelector<HTMLElement>("[data-close-modal]")?.focus();
+    (veil.querySelector<HTMLElement>("[data-close-modal]") || veil.querySelector<HTMLElement>("button"))?.focus();
   };
   const closeModal = () => {
+    if (modalKind === "result") return;
     const veil = app.querySelector<HTMLElement>('[data-testid="modal"]');
     veil?.classList.remove("open");
     modalKind = "";
@@ -423,7 +423,7 @@ export function mountBoard(
     modalKind = "tiebreak";
     modal(
       `Remis ${state.scores.emi} : ${state.scores.mimi} · Dogrywka`,
-      `<p>Po dziewięciu rundach punkty są równe. ${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>Teraz gracie tylko o Księżyc. Każda z was ma 5 punktów many i taki sam zestaw kart. Mimi zaczyna; każda z was ma tylko jedną dodatkową turę. Większa moc wygrywa; jeśli moce będą równe, zwyciężacie wspólnie.</p>`,
+      `<p>Po dziewięciu rundach punkty są równe. ${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>Teraz gracie tylko o Księżyc. Każda z was ma 5 punktów many i taki sam zestaw kart. Emi zaczyna, potem turę wykonuje Mimi; każda z was ma tylko jedną dodatkową turę. Większa moc wygrywa; jeśli moce będą równe, zwyciężacie wspólnie.</p>`,
     );
   }
   function selectCard(index: number): void {
@@ -472,6 +472,8 @@ export function mountBoard(
         : "Mimi wygrywa pojedynek!";
   }
   function showResult(): void {
+    modalKind = "result";
+    app.querySelector<HTMLElement>(".db-app")?.setAttribute("inert", "");
     if (state.tutorial && !guide?.isSkipped())
       speak(
         `lesson-${state.winner === "shared" ? "shared" : state.winner === "emi" ? "win" : "loss"}`,
@@ -490,11 +492,9 @@ export function mountBoard(
     modal(
       winnerText(),
       `<p>${text}</p>${tie ? "<p>Poniżej przypominamy punktowanie po rundzie 9, przed dogrywką.</p>" : ""}<p>${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>${tie ? "Wynik po dogrywce" : "Wynik"}: Emi ${state.scores.emi} · Mimi ${state.scores.mimi}</p>`,
-      `<button class="db-action" data-result-replay>Zagraj ponownie</button><button class="db-action secondary" data-result-exit>Wróć do menu</button>`,
+      `<button class="db-action" data-result-exit>Wróć do menu</button>`,
+      false,
     );
-    app
-      .querySelector<HTMLElement>("[data-result-replay]")
-      ?.addEventListener("click", () => restart(state.tutorial));
     app
       .querySelector<HTMLElement>("[data-result-exit]")
       ?.addEventListener("click", exit);
@@ -701,7 +701,7 @@ export function mountBoard(
       ?.addEventListener("click", () =>
         modal(
           "Jak grać?",
-          `<p><b>Cel i rundy.</b> Gracie 9 rund. W każdej rundzie Emi i Mimi mają po jednej turze, a osoba zaczynająca zmienia się co rundę. Wygrywa osoba z większą liczbą punktów.</p><p><b>Twoja tura.</b> Dobierasz kartę (maksymalnie 7 w ręce). Mana odnawia się od 2 w pierwszej rundzie do 10 w dziewiątej. Niewykorzystana mana przepada. Wybierz kartę i dotknij podświetlonego celu albo przeciągnij ją na niego. Możesz zagrać kilka kart, jeśli starczy many; potem zakończ turę.</p><p><b>Źródła i punkty.</b> Na każdym źródle mieszczą się trzy stworzenia, a ich moc się sumuje. Po rundach 3 i 6 większa moc na źródle daje 1 punkt, po rundzie 9 daje 2 punkty. Remis źródła nie daje punktów. Stworzenia i punkty zostają na kolejne rundy.</p><p><b>Ruchy.</b> Żaba może raz na turę przeskoczyć do sąsiedniego źródła. Dotknij stworzenia bez wybranej karty, by je obejrzeć lub wycofać. Przed końcem tury możesz cofnąć ostatnią akcję.</p><p><b>Dogrywka.</b> Przy remisie punktów po rundzie 9 każda osoba ma jedną dodatkową turę: na jednym Księżycu, z 5 punktami many i tym samym zestawem kart. Mimi zaczyna. Większa moc wygrywa; przy remisie mocy zwyciężacie wspólnie.</p>`,
+          `<p><b>Cel i rundy.</b> Gracie 9 rund. W każdej rundzie Emi wykonuje turę jako pierwsza, a potem turę wykonuje Mimi. Wygrywa osoba z większą liczbą punktów.</p><p><b>Twoja tura.</b> Dobierasz kartę (maksymalnie 7 w ręce). Mana odnawia się od 2 w pierwszej rundzie do 10 w dziewiątej. Niewykorzystana mana przepada. Wybierz kartę i dotknij podświetlonego celu albo przeciągnij ją na niego. Możesz zagrać kilka kart, jeśli starczy many; potem zakończ turę.</p><p><b>Źródła i punkty.</b> Na każdym źródle mieszczą się trzy stworzenia, a ich moc się sumuje. Po rundach 3 i 6 większa moc na źródle daje 1 punkt, po rundzie 9 daje 2 punkty. Remis źródła nie daje punktów. Stworzenia i punkty zostają na kolejne rundy.</p><p><b>Ruchy.</b> Żaba może raz na turę przeskoczyć do sąsiedniego źródła. Dotknij stworzenia bez wybranej karty, by je obejrzeć lub wycofać. Przed końcem tury możesz cofnąć ostatnią akcję.</p><p><b>Dogrywka.</b> Przy remisie punktów po rundzie 9 każda osoba ma jedną dodatkową turę: na jednym Księżycu, z 5 punktami many i tym samym zestawem kart. Emi zaczyna, potem turę wykonuje Mimi. Większa moc wygrywa; przy remisie mocy zwyciężacie wspólnie.</p>`,
         ),
       );
     const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
@@ -709,6 +709,7 @@ export function mountBoard(
       const t = e.target as HTMLElement;
       if (
         (t === veil &&
+          modalKind !== "result" &&
           modalKind !== "tiebreak" &&
           modalKind !== "tutorial-score") ||
         t.closest("[data-close-modal]")

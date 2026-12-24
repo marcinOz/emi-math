@@ -29,13 +29,9 @@ test("mana persists for each player, undo restores it, and next turn respects in
   });
   assert.deepEqual(manaStatus(state, "mimi"), { amount: 2, max: 2, next: 3 });
   state = reduceDuel(state, { type: "end", player: "mimi" }).state;
-  assert.deepEqual(manaStatus(state, "emi"), {
-    amount: remaining,
-    max: 2,
-    next: 3,
-  });
-  assert.deepEqual(manaStatus(state, "mimi"), { amount: 3, max: 3, next: 4 });
-  state = reduceDuel(state, { type: "end", player: "mimi" }).state;
+  assert.deepEqual(manaStatus(state, "emi"), { amount: 3, max: 3, next: 4 });
+  assert.deepEqual(manaStatus(state, "mimi"), { amount: 2, max: 2, next: 3 });
+  state = reduceDuel(state, { type: "end", player: "emi" }).state;
   assert.deepEqual(manaStatus(state, "emi"), { amount: 3, max: 3, next: 4 });
   assert.deepEqual(manaStatus(state, "mimi"), { amount: 3, max: 3, next: 4 });
 });
@@ -51,8 +47,8 @@ test("old saves remain readable, and tiebreak resets mana snapshots", () => {
   state.energy = 10;
   state = reduceDuel(state, { type: "end", player: "mimi" }).state;
   assert.equal(state.phase, "tiebreak");
-  assert.deepEqual(manaStatus(state, "mimi"), { amount: 5, max: 5, next: 5 });
-  assert.deepEqual(manaStatus(state, "emi"), { amount: 0, max: 5, next: 5 });
+  assert.deepEqual(manaStatus(state, "emi"), { amount: 5, max: 5, next: 5 });
+  assert.deepEqual(manaStatus(state, "mimi"), { amount: 0, max: 5, next: 5 });
   const invalid = structuredClone(state);
   invalid.mana!.emi.amount = 99;
   assert.equal(parseDuel(invalid), null);

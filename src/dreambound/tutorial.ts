@@ -151,16 +151,9 @@ export function createTutorialGuide(
       after.currentPlayer === "mimi" &&
       after.round <= 3
     ) {
-      const id = after.round === 2 ? "round2" : "mimi";
-      queue.push({ id });
+      queue.push({ id: "mimi" });
     }
     if (after.round > 3 && before.round !== after.round) queue = [];
-    if (
-      before.round === 1 &&
-      after.round === 2 &&
-      after.currentPlayer === "mimi"
-    )
-      queue.push({ id: "round2" });
     if (
       before.currentPlayer === "mimi" &&
       after.currentPlayer === "emi" &&
@@ -168,7 +161,7 @@ export function createTutorialGuide(
     ) {
       if (after.round === 2 && !shown.has("round2")) {
         shown.add("round2");
-        queue.push(...roundTwo);
+        queue.push({ id: "round2" }, ...roundTwo);
       }
     }
     if (
