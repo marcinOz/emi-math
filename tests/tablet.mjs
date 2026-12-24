@@ -72,6 +72,7 @@ import {
   makeMysteryProposal,
   finishSavingsChange,
   openBook,
+  touchScrollBook,
 } from "./restaurant-steps.mjs";
 const balance = () =>
   page.evaluate(() => {
@@ -153,6 +154,13 @@ try {
   }));
   assert.ok(bookGeometry.scrollable);
   assert.ok(bookGeometry.sizes.every(([width, height]) => width >= 56 && height >= 56));
+  console.log("Book touch scroll, portrait", JSON.stringify(await touchScrollBook(page, cdp)));
+  await page.setViewportSize(wide);
+  await page.waitForTimeout(300);
+  console.log("Book touch scroll, landscape", JSON.stringify(await touchScrollBook(page, cdp)));
+  await page.setViewportSize(tall);
+  await page.waitForTimeout(300);
+  await page.locator(".r-workbench").evaluate((el) => el.scrollTo(0, 0));
   await page.locator('[data-action="shop"]').tap();
   await page.locator(".r-shop-screen").waitFor();
   assert.equal(await page.locator(".r-shop-card").count(), 6);
