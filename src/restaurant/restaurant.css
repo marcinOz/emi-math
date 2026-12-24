@@ -583,12 +583,35 @@
   width: 34px;
   height: 34px;
 }
-.r-modal .r-stage {
-  filter: brightness(0.74);
+/* Dim the room behind a popup with a plain scrim. A CSS filter on the stage
+   re-filtered the live WebGL canvas on every frame, which made the chapter
+   book stutter while scrolling on tablets. Previews and the finish screen keep
+   the room bright. */
+.r-modal .r-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(28, 18, 36, 0.26);
+  pointer-events: none;
 }
+.r-complete .r-stage::after,
+.r-previewing .r-stage::after {
+  display: none;
+}
+/* Center popups with layout rather than a transform, between the top bar and
+   the bottom message. A transformed, rounded scroll box is painted in GPU
+   tiles on iPadOS and Android, and its cards came in late and looked sliced
+   off while scrolling. */
 .r-modal .r-workbench {
-  top: calc(50% + 15px);
-  max-height: calc(100% - 200px);
+  left: 0;
+  right: 0;
+  top: 76px;
+  bottom: 70px;
+  margin: auto;
+  height: -webkit-fit-content;
+  height: fit-content;
+  max-height: calc(100% - 146px);
+  transform: none;
 }
 .r-modal .r-message {
   bottom: 18px;
@@ -731,9 +754,27 @@
 #restaurant .r-workbench * {
   touch-action: pan-x pan-y;
 }
-.r-modal .r-workbench {
+/* The popups only scroll up and down: no sideways jiggle or diagonal
+   rubber banding while a finger drags the book. */
+#restaurant.r-modal .r-workbench {
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+}
+#restaurant.r-modal .r-workbench,
+#restaurant.r-modal .r-workbench * {
+  touch-action: pan-y;
+}
+/* A drag usually starts on a round chip or a shop card. Their pressed state
+   used a transitioned filter, which repainted the button through a filter at
+   the start of every scroll; the pressed icon still shrinks for feedback. */
+#restaurant.r-modal .r-workbench button {
+  transition:
+    scale 0.15s,
+    box-shadow 0.2s;
+}
+#restaurant.r-modal .r-workbench button:active {
+  filter: none;
 }
 .r-box-choice {
   flex: 1;
@@ -824,8 +865,10 @@
 }
 .r-complete .r-workbench {
   top: 14px;
-  transform: translateX(-50%);
+  bottom: auto;
+  margin: 0 auto;
   width: 480px;
+  max-width: calc(100% - 32px);
 }
 .r-complete .r-panel {
   text-align: center;
@@ -839,6 +882,13 @@
   top: 14px;
   right: 14px;
   margin: 0;
+}
+/* Keep the close button in reach while a long popup scrolls under it. */
+.r-modal .r-workbench .r-close {
+  position: sticky;
+  float: right;
+  top: 0;
+  margin: 0 0 -56px;
 }
 .r-panel h2,
 .r-panel p {

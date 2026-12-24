@@ -45,11 +45,14 @@
 .r-chapter-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
 .r-chapter-card { position: relative; display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 14px; min-width: 0; padding: 14px; overflow: hidden; background: linear-gradient(135deg,#fffdf7,#fff5de); border: 3px solid #fff; border-radius: 24px; box-shadow: 0 7px 18px #432d5118; }
 .r-chapter-card::before { content:""; position:absolute; inset:0 auto 0 0; width:7px; background:linear-gradient(#ff647c,#ffcc42,#35c9da); opacity:.75; }
-.r-chapter-card.is-locked { filter: saturate(.55); background: #f1ecf5; }
+.r-chapter-card.is-locked { background: #f1ecf5; }
+/* Muted colours instead of a filter: a filtered card inside the scrolling book gets its own offscreen layer and stalls touch scrolling on tablets. */
+.r-chapter-card.is-locked::before { opacity: .3; }
+.r-chapter-card.is-locked .r-chapter-art img { opacity: .7; }
 .r-chapter-card.is-locked::after { content:"🔒"; position:absolute; top:10px; right:12px; font-size:19px; }
 .r-chapter-card.is-complete { background: linear-gradient(135deg,#f3ffef,#fff9df); }
 .r-chapter-art { position:relative; display:grid; place-items:center; min-height:122px; align-self:stretch; overflow:hidden; background:radial-gradient(circle at 50% 42%,#fff 0 36%,transparent 37%),linear-gradient(145deg,#d9f7f3,#e7dcff); border-radius:19px; }
-.r-chapter-art img { width:92px; height:92px; object-fit:contain; filter:drop-shadow(0 5px 3px #432d5122); }
+.r-chapter-art img { width:92px; height:92px; object-fit:contain; }
 .r-chapter-stamp { position:absolute; bottom:7px; right:7px; display:grid; place-items:center; min-width:40px; min-height:30px; padding:2px 6px; border:2px solid #fff; border-radius:14px; color:#5f4184; background:#fff0a8; font:800 13px "Baloo 2",sans-serif; }
 .r-chapter-card.is-complete .r-chapter-stamp { color:#fff; background:#63c98e; }
 .r-chapter-copy { min-width:0; }
@@ -82,7 +85,7 @@
 .r-shop-card { display:grid; grid-template-rows:auto 1fr; min-width:0; padding:9px; background:linear-gradient(155deg,#fffdf8,#fff2dd); border:3px solid white; border-radius:22px; box-shadow:0 7px 16px #432d5118; }
 .r-shop-card.is-owned { background:linear-gradient(155deg,#f1fff3,#fff9e2); }.r-shop-card.is-equipped { border-color:#70d49c; }.r-shop-card.is-preview { outline:3px solid #9871f5; outline-offset:1px; }
 .r-shop-preview { display:flex; align-items:center; gap:9px; width:100%; min-height:92px; padding:5px; border:0; border-radius:15px; background:linear-gradient(135deg,#def8f7,#eee6ff); color:#705785; text-align:left; font-weight:800; }
-.r-shop-art { display:grid; place-items:center; width:88px;height:80px;flex:0 0 88px;border-radius:14px;background:#fff9; }.r-shop-art img { width:76px;height:72px;object-fit:contain;filter:drop-shadow(0 4px 3px #432d5120); }
+.r-shop-art { display:grid; place-items:center; width:88px;height:80px;flex:0 0 88px;border-radius:14px;background:#fff9; }.r-shop-art img { width:76px;height:72px;object-fit:contain; }
 .r-shop-preview-label { align-self:flex-end;margin-bottom:7px;padding:4px 8px;border-radius:10px;background:white;font-size:11px; }
 .r-shop-copy { display:flex; flex-direction:column; min-height:110px; padding:8px 3px 2px; }.r-shop-copy h3 { margin:0;font:800 19px "Baloo 2",sans-serif;line-height:1.05; }.r-shop-copy p { margin:5px 0 10px;color:#705f79;font-size:12px;font-weight:700;line-height:1.25; }.r-shop-card-foot { display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto; }.r-shop-price { color:#895d18;font-size:14px;font-weight:900;white-space:nowrap; }.r-shop-price span { color:#e9a921; }.r-shop-price.is-short { color:#aa7182; }
 .r-shop-buy { min-width:98px;min-height:48px;padding:5px 9px;border:2px solid white;border-radius:15px;background:#63d69a;color:#214a36;font:800 13px "Nunito",sans-serif; }.r-shop-buy:disabled { background:#e6ddeb;color:#786d7e; }.r-shop-card.is-owned .r-shop-buy { background:#fff1ad;color:#77531a; }
@@ -113,13 +116,16 @@
 .r-proposal-total { margin:10px 0; }
 .r-proposal-total strong { margin-left:5px; }
 .r-shop-header { padding-right:68px; }
+.r-book-header { padding-right:52px; }
 @media (max-width:640px) { .r-shop-header { padding-right:52px; } }
 .r-proposal-rows { position:relative; }
 #restaurant .r-proposal-rows .r-hand-icon { right:4px; bottom:-10px; }
 .r-chapter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.r-chapter-card { grid-template-columns:74px minmax(0,1fr); }
-.r-chapter-art { min-height:128px; }
-.r-chapter-art img { width:72px;height:72px; }
+.r-chapter-card { grid-template-columns:86px minmax(0,1fr); }
+/* The art strip is narrow, so its white plate is sized in pixels. The old percentage circle was far wider than the strip and showed up as a sliced-off white band. */
+.r-chapter-art { min-height:128px; align-content:start; padding-top:12px; background:radial-gradient(circle at 50% 44px,#fff 0 37px,transparent 38px),linear-gradient(145deg,#d9f7f3,#e7dcff); }
+.r-chapter-art img { width:64px;height:64px; }
+.r-chapter-card.is-locked .r-chapter-art { background:radial-gradient(circle at 50% 44px,#fff 0 37px,transparent 38px),linear-gradient(145deg,#e4ecea,#e8e3ee); }
 .r-round-grid { grid-template-columns:repeat(2,minmax(56px,1fr)); }
 @media (max-width:760px) { .r-chapter-grid { grid-template-columns:minmax(0,1fr); } }
 .r-level-chip { min-height:56px; }
@@ -138,7 +144,7 @@
 .r-level-chip { position:relative; display:grid; grid-template-columns:1fr auto; grid-template-rows:24px 18px; align-content:center; justify-items:start; gap:1px 5px; min-width:56px; min-height:64px; padding:7px 10px; border:2px solid #e8ddff; border-radius:16px; background:#fffdf9; box-shadow:0 3px 0 #e7dff0; }
 .r-level-chip[aria-pressed="true"] { border-color:#9871f5; background:#fff; box-shadow:0 3px 0 #c6b5fb,0 0 0 2px #9871f522; }
 .r-level-bao { display:flex; grid-column:1; grid-row:1; align-items:center; height:23px; }
-.r-level-bao svg { width:20px!important;height:20px!important;margin-right:-4px;filter:drop-shadow(0 1px 1px #432d5122); }
+.r-level-bao svg { width:20px!important;height:20px!important;margin-right:-4px; }
 .r-level-name { grid-column:1; grid-row:2; color:#432d51; font-size:12px; font-weight:900; line-height:1.15; }
 .r-level-cap { grid-column:1 / -1; color:#766581; font-size:10px; font-weight:800; line-height:1.1; }
 .r-level-check { position:absolute; top:5px; right:6px; display:grid; place-items:center; width:18px;height:18px; border-radius:50%; color:#fff;background:#56bb83;font-size:12px;font-weight:900; }

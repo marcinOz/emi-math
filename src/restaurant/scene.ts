@@ -849,6 +849,8 @@ export function createScene(
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0,
     lastTime = 0,
+    coveredSince = -1,
+    lastDraw = 0,
     currentState: RestaurantState | null = null,
     lastStation: Station = "counter",
     isCooking = false,
@@ -1011,6 +1013,7 @@ export function createScene(
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     renderer.setSize(rect.width, rect.height, false);
+    lastDraw = 0;
     if (previewId) framePreview();
   }
   const resizeObserver = new ResizeObserver(resize);
@@ -1018,6 +1021,12 @@ export function createScene(
   resize();
   function animate(now: number) {
     frame = requestAnimationFrame(animate);
+    // Behind the dimmed chapter book or shop the room only needs a slow
+    // refresh. Drawing it at full rate kept the GPU busy and made finger
+    // scrolling of the popup stutter on tablets. The canvas keeps its last
+    // picture between draws; a resize forces a fresh one.
+    if (coveredSince >= 0 && now - coveredSince > 800 && now - lastDraw < 400) return;
+    lastDraw = now;
     const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 0;
     lastTime = now;
     let remaining = dt * 12;
@@ -1380,6 +1389,11 @@ export function createScene(
       canopies[1]!.visible = !equipped.includes("rainbow-awning") && previewId !== "rainbow-awning";
       if (changed) { previewStarted = performance.now(); dimScene(previewId ? decorations[previewId] : undefined); }
       framePreview();
+    },
+    /** Slow the room's redraws while the chapter book or shop covers it. */
+    backdrop(covered: boolean) {
+      if (covered === coveredSince >= 0) return;
+      coveredSince = covered ? performance.now() : -1;
     },
     focusPanel(open: boolean) {
       if (previewId) return;
