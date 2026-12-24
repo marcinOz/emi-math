@@ -722,6 +722,19 @@
 .r-modal .r-workbench {
   overflow: auto;
 }
+/* Finger scrolling on tablets. The global reset in style.css gives every
+   element `touch-action: none`, which also hit the panel and all of its cards,
+   so a drag on the chapter book, the shop or a long order panel could never
+   scroll it. Let the shared panel and its contents pan; with zoom gestures
+   still off, taps stay instant and a real drag cancels the tap. */
+#restaurant .r-workbench,
+#restaurant .r-workbench * {
+  touch-action: pan-x pan-y;
+}
+.r-modal .r-workbench {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
 .r-box-choice {
   flex: 1;
   min-width: 232px;

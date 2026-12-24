@@ -81,9 +81,15 @@ export async function geometry(page) {
 }
 export async function visit(page, id) {
   assert.equal(await page.locator(".r-content [data-station]").count(), 0, "Station changes must happen on the map");
-  if (!(await page.locator(station(id)).isVisible()))
-    await page.locator(action("close")).tap();
-  return page.locator(station(id)).tap();
+  // The cooking view closes itself after a moment, so the close button can
+  // vanish between the check and the tap; retry until the map is back.
+  const target = page.locator(station(id));
+  for (let i = 0; i < 20 && !(await target.isVisible()); i++) {
+    const close = page.locator(action("close"));
+    if (await close.isVisible()) await close.tap({ timeout: 4000 }).catch(() => {});
+    else await page.waitForTimeout(100);
+  }
+  return target.tap();
 }
 export async function prepareSolo(page, checkpoint = async () => {}) {
   const tutorial = (await page.locator(".r-hand-icon").count()) > 0;
@@ -216,4 +222,71 @@ export async function finishSavingsChange(page, checkpoint = async () => {}) {
   await page.locator("[data-check-change]").tap();
   await page.locator('.r-content [data-action="menu"]').waitFor();
   await checkpoint("change-paid");
+}
+
+// Drags a finger inside the open chapter book with real touch events and checks
+// that the panel scrolls, that a drag starting on a round does not start it,
+// and that the lowest chapter and the footer buttons can be reached and tapped.
+export async function touchScrollBook(page, cdp) {
+  const panel = page.locator(".r-workbench");
+  const read = () =>
+    panel.evaluate((el) => ({
+      top: el.scrollTop,
+      max: el.scrollHeight - el.clientHeight,
+    }));
+  async function drag(from, dy) {
+    const steps = 12;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+    for (let i = 1; i <= steps; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: from.x, y: from.y + (dy * i) / steps }],
+      });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(350);
+  }
+  await panel.evaluate((el) => el.scrollTo(0, 0));
+  await page.waitForTimeout(100);
+  const box = await panel.boundingBox();
+  const start = await read();
+  assert.equal(start.top, 0);
+  assert.ok(start.max > 40, "The chapter book should be taller than its panel");
+  // Start the drag on a round button in the lower half of the panel.
+  const chip = await page.locator(".r-storybook [data-round]").evaluateAll(
+    (buttons, rect) =>
+      buttons
+        .map((button) => button.getBoundingClientRect())
+        .filter((r) => r.top > rect.y + rect.height / 2 && r.bottom < rect.y + rect.height - 8)
+        .map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))[0],
+    box,
+  );
+  const from = chip ?? { x: box.x + box.width / 2, y: box.y + box.height * 0.8 };
+  await drag(from, -box.height * 0.55);
+  const down = await read();
+  assert.ok(down.top > Math.min(40, start.max - 1), `Finger drag should scroll the book (scrollTop ${down.top})`);
+  assert.ok(await page.locator(".r-storybook").isVisible(), "A scroll drag must not start a round");
+  await drag({ x: box.x + box.width / 2, y: box.y + box.height * 0.3 }, box.height * 0.55);
+  const up = await read();
+  assert.ok(up.top < down.top, "Dragging down should scroll the book back up");
+  for (let i = 0; i < 8 && (await read()).top < (await read()).max - 1; i++)
+    await drag({ x: box.x + box.width / 2, y: box.y + box.height * 0.8 }, -box.height * 0.6);
+  const bottom = await read();
+  assert.ok(bottom.top >= bottom.max - 1, "Finger drags should reach the end of the book");
+  const reach = await page.evaluate(() => {
+    const frame = document.querySelector(".r-workbench").getBoundingClientRect();
+    return [...document.querySelectorAll('.r-book-footer button, [data-chapter="mystery"] [data-round]')].every((button) => {
+      const r = button.getBoundingClientRect();
+      return r.top >= frame.top && r.bottom <= frame.bottom && r.left >= frame.left && r.right <= frame.right;
+    });
+  });
+  assert.ok(reach, "The last chapter and footer buttons should be fully visible after scrolling");
+  const free = page.locator('.r-book-footer [data-action="free"]');
+  const before = await free.getAttribute("aria-pressed");
+  await free.tap();
+  assert.notEqual(await page.locator('.r-book-footer [data-action="free"]').getAttribute("aria-pressed"), before);
+  await page.locator('.r-book-footer [data-action="free"]').tap();
+  assert.equal(await page.locator('.r-book-footer [data-action="free"]').getAttribute("aria-pressed"), before);
+  return { start: start.top, down: down.top, up: up.top, bottom: bottom.top, max: bottom.max };
 }
