@@ -318,9 +318,6 @@ export function createRestaurantPlay(
     root.querySelector<HTMLElement>(".r-workbench")!.style.visibility = preview
       ? "hidden"
       : "";
-    root.querySelector<HTMLElement>(".r-stage")!.style.filter = preview
-      ? "none"
-      : "";
     root.classList.toggle("r-previewing", !!preview);
     const modal =
       (panelOpen &&
@@ -354,6 +351,7 @@ export function createRestaurantPlay(
     root.classList.toggle("r-grouping", state.hintLevel >= 2);
     root.dataset["feedback"] = state.feedback ?? "";
     scene.focusPanel(modal && !allServed(state));
+    scene.backdrop(menu && !preview);
     scene.update(state);
     decorateScene();
     newlyCooked = [];
