@@ -65,6 +65,7 @@ for (const pages of [false, true]) {
       }
     }, cues);
     await page.locator('[data-dream="duels"]').tap();
+    await page.locator('[data-map-start]').first().tap();
     await page.locator('[data-dream="fight"]').tap();
     await page.locator('[data-testid="phase"]').waitFor();
     const portrait = page.locator('[data-testid="card-0"] .db-cardportrait');
@@ -186,8 +187,10 @@ for (const pages of [false, true]) {
     assert.deepEqual(await saved(), preserved);
     await page.locator("[data-result-exit]").tap();
     await page.locator('[data-dream="duels"]').tap();
+    await page.locator('[data-map-start]').first().tap();
     await page.locator('[data-dream="fight"]').tap();
     await page.locator('[data-dream="cancel"]').tap();
+    await page.locator('[data-dream="back"]').tap();
     await page.locator('[data-dream="back"]').tap();
     assert.deepEqual(await saved(), preserved);
     await page.locator('[data-dream="resume"]').tap();

@@ -273,19 +273,97 @@ export function batch(n = 2000, options = {}) {
   }
   return result;
 }
+/** Campaign simulation uses the production reducer and observes both sides' public board. */
+export async function campaignBatch(n = 30) {
+  const {
+    createDuel,
+    reduceDuel,
+    chooseAiAction,
+    legalActions,
+    STARTER_DECK,
+    OPPONENT_IDS,
+  } = await import("../../src/dreambound/engine.ts");
+  const variants = {
+    starter: STARTER_DECK,
+    cooperation: STARTER_DECK.map((id, i) =>
+      i === 6 ? "mimi" : i === 7 ? "bubu" : id,
+    ),
+    magic: STARTER_DECK.map((id, i) =>
+      i === 4 ? "starlight" : i === 5 ? "aura" : id,
+    ),
+  };
+  const report = [];
+  for (const opponent of OPPONENT_IDS)
+    for (const [deckName, deck] of Object.entries(variants)) {
+      const row = {
+        opponent,
+        deck: deckName,
+        games: n,
+        win: 0,
+        loss: 0,
+        shared: 0,
+        actions: 0,
+        turns: 0,
+        noPlayTurns: 0,
+        minMargin: Infinity,
+        maxMargin: -Infinity,
+      };
+      for (let seed = 1; seed <= n; seed++) {
+        let state = createDuel(seed, deck, opponent),
+          steps = 0,
+          actionsThisTurn = 0;
+        while (state.phase !== "finished" && steps++ < 500) {
+          const choices = legalActions(state, state.currentPlayer);
+          const action = chooseAiAction(state, (seed * 997 + steps) >>> 0);
+          if (!action) throw new Error("No action");
+          if (action.type === "end") {
+            row.turns++;
+            if (!actionsThisTurn) row.noPlayTurns++;
+            actionsThisTurn = 0;
+          } else if (action.type === "play" || action.type === "move")
+            actionsThisTurn++;
+          row.actions++;
+          state = reduceDuel(state, action).state;
+        }
+        if (state.phase !== "finished")
+          throw new Error(`Non-terminating ${opponent} ${seed}`);
+        row[
+          state.winner === "emi"
+            ? "win"
+            : state.winner === "mimi"
+              ? "loss"
+              : "shared"
+        ]++;
+        const margin = state.scores.emi - state.scores.mimi;
+        row.minMargin = Math.min(row.minMargin, margin);
+        row.maxMargin = Math.max(row.maxMargin, margin);
+      }
+      report.push(row);
+    }
+  return report;
+}
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 )
-  console.log(
-    JSON.stringify(
-      {
-        ramp: batch(),
-        flat5: batch(2000, { energy: "flat5" }),
-        draw2From6: batch(2000, { draw2From6: true }),
-        deck18Draw2From5: batch(2000, { deck18: true, draw2From5: true }),
-      },
-      null,
-      2,
-    ),
-  );
+  if (process.argv.includes("--campaign"))
+    console.log(
+      JSON.stringify(
+        await campaignBatch(Number(process.argv[3]) || 30),
+        null,
+        2,
+      ),
+    );
+  else
+    console.log(
+      JSON.stringify(
+        {
+          ramp: batch(),
+          flat5: batch(2000, { energy: "flat5" }),
+          draw2From6: batch(2000, { draw2From6: true }),
+          deck18Draw2From5: batch(2000, { deck18: true, draw2From5: true }),
+        },
+        null,
+        2,
+      ),
+    );

@@ -83,6 +83,7 @@ try {
     );
     await page.locator("[data-dream=back]").last().tap();
     await page.locator("[data-dream=duels]").tap();
+    await page.locator("[data-map-start]").first().tap();
     await snap("duels");
     await page.locator("[data-dream=fight]").tap();
     await page.locator("[data-testid=phase]").waitFor();

@@ -550,3 +550,6 @@
     margin-top: 65px;
   }
 }
+.dream-golden .dream-art { outline: 4px solid #e8ba38; outline-offset: -4px; }
+.dream-locked .dream-art { filter: grayscale(1) brightness(.3); opacity: .65; }
+.dream-locked { text-align: center; }

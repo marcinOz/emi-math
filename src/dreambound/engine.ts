@@ -1,3 +1,15 @@
+import { EXPANSION, type ExpansionId, type Ability } from "./catalog.ts";
+export const OPPONENT_IDS = [
+  "mimi",
+  "bubu",
+  "piko",
+  "yuki",
+  "nori",
+  "aura",
+  "iskierka",
+  "luna",
+] as const;
+export type OpponentId = (typeof OPPONENT_IDS)[number];
 export type Player = "emi" | "mimi";
 export type CardId =
   | "bee"
@@ -11,7 +23,12 @@ export type CardId =
   | "apple"
   | "snowflake"
   | "cake"
-  | "mirror";
+  | "mirror"
+  | "mimi"
+  | "cupcake"
+  | "kitten"
+  | "butterfly"
+  | ExpansionId;
 export type CreatureId = Exclude<
   CardId,
   "apple" | "snowflake" | "cake" | "mirror"
@@ -71,6 +88,8 @@ export interface State {
   rng: number;
   turnsThisRound: number;
   tutorial: boolean;
+  duelId?: string;
+  opponent?: OpponentId;
 }
 export interface Event {
   type: string;
@@ -93,7 +112,20 @@ export const CARDS: Record<CardId, { cost: number; power?: number }> = {
   snowflake: { cost: 2 },
   cake: { cost: 2 },
   mirror: { cost: 3 },
+  mimi: { cost: 3, power: 3 },
+  cupcake: { cost: 1, power: 2 },
+  kitten: { cost: 2, power: 2 },
+  butterfly: { cost: 3, power: 4 },
+  ...EXPANSION,
 };
+export function ability(id: CardId): Ability {
+  if (Object.hasOwn(EXPANSION, id)) return EXPANSION[id as ExpansionId].ability;
+  if (id === "mimi" || id === "fox") return "boost";
+  if (id === "kitten" || id === "panda") return "shield";
+  if (id === "frog") return "move";
+  if (id === "chicken") return "grow";
+  return "plain";
+}
 export const STARTER_DECK: CardId[] = [
   "bee",
   "chicken",
@@ -168,7 +200,25 @@ function draw(state: State, player: Player): void {
   if (side.hand.length < 7 && side.deck.length)
     side.hand.push(side.deck.shift()!);
 }
-export function createDuel(seed: number, playerDeck?: CardId[]): State {
+export function opponentDeck(opponent: OpponentId): CardId[] {
+  if (opponent === "mimi") return [...STARTER_DECK];
+  if (opponent === "luna")
+    return [...STARTER_DECK.slice(0, 12), "luna", "cloud", "honeybee", "ember"];
+  const regional = (Object.keys(EXPANSION) as ExpansionId[]).filter(
+    (id) => EXPANSION[id].source === opponent,
+  );
+  if (!regional.length) return [...STARTER_DECK];
+  return [
+    ...STARTER_DECK.slice(0, 11),
+    ...regional.slice(0, 5),
+    ...STARTER_DECK.slice(11 + regional.slice(0, 5).length),
+  ];
+}
+export function createDuel(
+  seed: number,
+  playerDeck?: CardId[],
+  opponent: OpponentId = "mimi",
+): State {
   const state: State = {
     version: 1,
     phase: "duel",
@@ -184,11 +234,16 @@ export function createDuel(seed: number, playerDeck?: CardId[]): State {
     rng: Number.isFinite(seed) ? seed >>> 0 : 0,
     turnsThisRound: 0,
     tutorial: false,
+    opponent,
   };
   for (const p of PLAYERS) {
     const deck = shuffle(
       state,
-      p === "emi" && isValidDeck(playerDeck) ? playerDeck : STARTER_DECK,
+      p === "emi" && isValidDeck(playerDeck)
+        ? playerDeck
+        : p === "mimi" && opponent !== "mimi"
+          ? opponentDeck(opponent)
+          : STARTER_DECK,
     );
     // The opening four cards plus the first turn draw must allow a creature.
     const deployable = (card: CardId) =>
@@ -276,7 +331,7 @@ export function legalActions(state: State, player: Player): Action[] {
   side.lanes.forEach((lane, l) =>
     lane.forEach((creature, index) => {
       actions.push({ type: "retreat", player, lane: l, index });
-      if (creature.card === "frog" && !creature.moved)
+      if (ability(creature.card) === "move" && !creature.moved)
         for (const toLane of [l - 1, l + 1])
           if (side.lanes[toLane] && side.lanes[toLane]!.length < 3)
             actions.push({ type: "move", player, fromLane: l, index, toLane });
@@ -378,7 +433,7 @@ function score(state: State, points: number, events: Event[]): void {
   }
   for (const p of PLAYERS)
     for (const c of state.players[p].lanes.flat())
-      if (c.card === "chicken") c.power++;
+      if (ability(c.card) === "grow") c.power++;
 }
 function finish(state: State): void {
   state.phase = "finished";
@@ -476,15 +531,39 @@ export function reduceDuel(
       rememberMana(next, p);
       events.push({ type: "play", player: p, card, lane: action.lane });
       if (CARDS[card].power !== undefined) {
-        if (card === "fox") side.lanes[action.lane]!.forEach((c) => c.power++);
+        if (["boost", "boost2", "royal"].includes(ability(card)))
+          side.lanes[action.lane]!.forEach(
+            (c) => (c.power += ability(card) === "boost2" ? 2 : 1),
+          );
+        if (ability(card) === "weaken") {
+          const enemies = next.players[other(p)].lanes[action.lane]!;
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const enemy = enemies[i]!;
+            if (enemy.shield) enemy.shield = false;
+            else if (--enemy.power <= 0) {
+              enemies.splice(i, 1);
+              next.players[other(p)].discard.push(enemy.card);
+              events.push({
+                type: "removed",
+                player: other(p),
+                card: enemy.card,
+                lane: action.lane,
+              });
+            }
+          }
+        }
         side.lanes[action.lane]!.push({
           card: card as CreatureId,
           power: CARDS[card].power!,
-          shield: card === "panda",
+          shield: ability(card) === "shield" || ability(card) === "royal",
           moved: false,
         });
       } else {
         side.discard.push(card);
+        side.lanes
+          .flat()
+          .filter((c) => ability(c.card) === "magic")
+          .forEach((c) => c.power++);
         if (card === "cake")
           for (const t of action.targets!)
             next.players[t.player].lanes[t.lane]![t.index]!.power++;
@@ -519,7 +598,24 @@ export function chooseAiAction(state: State, seed: number): Action | null {
   const actions = legalActions(state, state.currentPlayer);
   if (!actions.length) return null;
   const plays = actions.filter((a) => a.type === "play");
-  if (!plays.length) return actions.find((a) => a.type === "end") ?? null;
+  if (!plays.length) {
+    const move = actions.find((a) => {
+      if (a.type !== "move") return false;
+      const side = state.players[a.player],
+        enemy = state.players[other(a.player)];
+      const sum = (p: Side, lane: number) =>
+        p.lanes[lane]!.reduce((n, c) => n + c.power, 0);
+      const power = side.lanes[a.fromLane]![a.index]!.power;
+      const value = (x: number, y: number) => (x > y ? 1 : 0);
+      return (
+        value(sum(side, a.toLane) + power, sum(enemy, a.toLane)) +
+          value(sum(side, a.fromLane) - power, sum(enemy, a.fromLane)) >
+        value(sum(side, a.toLane), sum(enemy, a.toLane)) +
+          value(sum(side, a.fromLane), sum(enemy, a.fromLane))
+      );
+    });
+    return move ?? actions.find((a) => a.type === "end") ?? null;
+  }
   const rank = (a: Action): number => {
     if (a.type !== "play") return -999;
     const card = state.players[a.player].hand[a.cardIndex]!;
@@ -549,6 +645,23 @@ export function chooseAiAction(state: State, seed: number): Action | null {
     return (
       gain * 4 -
       CARDS[card].cost +
+      (["boost", "boost2", "royal"].includes(ability(card))
+        ? state.players[a.player].lanes[lane]!.length *
+          (ability(card) === "boost2" ? 6 : 3)
+        : 0) +
+      (ability(card) === "weaken"
+        ? state.players[other(a.player)].lanes[lane]!.length * 3
+        : 0) +
+      (a.player === "mimi" &&
+      state.opponent === "iskierka" &&
+      ability(card) === "grow"
+        ? 3
+        : 0) +
+      (a.player === "mimi" &&
+      state.opponent === "aura" &&
+      ability(card) === "magic"
+        ? 3
+        : 0) +
       (mine <= theirs ? 3 : 0) +
       (card === "snowflake" &&
       a.target &&
@@ -621,7 +734,9 @@ export function parseDuel(value: unknown): State | null {
     s.rng < 0 ||
     s.rng > 0xffffffff ||
     ![0, 1, 2].includes(s.turnsThisRound) ||
-    typeof s.tutorial !== "boolean"
+    typeof s.tutorial !== "boolean" ||
+    (s.duelId !== undefined && (typeof s.duelId !== "string" || !s.duelId)) ||
+    (s.opponent !== undefined && !OPPONENT_IDS.includes(s.opponent))
   )
     return null;
   if (

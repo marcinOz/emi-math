@@ -45,6 +45,7 @@ import {
   showcaseSlot,
   writeActiveDuel,
   writeActiveDeck,
+  writeActiveCampaign,
   type SaveBook,
   type SlotIndex,
 } from "./saves";
@@ -414,11 +415,25 @@ function enterDreambound() {
     root,
     saved,
     slot === null ? null : (book.slots[slot]?.dreamboundDeck ?? null),
+    slot === null ? null : (book.slots[slot]?.dreamboundCampaign ?? null),
+    (campaign) => {
+      const previous = book;
+      book = writeActiveCampaign(book, save, campaign);
+      return book !== previous;
+    },
     (deck) => {
+      const previous = book;
       book = writeActiveDeck(book, save, deck);
+      return book !== previous;
     },
     (duel) => {
+      const previous = book;
       book = writeActiveDuel(book, save, duel);
+      if (book === previous) return null;
+      const active = book.activeSlot ?? book.lastPlayedSlot;
+      return active === null
+        ? null
+        : (book.slots[active]?.dreamboundCampaign ?? null);
     },
     () => {
       dispose();

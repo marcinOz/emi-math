@@ -8,8 +8,17 @@ export function summon(
   card: CreatureId,
   target: HTMLElement,
   power: number,
+  golden = false,
 ): () => void {
   cancelActive?.();
+  if (golden) {
+    target.classList.remove("db-gold-summon");
+    void target.offsetWidth;
+    target.classList.add("db-gold-summon");
+    window.setTimeout(() => target.classList.remove("db-gold-summon"), 1200);
+  }
+  // Expansion portraits remain visible; the original 3D models only depict starter creatures.
+  if (!["bee", "chicken", "rabbit", "frog", "dragon", "panda", "fox", "bear"].includes(card)) return () => {};
   if (
     typeof window === "undefined" ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches

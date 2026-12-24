@@ -1,3 +1,4 @@
+import { EXPANSION } from "./catalog";
 import { manaStatus, type State } from "./engine";
 
 const esc = (value: string) =>
@@ -23,13 +24,15 @@ export function topHud(state: State): string {
   return `<span class="db-pill db-phase-pill" data-testid="phase">${phaseLabel(state)}</span><span class="db-pill db-round-pill" data-testid="round"><small>RUNDA</small><b>${round}</b>${state.phase === "tiebreak" ? '<small class="db-overtime">+1 DOGRYWKA</small>' : ""}</span>`;
 }
 
+const opponentName = (state: State) => state.opponent && state.opponent !== "mimi" ? EXPANSION[state.opponent].name : "Mimi";
+
 export function middleHud(state: State): string {
   const active =
     state.phase === "finished"
       ? "Pojedynek zakończony"
       : state.currentPlayer === "emi"
         ? "Ruch Emi"
-        : "Ruch Mimi";
+        : `Ruch ${opponentName(state)}`;
   const marks = Array.from({ length: 9 }, (_, i) => {
     const round = i + 1;
     const reached = state.phase === "finished" || state.phase === "tiebreak" || state.round > round;
@@ -37,7 +40,7 @@ export function middleHud(state: State): string {
     const scoring = [3, 6, 9].includes(round);
     return `<span class="db-scoremark ${reached ? "reached" : ""} ${current ? "current" : ""} ${scoring ? "scoring" : ""}" ${scoring ? `title="Punktowanie po rundzie ${round}"` : ""}><b>${round}</b>${scoring ? `<small>+${round === 9 ? 2 : 1}</small>` : ""}</span>`;
   }).join("");
-  return `<section class="db-roundhud" aria-label="Postęp pojedynku"><div class="db-turnbadge"><span class="db-turnglyph">${state.currentPlayer === "emi" ? "✦" : "☾"}</span><span><small>TERAZ</small><b>${active}</b></span></div><div class="db-scoretimeline"><div class="db-timeline-heading"><div class="db-timeline-title">Droga do punktów</div><button type="button" class="db-listena" data-listen-rounds aria-label="Słuchaj o rundach">🔊</button></div><div class="db-timelinerail">${marks}</div></div><div class="db-hudscore"><span><small>EMI</small><b>${state.scores.emi}</b></span><i>—</i><span><small>MIMI</small><b>${state.scores.mimi}</b></span></div></section>`;
+  return `<section class="db-roundhud" aria-label="Postęp pojedynku"><div class="db-turnbadge"><span class="db-turnglyph">${state.currentPlayer === "emi" ? "✦" : "☾"}</span><span><small>TERAZ</small><b>${active}</b></span></div><div class="db-scoretimeline"><div class="db-timeline-heading"><div class="db-timeline-title">Droga do punktów</div><button type="button" class="db-listena" data-listen-rounds aria-label="Słuchaj o rundach">🔊</button></div><div class="db-timelinerail">${marks}</div></div><div class="db-hudscore"><span><small>EMI</small><b>${state.scores.emi}</b></span><i>—</i><span><small>${esc(opponentName(state).toUpperCase())}</small><b>${state.scores.mimi}</b></span></div></section>`;
 }
 
 export function manaHud(state: State, player: "emi" | "mimi", previewCost?: number): string {
@@ -55,7 +58,7 @@ export function manaHud(state: State, player: "emi" | "mimi", previewCost?: numb
       : `Wybrana karta: −${previewCost} · zostanie ${amount - previewCost} many`
     : state.phase === "tiebreak" ? "Dogrywka • 5" : state.phase === "finished" ? "Pojedynek zakończony" : state.currentPlayer === player ? "Teraz" : "";
   const description = [detail, nextTurn].filter(Boolean).join(" · ");
-  return `<div class="db-side-mana ${player}" data-testid="${player === "emi" ? "energy" : "mimi-energy"}" aria-label="Mana ${player === "emi" ? "Emi" : "Mimi"}: ${amount} z ${max}"><div class="db-mana-copy"><b>Mana ${player === "emi" ? "Emi" : "Mimi"}</b><strong>${amount}<i>/</i>${max}</strong></div><span class="db-crystals" aria-hidden="true">${crystals}</span><small>${description}</small></div>`;
+  return `<div class="db-side-mana ${player}" data-testid="${player === "emi" ? "energy" : "mimi-energy"}" aria-label="Mana ${player === "emi" ? "Emi" : esc(opponentName(state))}: ${amount} z ${max}"><div class="db-mana-copy"><b>Mana ${player === "emi" ? "Emi" : esc(opponentName(state))}</b><strong>${amount}<i>/</i>${max}</strong></div><span class="db-crystals" aria-hidden="true">${crystals}</span><small>${description}</small></div>`;
 }
 
 export function helpStrip(hint: string, preview: string): string {

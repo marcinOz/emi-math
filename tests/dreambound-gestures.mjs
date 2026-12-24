@@ -29,6 +29,7 @@ const saved = () =>
 try {
   await page.goto("http://127.0.0.1:5182/#dreambound");
   await page.locator('[data-dream="duels"]').tap();
+    await page.locator('[data-map-start]').first().tap();
   await page.locator('[data-dream="fight"]').tap();
   await page.locator('[data-testid="phase"]').waitFor();
   await page.evaluate((state) => {

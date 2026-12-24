@@ -1,4 +1,10 @@
 import {
+  newCampaign,
+  parseCampaign,
+  settleDuel,
+  type Campaign,
+} from "./dreambound/campaign.ts";
+import {
   parseDuel,
   isValidDeck,
   type CardId,
@@ -17,6 +23,7 @@ export type SlotRecord = Save & {
   lastPlayed: string;
   dreambound?: DuelState;
   dreamboundDeck?: CardId[];
+  dreamboundCampaign?: Campaign;
 };
 
 export type SaveBook = {
@@ -180,6 +187,16 @@ function parseSlot(value: unknown): SlotRecord | null {
   if (duel) record.dreambound = duel;
   if ("dreamboundDeck" in value && isValidDeck(value.dreamboundDeck))
     record.dreamboundDeck = [...value.dreamboundDeck];
+  record.dreamboundCampaign = parseCampaign(
+    "dreamboundCampaign" in value ? value.dreamboundCampaign : null,
+  );
+  if (
+    record.dreamboundDeck &&
+    !record.dreamboundDeck.every((id) =>
+      record.dreamboundCampaign!.owned.includes(id),
+    )
+  )
+    delete record.dreamboundDeck;
   return record;
 }
 
@@ -233,6 +250,9 @@ export function serializeBook(book: SaveBook): string {
             restaurant: slot.restaurant,
             lastPlayed: slot.lastPlayed,
             ...(slot.dreambound ? { dreambound: slot.dreambound } : {}),
+            ...(slot.dreamboundCampaign
+              ? { dreamboundCampaign: slot.dreamboundCampaign }
+              : {}),
             ...(slot.dreamboundDeck
               ? { dreamboundDeck: slot.dreamboundDeck }
               : {}),
@@ -327,6 +347,8 @@ export function writeSlot(
   slots[slot] = toSlotRecord(save, stampNow(now));
   if (book.slots[slot]?.dreambound)
     slots[slot].dreambound = book.slots[slot].dreambound;
+  if (book.slots[slot]?.dreamboundCampaign)
+    slots[slot].dreamboundCampaign = book.slots[slot].dreamboundCampaign;
   if (book.slots[slot]?.dreamboundDeck)
     slots[slot].dreamboundDeck = [...book.slots[slot].dreamboundDeck];
   const next: SaveBook = {
@@ -475,6 +497,10 @@ export function writeActiveDuel(
   slots[slot] = {
     ...toSlotRecord(save),
     dreambound: duel,
+    dreamboundCampaign: settleDuel(
+      book.slots[slot]?.dreamboundCampaign ?? newCampaign(),
+      duel,
+    ),
     ...(book.slots[slot]?.dreamboundDeck
       ? { dreamboundDeck: [...book.slots[slot].dreamboundDeck!] }
       : {}),
@@ -486,7 +512,7 @@ export function writeActiveDuel(
     slots,
   };
   writeBook(next, storage);
-  return next;
+  return lastWriteSucceeded() ? next : book;
 }
 
 export function writeActiveDeck(
@@ -496,6 +522,15 @@ export function writeActiveDeck(
   storage?: SaveStorage,
 ): SaveBook {
   if (!isValidDeck(deck)) return book;
+  const active =
+    book.activeSlot ??
+    book.lastPlayedSlot ??
+    mostRecentSlot(book) ??
+    firstEmptySlot(book) ??
+    0;
+  const owned =
+    book.slots[active]?.dreamboundCampaign?.owned ?? newCampaign().owned;
+  if (!deck.every((id) => owned.includes(id))) return book;
   const slot =
     book.activeSlot ??
     book.lastPlayedSlot ??
@@ -509,6 +544,7 @@ export function writeActiveDeck(
       ? { dreambound: book.slots[slot].dreambound }
       : {}),
     dreamboundDeck: [...deck],
+    dreamboundCampaign: book.slots[slot]?.dreamboundCampaign ?? newCampaign(),
   };
   const next: SaveBook = {
     version: 2,
@@ -517,5 +553,38 @@ export function writeActiveDeck(
     slots,
   };
   writeBook(next, storage);
-  return next;
+  return lastWriteSucceeded() ? next : book;
+}
+
+export function writeActiveCampaign(
+  book: SaveBook,
+  save: Save,
+  campaign: Campaign,
+  storage?: SaveStorage,
+): SaveBook {
+  const slot =
+    book.activeSlot ??
+    book.lastPlayedSlot ??
+    mostRecentSlot(book) ??
+    firstEmptySlot(book) ??
+    0;
+  const slots = cloneSlots(book.slots);
+  slots[slot] = {
+    ...toSlotRecord(save),
+    ...(book.slots[slot]?.dreambound
+      ? { dreambound: book.slots[slot]!.dreambound }
+      : {}),
+    ...(book.slots[slot]?.dreamboundDeck
+      ? { dreamboundDeck: [...book.slots[slot]!.dreamboundDeck!] }
+      : {}),
+    dreamboundCampaign: campaign,
+  };
+  const next: SaveBook = {
+    version: 2,
+    activeSlot: slot,
+    lastPlayedSlot: slot,
+    slots,
+  };
+  writeBook(next, storage);
+  return lastWriteSucceeded() ? next : book;
 }

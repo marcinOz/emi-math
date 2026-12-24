@@ -1,7 +1,7 @@
 import { lessons } from "./lessons";
 import type { CardId } from "./engine";
 
-const descriptions: Record<CardId, string> = {
+const descriptions: Partial<Record<CardId, string>> = {
   bee: "Pszczoła. Kosztuje jeden kryształek many. Ma jeden punkt mocy.",
   chicken:
     "Kurczak. Kosztuje jeden kryształek i ma jeden punkt mocy. Po każdym liczeniu punktów jego moc rośnie o jeden.",

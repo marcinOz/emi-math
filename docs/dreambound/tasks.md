@@ -11,6 +11,8 @@
 - D1: deterministyczny silnik, legalne akcje, zdarzenia, cofanie, zapis i migracje offline.
 - D2: interfejs i dostępność na tablecie, bez presji czasu.
 - D3: pojedynek z Mimi i obserwowany playtest, pomiar czasu 8–12 min.
-- D4: wyspa, pięciu przeciwników i 24 karty.
+- D4: osiem krain, ośmiu przeciwników i 48 wzorów kart.
 - D6: przegląd całości, balansu i wniosków z playtestu.
 - D5: kolejne światy po przeglądzie D6.
+
+D4.0–D4.6: kampania i testy implementacyjne opisane w `contracts.md`, `cards.md` i `progress.md`. Rzeczywisty playtest dziecka oraz 36 nowych nagrań pozostają otwarte; publikacja wymaga osobnej decyzji.

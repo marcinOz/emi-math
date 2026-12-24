@@ -25,3 +25,13 @@ Menu udostępnia wznowienie pojedynku, wybór przeciwniczki Mimi, atlas kart, ed
 Silnik zachowuje ostatnią pozostałą manę obu stron i podaje limit kolejnej tury z uwzględnieniem inicjatywy. Starsze zapisy nadal się wczytują; brak migawki nieaktywnej strony ma wartość zastępczą 0. Testy `tests/dreambound-mana.test.ts` obejmują zmianę tury, cofanie, poprzedni format i dogrywkę.
 
 Każdą nową rundę i dogrywkę zaczyna Emi, po niej gra Mimi. Wznowiony zapis zachowuje kolejność rozpoczętej rundy, a nowa zasada obowiązuje od następnej rundy.
+
+## D4 — kampania i kolekcja
+
+Zaimplementowano 48 wzorów, osiem rywali i mapę, niezależną kolekcję na slot, migrację starych zapisów, kolejkę nagród, fragmenty i złote warianty. Nagroda i wynik są zapisywane razem, wybór jest zużywany raz, a kolejna oferta powstaje po poprzednim wyborze. Talia sprawdza również posiadanie wzorów. Testy obejmują 12→48 wzorów oraz 48 złotych wariantów, wszystkie rozmiary puli i błędy zapisu; `tests/dreambound-campaign.mjs` sprawdza przyspieszony przebieg w Chrome, a `tests/dreambound-offline.mjs` wznowienie obu buildów bez sieci.
+
+Symulacja produkcyjnego silnika `node tools/dreambound/sim.mjs --campaign 100`: 2400 pojedynków (8 rywali × 3 talie × 100 ziaren), 1055 wygranych Emi, 1077 przegranych i 268 wspólnych wyników; 2005 z 43736 tur bez zagrania lub ruchu, 106693 akcji, różnice punktów od −10 do +10. Skrajne wyniki: talia startowa kontra Luna 38 wygranych/51 przegranych/11 wspólnych, talia magiczna kontra Piko 73/18/9. To wskazuje obszary do dalszego badania, nie dowodzi balansu. Model automatyczny nie jest obserwacją dziecka ani dowodem balansu.
+
+Nagrania 36 nowych kart pozostają niedostępne; interfejs pokazuje ich pisemne opisy i nie odtwarza brakujących plików. Rzeczywista obserwacja dziecka, w tym odnalezienie nagrody, zamiana talii i wybór kolejnej krainy, nie została przeprowadzona.
+
+Najkrótsza ścieżka po wygraniu z Luną daje 24/48 wzorów (sześć kart rywali i sześć zwykłych nagród). Dwie pieczęcie z pierwszej trójki otwierają kolejną trójkę; licznik pomija Mimi i Lunę. Wszystkie 720 kolejności sześciu środkowych rywali sprawdza test progów.

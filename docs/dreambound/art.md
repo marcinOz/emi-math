@@ -21,3 +21,7 @@ Portrety są przeznaczone do kart i znaczników postaci; tło do pełnoekranowej
 ## Atlas zaklęć
 
 `/public/dreambound/spells.webp` to plansza 2 × 2 (1254 × 1254 px), bez odstępów. Kolejność kafli: zaklęte czerwone jabłko, lodowy płatek śniegu, tort w kształcie gwiazdy, ozdobne magiczne lustro. Każdy przedmiot jest centralnym, czytelnym motywem na nocnym tle, ze złotymi detalami i porcelanowym połyskiem. Atlas można mapować jako tło CSS o rozmiarze 200% 200%; pozycje to kolejno lewy górny, prawy górny, lewy dolny i prawy dolny kafel.
+
+## D4: nowe wzory i złoto
+
+36 nowych wzorów ma oddzielne ilustracje SVG w `public/dreambound/{id}.svg` (identyfikatory i źródła w `cards.md`). Dotychczasowe 12 zachowuje istniejące atlasy. Złoty wariant jest ramką i oznaczeniem wyglądu; nie zmienia liczb ani zasad. Brakujące nagrania nowych wzorów są jawnie oznaczone w `voice-registry.ts`; tekst opisu pozostaje dostępny, a niedostępny odsłuch jest ukryty.

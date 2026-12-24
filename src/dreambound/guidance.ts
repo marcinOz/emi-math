@@ -1,6 +1,13 @@
+import { EXPANSION, ABILITY_TEXT } from "./catalog.ts";
 import { CARDS, legalActions, type CardId, type State } from "./engine";
 
 export const effects: Record<CardId, string> = {
+  ...(Object.fromEntries(
+    Object.entries(EXPANSION).map(([id, card]) => [
+      id,
+      ABILITY_TEXT[card.ability],
+    ]),
+  ) as Record<keyof typeof EXPANSION, string>),
   bee: "Proste stworzenie bez dodatkowej umiejętności.",
   chicken: "Po każdym punktowaniu zyskuje 1 mocy.",
   rabbit: "Silne stworzenie bez dodatkowej umiejętności.",
@@ -14,6 +21,10 @@ export const effects: Record<CardId, string> = {
     "Odbiera 2 mocy stworzeniu Mimi. Przy 0 mocy stworzenie znika; tarcza Pandy zatrzymuje zaklęcie.",
   cake: "Rozdziel 4 punkty mocy między swoje stworzenia, dotykając ich cztery razy.",
   mirror: "Dodaje twojemu stworzeniu jego bazową moc, podaną na karcie.",
+  mimi: "Przy wejściu daje +1 mocy każdemu innemu twojemu stworzeniu na tym źródle.",
+  cupcake: "Słodki przyjaciel bez dodatkowej umiejętności.",
+  kitten: "Tarcza zatrzymuje pierwszą Śnieżynkę, a potem znika.",
+  butterfly: "Lekki przyjaciel bez dodatkowej umiejętności.",
 };
 
 export function suggestedCard(state: State): CardId | null {

@@ -157,7 +157,10 @@ for (const viewport of [
         lessonHistory.push(await step());
         await nextLesson.tap();
       }
-      else if (await end.count()) await end.tap();
+      else if (await end.count()) {
+        try { await end.tap({ timeout: 1000 }); }
+        catch (error) { if (!(await page.locator('.db-veil.open').count())) throw error; }
+      }
       else await page.waitForTimeout(200);
     }
     assert.equal(
