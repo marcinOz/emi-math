@@ -80,8 +80,7 @@ export async function geometry(page) {
   assert.deepEqual(issues, []);
 }
 export async function visit(page, id) {
-  const shortcut = page.locator(`.r-content [data-station="${id}"]`);
-  if (await shortcut.isVisible()) return shortcut.tap();
+  assert.equal(await page.locator(".r-content [data-station]").count(), 0, "Station changes must happen on the map");
   if (!(await page.locator(station(id)).isVisible()))
     await page.locator(action("close")).tap();
   return page.locator(station(id)).tap();
@@ -94,7 +93,11 @@ export async function prepareSolo(page, checkpoint = async () => {}) {
     await page.locator(target).first().tap();
   };
   const walk = async (id) => {
-    if (tutorial) await checkGuide(page, `[data-station="${id}"]`);
+    if (tutorial && !(await page.locator(station(id)).isVisible())) {
+      await checkGuide(page, action("close"));
+      await page.locator(action("close")).tap();
+    }
+    if (tutorial) await checkGuide(page, station(id));
     await visit(page, id);
   };
   await tap(coin(5));
@@ -110,6 +113,7 @@ export async function prepareSolo(page, checkpoint = async () => {}) {
   await checkpoint("loading");
   for (let i = 0; i < 3; i++) await tap(action("load"));
   await tap(action("cook"));
+  await page.locator(".r-workbench").waitFor({ state: "hidden" });
   await checkpoint("cooked");
   await walk("packing");
   for (let i = 0; i < 3; i++) await tap(action("pack"));
@@ -117,7 +121,7 @@ export async function prepareSolo(page, checkpoint = async () => {}) {
   await walk("counter");
   await checkpoint("delivery");
   await tap(action("check-order"));
-  await page.locator(action("duo")).waitFor();
+  await page.locator('[data-check-change], .r-content [data-action="menu"]').first().waitFor();
   await checkpoint("served");
 }
 
@@ -125,10 +129,14 @@ export async function serveTogether(page, checkpoint = async () => {}) {
   const tap = async (target, n = 1) => {
     for (let i = 0; i < n; i++) await page.locator(target).first().tap();
   };
-  const ticket = (customer) => `[data-order-id="restaurant-duo-${customer}"]`;
-  await tap(action("duo"));
+  const ticket = (customer) => page.locator(".r-order").filter({ hasText: customer === "panda" ? "Panda" : "Kotek" }).first();
+  await openBook(page);
+  await page.locator('[data-action="free"]').tap();
+  await page.locator('[data-round="friends:1"]').waitFor();
+  await tap('[data-level="3"]');
+  await tap('[data-round="friends:1"]');
   for (const guest of ["panda", "kitten"]) {
-    await tap(ticket(guest));
+    await ticket(guest).tap();
     await tap(coin(10));
     await tap(coin(2));
     await tap(action("check-price"));
@@ -148,18 +156,64 @@ export async function serveTogether(page, checkpoint = async () => {}) {
   await tap(action("cook"));
   await checkpoint("batch");
   await visit(page, "packing");
-  await tap(ticket("panda"));
+  await ticket("panda").tap();
   const pack = (flavor, n) => tap(`${action("pack")}:has(.${flavor})`, n);
   await pack("mango", 3);
   await pack("blueberry", 2);
-  await tap(ticket("kitten"));
+  await ticket("kitten").tap();
   await pack("mango", 2);
   await pack("blueberry", 1);
   await pack("matcha", 1);
   await checkpoint("boxes");
   await visit(page, "counter");
   await tap(action("check-order"));
-  await tap(ticket("panda"));
+  await ticket("panda").tap();
   await tap(action("check-order"));
-  await page.locator(action("duo")).waitFor();
+  await page.locator('.r-content [data-action="menu"]').waitFor();
+}
+
+export async function openBook(page) {
+  const completedMenu = page.locator('.r-content [data-action="menu"]');
+  if (await completedMenu.isVisible()) await completedMenu.tap();
+  else await page.locator('.r-head [data-action="menu"]').tap();
+  await page.locator(".r-storybook").waitFor();
+}
+
+export async function openSavings(page, difficulty = 2) {
+  await openBook(page);
+  await page.locator(`[data-level="${difficulty}"]`).tap();
+  await page.locator('[data-round="savings:1"]').tap();
+}
+
+export async function openMystery(page, difficulty = 1) {
+  await openBook(page);
+  await page.locator(`[data-level="${difficulty}"]`).tap();
+  await page.locator('[data-round="mystery:1"]').tap();
+  await visit(page, "counter");
+  await page.locator("[data-confirm-proposal]").waitFor();
+}
+
+export async function makeMysteryProposal(page, checkpoint = async () => {}) {
+  await openMystery(page, 1);
+  await page.waitForTimeout(2300);
+  const counts = page.locator(".r-proposal-row output");
+  assert.deepEqual(await counts.allTextContents(), ["0", "0", "0"]);
+  await checkpoint("mystery-empty");
+  await page.locator('[data-proposal-flavor="mango"][data-proposal-delta="1"]').tap();
+  await page.locator("[data-confirm-proposal]").tap();
+  await page.locator('[data-edit-proposal]').waitFor();
+  await checkpoint("mystery-proposed");
+}
+
+export async function finishSavingsChange(page, checkpoint = async () => {}) {
+  await openSavings(page, 2);
+  await prepareSolo(page, checkpoint);
+  await page.locator("[data-check-change]").waitFor();
+  await page.waitForTimeout(2300);
+  await checkpoint("change-open");
+  await page.locator('[data-change-coin="1"]').tap();
+  await page.locator('[data-change-coin="2"]').tap();
+  await page.locator("[data-check-change]").tap();
+  await page.locator('.r-content [data-action="menu"]').waitFor();
+  await checkpoint("change-paid");
 }

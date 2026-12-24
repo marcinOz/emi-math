@@ -57,6 +57,24 @@ export function deriveGuidance(
           narrate: false,
         };
   }
+  if (order.status === "change")
+    return station === "counter"
+      ? { ...point(".r-change-card .r-coins", "change"), hand: false }
+      : move("counter");
+  if (order.status === "register" && order.special && !order.proposalConfirmed)
+    return station === "counter"
+      ? {
+          ...point(
+            ".r-proposal-rows",
+            order.special === "budget"
+              ? "budgetRequest"
+              : order.special === "distinct"
+                ? "distinctRequest"
+                : "equalRequest",
+          ),
+          hand: false,
+        }
+      : move("counter");
   if (order.status === "register") {
     if (station !== "counter") return move("counter", "toRegister");
     if (state.feedback === "price-low" || state.feedback === "price-high")

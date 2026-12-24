@@ -133,6 +133,9 @@ export function toSlotRecord(save: Save, lastPlayed = stampNow()): SlotRecord {
       ...save.restaurant,
       purchases: [...save.restaurant.purchases],
       progression: [...save.restaurant.progression],
+      completedRounds: [...(save.restaurant.completedRounds ?? [])],
+      equipped: [...(save.restaurant.equipped ?? [])],
+      chapterRewards: [...(save.restaurant.chapterRewards ?? [])],
     },
     lastPlayed,
   };
@@ -150,6 +153,9 @@ export function fromSlotRecord(record: SlotRecord | null): Save {
       ...record.restaurant,
       purchases: [...record.restaurant.purchases],
       progression: [...record.restaurant.progression],
+      completedRounds: [...(record.restaurant.completedRounds ?? [])],
+      equipped: [...(record.restaurant.equipped ?? [])],
+      chapterRewards: [...(record.restaurant.chapterRewards ?? [])],
     },
   };
 }

@@ -1,29 +1,11 @@
 # Jak Emi prowadzi dziecko
 
-Pierwsze wejście rozpoczyna machająca panda. Dotknięcie gościa odsłania karteczkę i wskazuje kasę. Dziecko może też od razu podejść do kasy. Po powrocie do restauracji z ukończonym zamówieniem kasa otwiera się od razu.
+Pierwsze wejście rozpoczyna machająca panda. Dotknięcie gościa wskazuje kasę; książkę rozdziałów można otworzyć także przed pierwszą obsługą. Po zapisanej obsłudze książka pozwala wybrać rozdział, rundę i poziom albo swobodną zabawę. Dotknięcie karteczki odczytuje właściwego gościa i skład jego zamówienia z nagranych polskich fragmentów.
 
-## Kolejność
+Przy kasie wyróżniona jest grupa monet, a informacja o zbyt małej lub dużej kwocie pojawia się po sprawdzeniu. Następnie wskazówka uwzględnia składniki na tacce, w parowarze i pudełkach oraz prowadzi do gotowania, pakowania i dostawy. Wspólne partie są dobrowolne; trzech gości można obsługiwać w dowolnej kolejności.
 
-1. Przy kasie wyróżniamy całą grupę monet. Po wybraniu dowolnej monety dziecko może zatwierdzić cenę lub dalej ją zmieniać. Dotknięcie monety na ladzie usuwa ją. Dopiero sprawdzenie ceny daje informację o kierunku pomyłki.
-2. Po zatwierdzeniu ceny panel znika. Emi idzie do dotkniętego stoiska. Kolejne dotknięcie stoiska albo przycisku z plusem dodaje bao. Dotknięcie bao przy właściwym stoisku zwraca je.
-3. Przy pierwszym gościu wskazówka prowadzi najpierw po składniki. Uwzględnia rzeczy na tacce, w parowarze i wybranym pudełku. Można wcześniej pójść do parowaru oraz ugotować mniejszą partię.
-4. Dotknięcie przedmiotu na tacce przy parowarze wkłada go do koszyka. Dotknięcie w koszyku przenosi go z powrotem. Po gotowaniu widać scenę i parę.
-5. Przy pakowaniu dotknięcie ugotowanego bao w koszyku przenosi je do wybranego pudełka. Wyjęcie działa również z drugiego pudełka. Dziecko podaje zamówienie przy ladzie przyciskiem **Gotowe!**. Przy pomyłce można zmienić zawartość.
-6. Przy pierwszej parze gości po wycenieniu pierwszego zamówienia gra zwraca uwagę na drugą karteczkę. Można od razu odejść po składniki. Nie ma obowiązku łączenia partii.
+Przy otwartej prośbie wyróżniona jest cała grupa wyboru smaków. Po zmianie propozycji cena wymaga ponownego ustawienia. Przy wydawaniu reszty wyróżniona jest grupa monet, bez wskazywania, czy suma jest poprawna; ocena następuje po sprawdzeniu. Dostarczone pudełko zostaje zablokowane, ale inne zamówienia nadal można obsługiwać.
 
-## Pomoc i zapis
+`restaurant.experience` liczy dostawy do trzech i steruje wyłącznie pomocą: poziom 0 pokazuje dłoń, obwódkę i odtwarza wskazówki; 1 pozostawia obwódkę i głos; 2 obwódkę; 3 pomoc na żądanie. Dla grup propozycji i reszty sama obwódka nie wskazuje konkretnej odpowiedzi. Żarówka przywraca wskazanie; kolejne naciśnięcie umożliwia demonstrację dostępnego ruchu. Wyciszenie zachowuje podpisy, a ograniczenie ruchu zatrzymuje animacje.
 
-Pole `restaurant.experience` jest licznikiem dostaw ograniczonym do trzech w każdym slocie. Każda sprzedaż, również ponowne zamówienie pandy, zwiększa go aż do osiągnięcia limitu. Dla starszych zapisów przyjmujemy liczbę różnych zachowanych zamówień. Bilans, pamiątki i odblokowanie gości pozostają oddzielne.
-
-| Licznik | Wskazówki automatyczne |
-| --- | --- |
-| 0 | Dłoń, złota obwódka i głos |
-| 1 | Obwódka i głos |
-| 2 | Obwódka |
-| 3 | Pomoc na żądanie |
-
-Żarówka przywraca wskazanie następnego ruchu. Powtórne naciśnięcie podkreśla grupy smaków i pozwala obejrzeć pokaz jednego dostępnego ruchu. Dotknięcie karteczki powtarza zamówienie. Wyłączenie głosu zachowuje ilustracje, a ograniczenie ruchu zatrzymuje animację dłoni.
-
-## Kontrola zmian
-
-Funkcja `deriveGuidance` wylicza wskazówkę z danych rundy bez modyfikowania ekwipunku. Interfejs dopasowuje cel do widocznego okna. Przykładowo po zapakowaniu pudełka można przejść do lady bez zamykania okna. Testy w Chrome sprawdzają cel dłoni na każdym etapie pierwszej obsługi. Próbę domową przeprowadzamy zgodnie z [zasadami obserwacji](pedagogika.md).
+`deriveGuidance` wylicza wskazówkę bez zmiany rundy. Testy sprawdzają także neutralność wskazań dla propozycji i reszty. Próbę domową przeprowadzamy zgodnie z [zasadami obserwacji](pedagogika.md).

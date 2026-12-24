@@ -360,7 +360,15 @@ function enterKitchen() {
     wearing: save.wearing,
   };
   const restaurant = createRestaurantPlay(root, chef, save.restaurant.balance, {
-    hasServed: save.restaurant.progression.length > 0,
+    progress: save.restaurant,
+    updateProgress(progress) {
+      save = { ...save, restaurant: progress };
+      persist();
+      return lastWriteSucceeded();
+    },
+    hasServed:
+      save.restaurant.progression.length > 0 ||
+      (save.restaurant.completedRounds?.length ?? 0) > 0,
     experience: save.restaurant.experience,
     hasTriedPair: save.restaurant.progression.some((id) =>
       id.startsWith("restaurant-duo-"),

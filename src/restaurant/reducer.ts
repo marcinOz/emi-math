@@ -32,6 +32,14 @@ export function initialRestaurant(
     history: [],
   };
 }
+export function restaurantWithOrders(
+  orders: readonly Order[],
+  balance: number,
+): RestaurantState {
+  const base = initialRestaurant("solo", balance);
+  if (!orders.length) return base;
+  return { ...base, orders, selectedOrderId: orders[0]!.id };
+}
 function snapshot(state: RestaurantState): PreparationSnapshot {
   return {
     tray: state.tray,
@@ -111,12 +119,103 @@ export function reduceRestaurant(
     : next;
 }
 
+export function validProposal(order: Order, wanted = order.wanted): boolean {
+  if (!flavors.every((f) => Number.isSafeInteger(wanted[f]) && wanted[f] >= 0))
+    return false;
+  const count = flavors.reduce((n, f) => n + wanted[f], 0);
+  const price = orderPrice({ ...order, wanted });
+  if (
+    count < (order.minBuns ?? 1) ||
+    (order.budget !== undefined && price > order.budget)
+  )
+    return false;
+  if (
+    order.special === "distinct" &&
+    flavors.filter((f) => wanted[f] > 0).length < 2
+  )
+    return false;
+  if (
+    order.special === "equal" &&
+    (wanted.mango === 0 || wanted.mango !== wanted.blueberry)
+  )
+    return false;
+  return true;
+}
+
 function applyAction(state: RestaurantState, action: Action): RestaurantState {
   const order =
     "orderId" in action
       ? state.orders.find((o) => o.id === action.orderId)
       : undefined;
   switch (action.type) {
+    case "set-proposal":
+      if (
+        state.station !== "counter" ||
+        !order?.special ||
+        order.status !== "register" ||
+        !flavors.every(
+          (f) =>
+            Number.isSafeInteger(action.wanted[f]) &&
+            action.wanted[f] >= 0 &&
+            action.wanted[f] <= 10,
+        )
+      )
+        return state;
+      return {
+        ...state,
+        orders: replaceOrder(state, {
+          ...order,
+          wanted: { ...action.wanted },
+          coins: [],
+          proposalConfirmed: false,
+        }),
+        feedback: null,
+      };
+    case "confirm-proposal":
+      if (
+        state.station !== "counter" ||
+        !order?.special ||
+        order.status !== "register"
+      )
+        return state;
+      return validProposal(order)
+        ? {
+            ...state,
+            orders: replaceOrder(state, { ...order, proposalConfirmed: true }),
+            feedback: null,
+          }
+        : { ...state, feedback: "proposal-wrong" };
+    case "set-change":
+      if (
+        state.station !== "counter" ||
+        order?.status !== "change" ||
+        !action.coins.every((c) => denominations.includes(c))
+      )
+        return state;
+      return {
+        ...state,
+        orders: replaceOrder(state, {
+          ...order,
+          changeCoins: [...action.coins],
+        }),
+        feedback: null,
+      };
+    case "check-change":
+      if (state.station !== "counter" || order?.status !== "change")
+        return state;
+      if (
+        (order.changeCoins ?? []).reduce((a, b) => a + b, 0) !== order.changeDue
+      )
+        return { ...state, feedback: "change-wrong" };
+      return {
+        ...state,
+        orders: replaceOrder(state, { ...order, status: "served", box: [] }),
+        balance: state.balance + orderPrice(order),
+        history: [],
+        feedback: "served",
+        mismatch: null,
+      };
+
     case "visit":
       return {
         ...state,
@@ -150,6 +249,8 @@ function applyAction(state: RestaurantState, action: Action): RestaurantState {
     case "check-price": {
       if (state.station !== "counter" || order?.status !== "register")
         return state;
+      if (order.special && !order.proposalConfirmed)
+        return { ...state, feedback: "proposal-wrong" };
       const price = orderPrice(order);
       if (enteredPrice(order) !== price)
         return {
@@ -256,6 +357,20 @@ function applyAction(state: RestaurantState, action: Action): RestaurantState {
                 ? "too-few"
                 : "too-many",
           },
+        };
+      if (order.special && !validProposal(order))
+        return { ...state, feedback: "proposal-wrong" };
+      if ((order.changeDue ?? 0) > 0)
+        return {
+          ...state,
+          orders: replaceOrder(state, {
+            ...order,
+            status: "change",
+            changeCoins: [],
+          }),
+          history: [],
+          feedback: "change-needed",
+          mismatch: null,
         };
       return {
         ...state,

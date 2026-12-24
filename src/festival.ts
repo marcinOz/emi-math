@@ -47,6 +47,10 @@ export type Save = {
     balance: number;
     purchases: string[];
     progression: string[];
+    difficulty?: 1 | 2 | 3;
+    completedRounds?: string[];
+    equipped?: string[];
+    chapterRewards?: string[];
   };
 };
 
@@ -143,7 +147,16 @@ export function emptySave(): Save {
     character: null,
     keepsakes: [],
     wearing: [],
-    restaurant: { experience: 0, balance: 0, purchases: [], progression: [] },
+    restaurant: {
+      experience: 0,
+      balance: 0,
+      purchases: [],
+      progression: [],
+      difficulty: 2,
+      completedRounds: [],
+      equipped: [],
+      chapterRewards: [],
+    },
   };
 }
 
@@ -271,6 +284,46 @@ export function parseSave(raw: string | null): Save {
       wearing: [...new Set(wearing)],
       restaurant: {
         balance,
+        difficulty:
+          rawRestaurant?.difficulty === 1 || rawRestaurant?.difficulty === 3
+            ? rawRestaurant.difficulty
+            : 2,
+        completedRounds: Array.isArray(rawRestaurant?.completedRounds)
+          ? [
+              ...new Set(
+                rawRestaurant.completedRounds.filter(
+                  (x): x is string => typeof x === "string",
+                ),
+              ),
+            ]
+          : [
+              ...(progression.includes("restaurant-solo-panda")
+                ? ["opening-1"]
+                : []),
+              ...(progression.includes("restaurant-duo-panda") &&
+              progression.includes("restaurant-duo-kitten")
+                ? ["friends-1"]
+                : []),
+            ],
+        equipped: Array.isArray(rawRestaurant?.equipped)
+          ? [
+              ...new Set(
+                rawRestaurant.equipped.filter(
+                  (x): x is string =>
+                    typeof x === "string" && purchases.includes(x),
+                ),
+              ),
+            ]
+          : [],
+        chapterRewards: Array.isArray(rawRestaurant?.chapterRewards)
+          ? [
+              ...new Set(
+                rawRestaurant.chapterRewards.filter(
+                  (x): x is string => typeof x === "string",
+                ),
+              ),
+            ]
+          : [],
         experience:
           Number.isSafeInteger(rawRestaurant?.experience) &&
           rawRestaurant!.experience >= 0

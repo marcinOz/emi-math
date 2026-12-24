@@ -69,6 +69,9 @@ import {
   geometry,
   prepareSolo,
   serveTogether,
+  makeMysteryProposal,
+  finishSavingsChange,
+  openBook,
 } from "./restaurant-steps.mjs";
 const balance = () =>
   page.evaluate(() => {
@@ -138,8 +141,58 @@ try {
   await geometry(page);
   await prepareSolo(page, () => geometry(page));
   assert.equal(await balance(), 7);
+  await page.locator('.r-content [data-action="menu"]').tap();
+  await page.locator(".r-storybook").waitFor();
+  assert.equal(await page.locator(".r-chapter-card").count(), 4);
+  const bookGeometry = await page.locator(".r-workbench").evaluate((panel) => ({
+    scrollable: panel.scrollHeight > panel.clientHeight,
+    sizes: [...panel.querySelectorAll(".r-storybook button")].map((button) => {
+      const rect = button.getBoundingClientRect();
+      return [rect.width, rect.height];
+    }),
+  }));
+  assert.ok(bookGeometry.scrollable);
+  assert.ok(bookGeometry.sizes.every(([width, height]) => width >= 56 && height >= 56));
+  await page.locator('[data-action="shop"]').tap();
+  await page.locator(".r-shop-screen").waitFor();
+  assert.equal(await page.locator(".r-shop-card").count(), 6);
+  const shopSizes = await page.locator(".r-shop-card button").evaluateAll((buttons) => buttons.map((button) => { const rect = button.getBoundingClientRect(); return [rect.width, rect.height]; }));
+  assert.ok(shopSizes.every(([width, height]) => width >= 56 && height >= 56));
+  await page.locator('[data-preview="rainbow-awning"]').tap();
+  await page.locator('.r-preview-panel [data-action="preview-close"]').waitFor();
+  await page.locator('.r-preview-panel [data-action="preview-close"]').tap();
+  await page.locator('[data-action="shop"]').tap();
+  await page.locator('[data-action="close"]').tap();
   await serveTogether(page, () => geometry(page));
   assert.equal(await balance(), 31);
+  await makeMysteryProposal(page, () => geometry(page));
+  await finishSavingsChange(page, () => geometry(page));
+  assert.equal(await balance(), 38);
+  await openBook(page);
+  await page.locator('[data-action="shop"]').tap();
+  const plantPreview = page.locator('[data-preview="plant"]');
+  await plantPreview.tap();
+  assert.equal(await balance(), 38);
+  await page.locator('.r-preview-panel [data-action="preview-close"]').tap();
+  assert.equal(await plantPreview.evaluate((el) => document.activeElement === el), true);
+  assert.equal(await balance(), 38);
+  await plantPreview.tap();
+  await page.locator('.r-preview-panel [data-decoration="plant"]').tap();
+  assert.equal(await balance(), 28);
+  const savedShop = () => page.evaluate(() => {
+    const book = JSON.parse(localStorage.getItem("kuchnia-bao:slots"));
+    return book.slots[book.activeSlot].restaurant;
+  });
+  assert.ok((await savedShop()).purchases.includes("plant"));
+  assert.ok((await savedShop()).equipped.includes("plant"));
+  await plantPreview.tap();
+  await page.locator('.r-preview-panel [data-decoration="plant"]').tap();
+  assert.ok(!(await savedShop()).equipped.includes("plant"));
+  await plantPreview.tap();
+  await page.locator('.r-preview-panel [data-decoration="plant"]').tap();
+  assert.ok((await savedShop()).equipped.includes("plant"));
+  assert.equal(await balance(), 28);
+  await page.locator('[data-action="close"]').tap();
   await page.locator(action("exit")).tap();
   await page.locator("#gift").waitFor();
   await page.locator("#gift-later").tap();
@@ -151,11 +204,14 @@ try {
     await page.goto("about:blank");
     await page.goto(origin);
     await enter(page);
+    await page.locator('.r-head [data-action="menu"]').tap();
+    await page.locator('[data-level="2"]').tap();
+    await page.locator('[data-round="opening:1"]').tap();
     await page.waitForFunction(() =>
-      window.__spoken.some((src) => src.endsWith("bao-solo.mp3")),
+      window.__spoken.some((src) => src.endsWith("bao-customerPanda.mp3")) && window.__spoken.some((src) => src.endsWith("bao-ticketMango2.mp3")),
     );
     const audio = await page.evaluate(async () => {
-      const response = await fetch("./voice/bao-solo.mp3", {
+      const response = await fetch("./voice/bao-customerPanda.mp3", {
         headers: { Range: "bytes=60-99" },
       });
       return [response.status, (await response.blob()).size];
@@ -167,7 +223,7 @@ try {
     await page.locator(coin(1)).tap();
     await page.locator("[data-remove-coin]").tap();
     await prepareSolo(page, () => geometry(page));
-    assert.equal(await balance(), 31 + 7 * (index + 1));
+    assert.equal(await balance(), 28 + 7 * (index + 1));
     console.log("Offline restaurant", index + 1, "OK");
   }
   assert.deepEqual(errors, []);

@@ -17,6 +17,9 @@ import {
   enter,
   prepareSolo,
   serveTogether,
+  makeMysteryProposal,
+  finishSavingsChange,
+  openBook,
 } from "./restaurant-steps.mjs";
 p.setDefaultTimeout(4500);
 await enter(p);
@@ -30,5 +33,20 @@ await p.setViewportSize({ width: 768, height: 1024 });
 await shot("portrait");
 await p.setViewportSize({ width: 1024, height: 768 });
 await prepareSolo(p, shot);
+await openBook(p);
+await p.waitForTimeout(2300);
+await shot("storybook-landscape");
+await p.setViewportSize({ width: 768, height: 1024 });
+await shot("storybook-portrait");
+await p.locator('[data-action="shop"]').tap();
+await shot("shop-portrait");
+await p.locator('[data-preview="rainbow-awning"]').tap();
+await shot("shop-preview");
+await p.locator('.r-preview-panel [data-action="preview-close"]').tap();
+await p.locator('[data-action="shop"]').tap();
+await p.locator('[data-action="close"]').tap();
+await p.setViewportSize({ width: 1024, height: 768 });
 await serveTogether(p, shot);
+await makeMysteryProposal(p, shot);
+await finishSavingsChange(p, shot);
 await b.close();

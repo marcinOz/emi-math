@@ -992,3 +992,8 @@
 .r-first .r-dock .r-group {
   display: none;
 }
+
+/* Keep the fixed undo and hint controls clear of the packing boxes. */
+.r-modal .r-panel:has(.r-box-choice) {
+  padding-bottom: 70px;
+}

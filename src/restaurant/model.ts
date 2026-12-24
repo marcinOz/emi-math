@@ -3,9 +3,16 @@ export type Station = Flavor | "counter" | "steamer" | "packing";
 export type Bao = Readonly<{ id: string; flavor: Flavor; cooked: boolean }>;
 export type Order = Readonly<{
   id: string;
-  customer: "panda" | "kitten";
+  customer: "panda" | "kitten" | "rabbit" | "fox";
   wanted: Readonly<Record<Flavor, number>>;
-  status: "register" | "preparing" | "served";
+  status: "register" | "preparing" | "change" | "served";
+  definitionId?: string;
+  special?: "budget" | "distinct" | "equal";
+  budget?: number;
+  minBuns?: number;
+  proposalConfirmed?: boolean;
+  changeDue?: number;
+  changeCoins?: readonly number[];
   coins: readonly number[];
   box: readonly Bao[];
 }>;
@@ -17,7 +24,10 @@ export type Feedback =
   | "tray-full"
   | "steamer-full"
   | "box-mismatch"
-  | "served";
+  | "served"
+  | "change-needed"
+  | "change-wrong"
+  | "proposal-wrong";
 export type Mismatch = Readonly<{
   flavor: Flavor;
   direction: "too-few" | "too-many";
@@ -41,6 +51,14 @@ export type RestaurantState = Readonly<{
   history: readonly PreparationSnapshot[];
 }>;
 export type Action =
+  | {
+      type: "set-proposal";
+      orderId: string;
+      wanted: Readonly<Record<Flavor, number>>;
+    }
+  | { type: "confirm-proposal"; orderId: string }
+  | { type: "set-change"; orderId: string; coins: readonly number[] }
+  | { type: "check-change"; orderId: string }
   | { type: "visit"; station: Station }
   | { type: "select-order"; orderId: string }
   | { type: "set-price"; orderId: string; coins: readonly number[] }

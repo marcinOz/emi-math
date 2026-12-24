@@ -1,3 +1,5 @@
+import type { Flavor } from "./model.ts";
+
 const ink = "#432D51";
 const shell = (body: string, size: number) =>
   `<svg style="width:${size}px;height:${size}px;stroke:none;stroke-width:1" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">${body}</svg>`;
@@ -6,31 +8,28 @@ const face = (y = 36) =>
   `<ellipse cx="25" cy="${y}" rx="1.7" ry="2.3" fill="${ink}"/><ellipse cx="39" cy="${y}" rx="1.7" ry="2.3" fill="${ink}"/><path d="M28 42q4 4 8 0" stroke="${ink}" stroke-width="2" stroke-linecap="round"/><ellipse cx="19" cy="41" rx="3" ry="1.8" fill="#ff647c" opacity=".55"/><ellipse cx="45" cy="41" rx="3" ry="1.8" fill="#ff647c" opacity=".55"/>`;
 const bao = (color: string, extra = "") =>
   `<ellipse cx="32" cy="51" rx="22" ry="7" fill="${ink}" opacity=".12"/><path d="M11 35c0-14 9-24 21-24s21 10 21 24c0 12-9 20-21 20S11 47 11 35Z" fill="${color}" stroke="${ink}" stroke-width="2.5"/><path d="M17 35c0-10 6-17 15-17s15 7 15 17c0 8-7 14-15 14s-15-6-15-14Z" fill="#fff8ec" opacity=".18"/>${gleam}${face()}${extra}`;
+const baoColors: Record<Flavor, string> = { mango: "#f6bd35", blueberry: "#9274db", matcha: "#80bd51" };
+const rawBaoColors: Record<Flavor, string> = { mango: "#efd7a7", blueberry: "#cbbddd", matcha: "#c8dcb3" };
+const sleepyFace = `<path d="M21 37q4-5 8 0m7 0q4-5 8 0" fill="none" stroke="${ink}" stroke-width="2.3" stroke-linecap="round"/><path d="M29 43q3 2 6 0" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`;
+const joyfulFace = `<ellipse cx="25" cy="35" rx="1.8" ry="2.5" fill="${ink}"/><ellipse cx="39" cy="35" rx="1.8" ry="2.5" fill="${ink}"/><path d="M28 41q4 5 8 0" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"/><ellipse cx="19" cy="41" rx="3.4" ry="2" fill="#f07886" opacity=".7"/><ellipse cx="45" cy="41" rx="3.4" ry="2" fill="#f07886" opacity=".7"/>`;
+const flavorTopping = (flavor: Flavor): string => flavor === "mango"
+    ? `<path d="M32 14q-1-9 8-11 2 8-8 11Z" fill="#5ebd73" stroke="${ink}" stroke-width="1.5"/>`
+    : flavor === "blueberry"
+      ? `<circle cx="49" cy="17" r="6" fill="#6750b1" stroke="${ink}" stroke-width="1.5"/><circle cx="54" cy="25" r="5" fill="#8068c9" stroke="${ink}" stroke-width="1.5"/><path d="m47 14 2 2 2-2m1 9 2 2 2-2" fill="none" stroke="#ddd1ff" stroke-width="1.3"/>`
+      : `<path d="M38 16q5-10 14-7-2 9-14 7Zm-2 1Q29 8 22 13q5 8 14 6Z" fill="#67bd72" stroke="${ink}" stroke-width="1.5"/><path d="m36 17 10-7m-10 7-8-4" stroke="#d8f4b0" stroke-width="1.2"/>`;
+/** Flavor-specific bao artwork; raw buns rest flat and sleepy, cooked buns puff up with a happy face. */
+export function baoIcon(flavor: Flavor, cooked: boolean, size: number): string {
+  const color = cooked ? baoColors[flavor] : rawBaoColors[flavor];
+  const shape = cooked
+    ? `<ellipse cx="32" cy="53" rx="23" ry="6" fill="#432d51" opacity=".13"/><path d="M10 38c0-16 9-27 22-27s22 11 22 27c0 12-9 18-22 18S10 50 10 38Z" fill="${color}" stroke="${ink}" stroke-width="2.5"/><path d="M16 37c0-11 7-19 16-19s16 8 16 19c0 8-7 13-16 13s-16-5-16-13Z" fill="#fff8ec" opacity=".13"/><path d="M18 29q4-11 13-12" stroke="#fff8ec" stroke-width="4" stroke-linecap="round" opacity=".82"/>${joyfulFace}`
+    : `<ellipse cx="32" cy="52" rx="24" ry="5" fill="#432d51" opacity=".1"/><path d="M8 40q0-12 11-15 2-12 13-12t13 12q11 3 11 15 0 12-24 12T8 40Z" fill="${color}" stroke="${ink}" stroke-width="2.5"/><path d="M13 38q3-10 10-10 2-9 9-9t9 9q7 0 10 10" fill="none" stroke="#fff8ec" stroke-width="2" opacity=".65"/><path d="M16 39q4-3 8 0m16 0q4-3 8 0" fill="none" stroke="#b78c7d" stroke-width="1.3" opacity=".45"/>${sleepyFace}`;
+
+  return shell(`${shape}${flavorTopping(flavor)}`, Math.max(1, Math.round(size)));
+}
 const icons: Record<string, (s: number) => string> = {
-  mango: (s) =>
-    shell(
-      bao(
-        "#ffcc42",
-        `<path d="M32 13c-1-8 5-11 11-9-1 6-4 9-11 9Z" fill="#63d69a" stroke="${ink}" stroke-width="2"/>`,
-      ),
-      s,
-    ),
-  blueberry: (s) =>
-    shell(
-      bao(
-        "#9871f5",
-        `<circle cx="49" cy="15" r="7" fill="#6e4bc4" stroke="${ink}" stroke-width="2"/><circle cx="53" cy="24" r="6" fill="#8060db" stroke="${ink}" stroke-width="2"/><path d="m47 11 2 2 2-2m0 11 2 2 2-2" stroke="#d7c6ff" stroke-width="1.5"/>`,
-      ),
-      s,
-    ),
-  matcha: (s) =>
-    shell(
-      bao(
-        "#91d653",
-        `<path d="M25 29c1-8 13-9 15-2 2 6-8 8-10 3-2-5 5-9 11-6" stroke="#fff8ec" stroke-width="3" stroke-linecap="round"/><path d="M37 14c2-7 9-8 13-5-3 5-8 7-13 5Z" fill="#63d69a" stroke="${ink}" stroke-width="2"/>`,
-      ),
-      s,
-    ),
+  mango: (s) => shell(bao(baoColors.mango, flavorTopping("mango")), s),
+  blueberry: (s) => shell(bao(baoColors.blueberry, flavorTopping("blueberry")), s),
+  matcha: (s) => shell(bao(baoColors.matcha, flavorTopping("matcha")), s),
   panda: (s) =>
     shell(
       `<circle cx="32" cy="32" r="25" fill="#fff8ec" stroke="${ink}" stroke-width="2.5"/><ellipse cx="21" cy="29" rx="7" ry="9" fill="${ink}" transform="rotate(-25 21 29)"/><ellipse cx="43" cy="29" rx="7" ry="9" fill="${ink}" transform="rotate(25 43 29)"/><circle cx="23" cy="31" r="2" fill="#fff8ec"/><circle cx="41" cy="31" r="2" fill="#fff8ec"/><ellipse cx="32" cy="38" rx="3" ry="2" fill="${ink}"/><path d="M28 42q4 4 8 0" stroke="${ink}" stroke-width="2" stroke-linecap="round"/><ellipse cx="14" cy="39" rx="4" ry="2" fill="#ff647c" opacity=".55"/><ellipse cx="50" cy="39" rx="4" ry="2" fill="#ff647c" opacity=".55"/><circle cx="17" cy="10" r="6" fill="${ink}"/><circle cx="47" cy="10" r="6" fill="${ink}"/>`,

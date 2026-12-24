@@ -1,0 +1,187 @@
+/* Extra pieces for the second restaurant story. Kept in the same soft toy palette. */
+.r-special-card {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 26px);
+  color: #432d51;
+  background: linear-gradient(150deg, #fffdf6, #fff2d6);
+  border: 3px solid #fff;
+  border-radius: 28px;
+  box-shadow: 0 12px 30px #432d5128, inset 0 2px 0 #fff;
+}
+.r-special-card h2 { margin: 0 0 8px; font: 800 clamp(22px, 3vw, 30px) "Baloo 2", sans-serif; }
+.r-special-card p { margin: 7px 0 14px; font-weight: 750; line-height: 1.35; }
+.r-change-total, .r-proposal-total {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 52px; padding: 8px 18px; border-radius: 20px;
+  color: #432d51; background: #ffdf70; border: 2px solid #ffb13b;
+  font: 800 24px "Baloo 2", sans-serif;
+}
+.r-change-coins, .r-proposal-rows { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.r-change-card .r-coin, .r-proposal-row .r-round, .r-special-card [data-check-change], .r-special-card [data-confirm-proposal] { min-width: 56px; min-height: 56px; }
+.r-proposal-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.r-proposal-row { display: grid; grid-template-columns: 1fr 56px 28px 56px; align-items: center; gap: 6px; min-height: 68px; padding: 6px 8px; border: 2px solid #e8ddff; border-radius: 18px; background: #fff; font-weight: 800; }
+.r-proposal-row small { display: block; color: #766581; font-size: 12px; }
+.r-proposal-row output { text-align: center; font: 800 20px "Baloo 2", sans-serif; }
+.r-special-card .r-action { min-height: 56px; border-radius: 18px; }
+.r-change-card .r-coins { display: flex; flex-wrap: wrap; gap: 8px; }
+.r-change-card .r-coin { border-radius: 50%; color: #7d4a20; background: linear-gradient(#ffe78f,#ffbf3d); border: 3px solid #fff; box-shadow: 0 3px 0 #ce8b31; font: 800 20px "Baloo 2", sans-serif; }
+.r-proposal-row .r-round { border-radius: 18px; background: #d7f6e5; border: 2px solid #63d69a; color: #432d51; font-size: 24px; font-weight: 900; }
+@media (max-width: 700px) { .r-proposal-rows { grid-template-columns: 1fr; } }
+@media (orientation: landscape) and (max-height: 520px) { .r-special-card { padding: 12px 18px; } .r-special-card p { margin: 4px 0 8px; } .r-proposal-row { min-height: 56px; } }
+@media (prefers-reduced-motion: reduce) { .r-special-card *, .r-special-card *::before, .r-special-card *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+/* Illustrated book and market */
+.r-storybook, .r-shop-screen { max-width: 1180px; margin: 0 auto; padding: clamp(14px, 2.4vw, 28px); color: #432d51; }
+.r-book-header, .r-shop-header { display: flex; align-items: center; gap: 18px; margin: 2px 0 18px; }
+.r-book-header > div:first-child, .r-shop-header > div:nth-child(2) { flex: 1; }
+.r-book-header h2, .r-shop-header h2 { margin: 0; font: 800 clamp(28px, 4vw, 42px) "Baloo 2", sans-serif; line-height: 1.05; }
+.r-book-header p, .r-shop-header p { max-width: 680px; margin: 5px 0 0; line-height: 1.3; font-weight: 700; }
+.r-eyebrow { color: #8a6da8; font: 800 12px "Nunito", sans-serif; letter-spacing: .07em; text-transform: uppercase; }
+.r-book-sparkle { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 22px; background: linear-gradient(145deg,#fff1ad,#ffd45b); color: #c97826; font-size: 40px; box-shadow: inset 0 2px white,0 5px 0 #eab247; transform: rotate(4deg); }
+.r-level-picker { display: flex; gap: 8px; margin: 0 0 16px; padding: 8px; width: fit-content; max-width: 100%; border: 2px solid #fff; border-radius: 20px; background: #e8e0ff; }
+.r-level-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 14px; color: #432d51; background: #fffaf1; border: 2px solid transparent; border-radius: 15px; font: 800 15px "Nunito",sans-serif; }
+.r-level-chip[aria-pressed="true"] { background: #fff; border-color: #9871f5; box-shadow: 0 3px 0 #c6b5fb; }
+.r-level-dot { display: grid; place-items: center; width: 32px; height: 32px; color: white; background: #9871f5; border-radius: 50%; font: 800 18px "Baloo 2",sans-serif; }
+.r-chapter-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.r-chapter-card { position: relative; display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 14px; min-width: 0; padding: 14px; overflow: hidden; background: linear-gradient(135deg,#fffdf7,#fff5de); border: 3px solid #fff; border-radius: 24px; box-shadow: 0 7px 18px #432d5118; }
+.r-chapter-card::before { content:""; position:absolute; inset:0 auto 0 0; width:7px; background:linear-gradient(#ff647c,#ffcc42,#35c9da); opacity:.75; }
+.r-chapter-card.is-locked { filter: saturate(.55); background: #f1ecf5; }
+.r-chapter-card.is-locked::after { content:"🔒"; position:absolute; top:10px; right:12px; font-size:19px; }
+.r-chapter-card.is-complete { background: linear-gradient(135deg,#f3ffef,#fff9df); }
+.r-chapter-art { position:relative; display:grid; place-items:center; min-height:122px; align-self:stretch; overflow:hidden; background:radial-gradient(circle at 50% 42%,#fff 0 36%,transparent 37%),linear-gradient(145deg,#d9f7f3,#e7dcff); border-radius:19px; }
+.r-chapter-art img { width:92px; height:92px; object-fit:contain; filter:drop-shadow(0 5px 3px #432d5122); }
+.r-chapter-stamp { position:absolute; bottom:7px; right:7px; display:grid; place-items:center; min-width:40px; min-height:30px; padding:2px 6px; border:2px solid #fff; border-radius:14px; color:#5f4184; background:#fff0a8; font:800 13px "Baloo 2",sans-serif; }
+.r-chapter-card.is-complete .r-chapter-stamp { color:#fff; background:#63c98e; }
+.r-chapter-copy { min-width:0; }
+.r-chapter-copy h3 { margin:0; font:800 clamp(19px,2.1vw,25px) "Baloo 2",sans-serif; line-height:1.08; }
+.r-chapter-copy > p { margin:5px 0 7px; color:#6d5b79; font-size:13px; font-weight:700; line-height:1.25; }
+.r-chapter-gift { margin:6px 0; color:#735b85; font-size:12px; font-weight:800; }
+.r-chapter-gift span { color:#e4a927; font-size:18px; vertical-align:-1px; }
+.r-round-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:8px; }
+.r-round-chip { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; min-width:0; min-height:52px; padding:3px; border:2px solid #ded0ff; border-radius:14px; background:#fff; color:#432d51; }
+.r-round-chip > span { font:800 19px/1 "Baloo 2",sans-serif; }
+.r-round-chip small { color:#776584; font-size:10px; font-weight:800; }
+.r-round-chip:disabled { opacity:.48; }
+.r-round-chip.is-stamped { border-color:#70d49c; background:#e9fff0; }
+.r-book-footer { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+.r-free-play,.r-shop-launch { display:flex; align-items:center; gap:12px; width:100%; min-height:68px; padding:10px 14px; border:3px solid #fff; border-radius:20px; color:#432d51; background:linear-gradient(135deg,#e1faff,#f4f0ff); text-align:left; }
+.r-free-play > span:first-child,.r-shop-launch > span:first-child { display:grid; place-items:center; flex:0 0 42px; height:42px; border-radius:15px; color:#fff; background:#35c9da; font-size:24px; }
+.r-shop-launch > span:first-child { background:#ffbe38; color:#835117; }
+.r-free-play > span:nth-child(2),.r-shop-launch > span:nth-child(2) { display:grid; flex:1; }
+.r-free-play b,.r-shop-launch b { font:800 16px "Baloo 2",sans-serif; }
+.r-free-play small,.r-shop-launch small { color:#776584; font-size:12px; font-weight:700; }
+.r-free-play > i,.r-shop-launch > i { color:#8063a1; font-style:normal; font-size:24px; }
+.r-free-play.is-on { background:linear-gradient(135deg,#e5ffeb,#fff6ce); border-color:#b9efc8; }
+.r-shop-header { align-items:flex-start; }
+.r-shop-back,.r-preview-close { flex:0 0 56px; width:56px; height:56px; border:3px solid #fff; border-radius:18px; background:#e8e0ff; color:#432d51; font-size:30px; font-weight:900; }
+.r-wallet { display:grid; grid-template-columns:24px auto; align-items:center; column-gap:5px; padding:8px 13px; min-width:100px; border:3px solid #fff; border-radius:18px; background:#fff1b7; box-shadow:0 4px 0 #e9bd50; }
+.r-wallet span { grid-row:span 2; color:#e49c19; font-size:22px; }.r-wallet strong { font:800 24px "Baloo 2",sans-serif; }.r-wallet small { font-size:10px; font-weight:800; }
+.r-preview-banner { display:flex; align-items:center; gap:12px; margin:0 0 12px; padding:10px 14px; border:2px dashed #9871f5; border-radius:20px; background:#f6f0ff; }
+.r-preview-banner img { width:60px;height:60px;object-fit:contain; }.r-preview-banner div { flex:1; }.r-preview-banner h3 { margin:0;font:800 20px "Baloo 2",sans-serif; }.r-preview-banner p { margin:2px 0;font-size:13px; }.r-preview-close { flex-basis:44px;width:44px;height:44px;font-size:24px;background:#fff; }
+.r-shop-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.r-shop-card { display:grid; grid-template-rows:auto 1fr; min-width:0; padding:9px; background:linear-gradient(155deg,#fffdf8,#fff2dd); border:3px solid white; border-radius:22px; box-shadow:0 7px 16px #432d5118; }
+.r-shop-card.is-owned { background:linear-gradient(155deg,#f1fff3,#fff9e2); }.r-shop-card.is-equipped { border-color:#70d49c; }.r-shop-card.is-preview { outline:3px solid #9871f5; outline-offset:1px; }
+.r-shop-preview { display:flex; align-items:center; gap:9px; width:100%; min-height:92px; padding:5px; border:0; border-radius:15px; background:linear-gradient(135deg,#def8f7,#eee6ff); color:#705785; text-align:left; font-weight:800; }
+.r-shop-art { display:grid; place-items:center; width:88px;height:80px;flex:0 0 88px;border-radius:14px;background:#fff9; }.r-shop-art img { width:76px;height:72px;object-fit:contain;filter:drop-shadow(0 4px 3px #432d5120); }
+.r-shop-preview-label { align-self:flex-end;margin-bottom:7px;padding:4px 8px;border-radius:10px;background:white;font-size:11px; }
+.r-shop-copy { display:flex; flex-direction:column; min-height:110px; padding:8px 3px 2px; }.r-shop-copy h3 { margin:0;font:800 19px "Baloo 2",sans-serif;line-height:1.05; }.r-shop-copy p { margin:5px 0 10px;color:#705f79;font-size:12px;font-weight:700;line-height:1.25; }.r-shop-card-foot { display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto; }.r-shop-price { color:#895d18;font-size:14px;font-weight:900;white-space:nowrap; }.r-shop-price span { color:#e9a921; }.r-shop-price.is-short { color:#aa7182; }
+.r-shop-buy { min-width:98px;min-height:48px;padding:5px 9px;border:2px solid white;border-radius:15px;background:#63d69a;color:#214a36;font:800 13px "Nunito",sans-serif; }.r-shop-buy:disabled { background:#e6ddeb;color:#786d7e; }.r-shop-card.is-owned .r-shop-buy { background:#fff1ad;color:#77531a; }
+.r-shop-note { margin:12px 0 0;text-align:center;color:#756281;font-size:12px;font-weight:700; }
+@media (max-width:760px) { .r-chapter-grid { grid-template-columns:1fr; }.r-shop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:460px) { .r-chapter-card { grid-template-columns:82px minmax(0,1fr);gap:10px;padding:10px; }.r-chapter-art { min-height:112px; }.r-chapter-art img { width:76px;height:76px; }.r-shop-grid { grid-template-columns:1fr; }.r-book-footer { grid-template-columns:1fr; }.r-shop-header { gap:8px; }.r-shop-back { flex-basis:48px;width:48px;height:48px; } }
+@media (orientation:landscape) and (max-height:520px) { .r-storybook,.r-shop-screen { padding:8px 14px; }.r-book-header,.r-shop-header { margin-bottom:8px; }.r-book-header p,.r-shop-header p { margin-top:2px; }.r-chapter-card { grid-template-columns:80px minmax(0,1fr);padding:9px; }.r-chapter-art { min-height:100px; }.r-chapter-art img { width:76px;height:76px; }.r-shop-card { grid-template-columns:110px 1fr;grid-template-rows:auto;padding:7px; }.r-shop-preview { min-height:100px;flex-direction:column;justify-content:center; }.r-shop-art { width:84px;height:68px;flex:0 0 68px; }.r-shop-art img { width:62px;height:62px; }.r-shop-copy { min-height:100px;padding:5px 7px; } }
+@media (prefers-reduced-motion:reduce) { .r-chapter-card,.r-shop-card,.r-round-chip,.r-shop-buy { transition:none !important;animation:none !important; } }
+/* Every story control keeps the large touch target even on the narrow portrait layout. */
+.r-round-grid { gap: 8px; }
+.r-proposal-row { gap: 8px; grid-template-columns: minmax(0,1fr) 56px 32px 56px; }
+.r-round-chip { min-width: 56px; }
+@media (max-width:460px) { .r-round-grid { grid-template-columns:repeat(2,minmax(56px,1fr)); } }
+/* The workbench narrows the available column below the viewport width, so cards switch to a single book column. */
+.r-chapter-grid { grid-template-columns: minmax(0,1fr); }
+.r-proposal-rows { grid-template-columns: minmax(0,1fr); }
+.r-proposal-row { grid-template-columns: minmax(0,1fr) 56px 32px 56px; }
+.r-request-brief { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 12px; padding:9px 12px; border-radius:17px; background:#fff; border:2px solid #e8ddff; font-weight:800; }
+.r-request-mark { display:inline-flex; align-items:center; gap:2px; min-height:36px; }
+.r-request-mark svg { width:32px;height:32px; }
+.r-request-mark b { color:#9871f5;font:900 20px "Baloo 2",sans-serif; }
+.r-request-budget { display:inline-flex; align-items:center; gap:3px; padding:2px 8px; border-radius:12px; background:#fff1b7; color:#80551b; }
+.r-request-budget svg { width:24px;height:24px; }
+.r-request-brief small { width:100%; color:#776584; }
+.r-proposal-flavor { display:flex; align-items:center; gap:6px; min-width:0; }
+.r-proposal-flavor > svg { flex:0 0 38px; width:38px;height:38px; }
+.r-proposal-flavor > span { min-width:0; }
+.r-proposal-total { margin:10px 0; }
+.r-proposal-total strong { margin-left:5px; }
+.r-shop-header { padding-right:68px; }
+@media (max-width:640px) { .r-shop-header { padding-right:52px; } }
+.r-proposal-rows { position:relative; }
+#restaurant .r-proposal-rows .r-hand-icon { right:4px; bottom:-10px; }
+.r-chapter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.r-chapter-card { grid-template-columns:74px minmax(0,1fr); }
+.r-chapter-art { min-height:128px; }
+.r-chapter-art img { width:72px;height:72px; }
+.r-round-grid { grid-template-columns:repeat(2,minmax(56px,1fr)); }
+@media (max-width:760px) { .r-chapter-grid { grid-template-columns:minmax(0,1fr); } }
+.r-level-chip { min-height:56px; }
+.r-round-chip { min-height:56px; }
+.r-shop-buy { min-height:56px; }
+.r-preview-close { flex-basis:56px;width:56px;height:56px; }
+.r-change-card .r-coins { margin-bottom:8px; }
+.r-change-card [data-check-change] { margin-top:8px; }
+
+/* Difficulty choice and the bottom-sheet decoration preview. */
+.r-difficulty { display:grid; grid-template-columns:minmax(180px,.7fr) minmax(0,1.3fr); align-items:center; gap:16px; margin:0 0 16px; padding:12px 14px; border:2px solid #fff; border-radius:22px; background:linear-gradient(120deg,#f5edff,#fff6dc); box-shadow:0 4px 12px #432d5110; }
+.r-difficulty-heading { display:grid; grid-template-columns:1fr; gap:4px; }
+.r-difficulty-heading h3 { margin:0; color:#432d51; font:800 21px/1.1 "Baloo 2",sans-serif; }
+.r-difficulty-heading p { max-width:440px; margin:0; color:#715f7d; font-size:12px; font-weight:700; line-height:1.3; }
+.r-level-picker { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; width:100%; margin:0; padding:0; border:0; border-radius:0; background:none; }
+.r-level-chip { position:relative; display:grid; grid-template-columns:1fr auto; grid-template-rows:24px 18px; align-content:center; justify-items:start; gap:1px 5px; min-width:56px; min-height:64px; padding:7px 10px; border:2px solid #e8ddff; border-radius:16px; background:#fffdf9; box-shadow:0 3px 0 #e7dff0; }
+.r-level-chip[aria-pressed="true"] { border-color:#9871f5; background:#fff; box-shadow:0 3px 0 #c6b5fb,0 0 0 2px #9871f522; }
+.r-level-bao { display:flex; grid-column:1; grid-row:1; align-items:center; height:23px; }
+.r-level-bao svg { width:20px!important;height:20px!important;margin-right:-4px;filter:drop-shadow(0 1px 1px #432d5122); }
+.r-level-name { grid-column:1; grid-row:2; color:#432d51; font-size:12px; font-weight:900; line-height:1.15; }
+.r-level-cap { grid-column:1 / -1; color:#766581; font-size:10px; font-weight:800; line-height:1.1; }
+.r-level-check { position:absolute; top:5px; right:6px; display:grid; place-items:center; width:18px;height:18px; border-radius:50%; color:#fff;background:#56bb83;font-size:12px;font-weight:900; }
+.r-level-chip:focus-visible,.r-preview-panel button:focus-visible { outline:3px solid #7651c5;outline-offset:3px; }
+.r-preview-panel { position:absolute; z-index:100; inset:auto 0 0; display:grid; place-items:end center; width:100%; min-height:100%; padding:clamp(12px,3vw,30px); background:linear-gradient(180deg,#34264922,#34264991); backdrop-filter:blur(7px); }
+.r-preview-dialog { position:relative; isolation:isolate; display:grid; width:min(920px,100%); min-height:0; overflow:hidden; padding:18px clamp(18px,3vw,28px); border:3px solid #fff; border-radius:30px; color:#432d51; background:linear-gradient(145deg,#fffdf7,#fff1d9); box-shadow:0 24px 70px #21142c55,inset 0 2px 0 #fff; animation:r-preview-rise .3s cubic-bezier(.2,.8,.2,1) both; }
+.r-preview-glow { position:absolute; z-index:-1; width:55%;height:130%;top:-15%;left:-10%;border-radius:50%;background:radial-gradient(ellipse,#d8f6ed 0,#e5dcff88 48%,transparent 72%); }
+.r-preview-back { display:inline-flex; align-items:center; gap:8px; justify-self:start; min-width:104px;min-height:56px;padding:8px 16px;border:2px solid #fff;border-radius:18px;background:#eee7ff;color:#432d51;font:800 16px "Nunito",sans-serif;box-shadow:0 4px 0 #d5c6ef; }
+.r-preview-content { display:grid; grid-template-columns:190px minmax(0,1fr); align-items:center; gap:clamp(20px,4vw,48px); width:min(760px,100%); margin:0 auto; }
+.r-preview-art { display:grid; place-items:center; width:min(100%,176px);aspect-ratio:1;margin:auto;border:3px solid #fff;border-radius:34px;background:radial-gradient(circle,#fff 0 43%,transparent 44%),linear-gradient(145deg,#dff8ef,#eee3ff);box-shadow:inset 0 0 24px #fff,0 10px 24px #432d5117; }
+.r-preview-art img { width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 12px 8px #432d5122);animation:r-preview-float 3s ease-in-out infinite; }
+.r-preview-details h2 { margin:3px 0 6px;font:800 clamp(26px,4vw,40px)/1.05 "Baloo 2",sans-serif; }
+.r-preview-details > p { margin:0;color:#6d5b79;font-size:16px;font-weight:700;line-height:1.4; }
+.r-preview-meta { display:flex;flex-wrap:wrap;gap:8px;margin:17px 0 12px; }
+.r-preview-meta > span { display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 11px;border:2px solid #fff;border-radius:14px;background:#fff9e9;font-size:12px;font-weight:800; }
+.r-preview-price strong { color:#98641c;font-size:15px; }.r-preview-balance strong { color:#4b9b69; }
+.r-preview-short { margin:0 0 8px!important;color:#ad6074!important;font-size:13px!important; }
+.r-preview-buy { width:100%;min-height:58px;padding:10px 16px;border:3px solid #fff;border-radius:18px;background:linear-gradient(135deg,#62d59a,#9ce8aa);color:#244d36;font:800 17px "Nunito",sans-serif;box-shadow:0 5px 0 #43a878; }
+.r-preview-buy.is-remove { background:linear-gradient(135deg,#fff0b0,#ffdc75);color:#79531b;box-shadow:0 5px 0 #deb84e; }
+.r-preview-buy:disabled { background:#e9e1eb;color:#847889;box-shadow:0 4px 0 #d1c5d5; }
+@keyframes r-preview-rise { from { opacity:0;transform:translateY(22px) scale(.98); } to { opacity:1;transform:translateY(0) scale(1); } }
+@keyframes r-preview-float { 0%,100% { transform:translateY(0) rotate(-2deg); } 50% { transform:translateY(-8px) rotate(2deg); } }
+@keyframes r-bao-steam { 0% { opacity:0;transform:translateY(9px) scale(.7) rotate(-10deg); } 25% { opacity:.9; } 100% { opacity:0;transform:translateY(-18px) scale(1.15) rotate(12deg); } }
+@keyframes r-bao-pop { 0% { transform:scale(.72); } 45% { transform:scale(1.2) rotate(-5deg); } 70% { transform:scale(.94) rotate(3deg); } 100% { transform:scale(1); } }
+@keyframes r-bao-sparkle { 0%,100% { opacity:0;transform:scale(.3) rotate(0); } 35%,65% { opacity:1;transform:scale(1) rotate(45deg); } }
+.r-item.just-cooked { position:relative; }
+.r-item.just-cooked::before { content:"〰";position:absolute;z-index:2;top:-20px;left:8px;color:#fff;font-size:20px;font-weight:900;text-shadow:0 1px 3px #8f789a;pointer-events:none;animation:r-bao-steam 1.5s ease-out var(--bao-delay,0ms) both; }
+.r-item.just-cooked::after { content:"✦";position:absolute;z-index:2;top:-6px;right:-5px;color:#ffd04e;font-size:16px;text-shadow:0 1px 2px #b77630;pointer-events:none;animation:r-bao-sparkle .52s ease-out calc(var(--bao-delay,0ms) + .18s) both; }
+.r-item.just-cooked .r-bun { animation:r-bao-pop .58s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:var(--bao-delay,0ms); }
+.r-item.just-cooked .r-bun svg { filter:drop-shadow(0 0 4px #fff1a7); }
+@media (max-width:680px) { .r-difficulty { grid-template-columns:1fr;gap:9px;padding:10px; }.r-difficulty-heading { grid-template-columns:1fr auto;align-items:center; }.r-difficulty-heading p { grid-column:1 / -1; }.r-preview-content { grid-template-columns:minmax(100px,.65fr) minmax(0,1.35fr);gap:14px; }.r-preview-art { border-radius:24px; }.r-preview-details > p { font-size:14px; } }
+@media (max-width:460px) { .r-level-chip { padding:6px; }.r-level-cap { font-size:9px; }.r-preview-panel { padding:8px; }.r-preview-dialog { min-height:0;padding:14px;border-radius:24px; }.r-preview-content { grid-template-columns:1fr;gap:10px;margin-top:8px; }.r-preview-art { width:132px;aspect-ratio:1;border-radius:22px; }.r-preview-art img { width:82%;height:82%; }.r-preview-details h2 { font-size:27px; }.r-preview-meta { margin:10px 0; }.r-preview-details > p { font-size:13px; } }
+@media (orientation:landscape) and (max-height:520px) { .r-preview-panel { padding:8px 16px; }.r-preview-dialog { min-height:0;padding:10px 18px;border-radius:22px; }.r-preview-back { min-height:46px; }.r-preview-content { grid-template-columns:170px 1fr;gap:22px;max-width:680px;margin-top:0; }.r-preview-art { width:150px;border-radius:20px; }.r-preview-details h2 { font-size:28px; }.r-preview-meta { margin:8px 0; }.r-preview-buy { min-height:50px; } }
+@media (prefers-reduced-motion:reduce) { .r-item.just-cooked,.r-item.just-cooked::before,.r-item.just-cooked::after,.r-item.just-cooked .r-bun,.r-preview-dialog,.r-preview-art img { animation:none!important; } }
+/* Keep the scene visible behind the sheet, while removing game controls from view. */
+#restaurant.r-previewing > .r-head,
+#restaurant.r-previewing > .r-customer,
+#restaurant.r-previewing > .r-ticketline,
+#restaurant.r-previewing > .r-message,
+#restaurant.r-previewing > .r-dock { visibility:hidden; }
+/* The preview is a bottom sheet, not a full-scene modal backdrop. */
+.r-preview-panel { min-height:0; }
+.r-preview-panel[hidden] { display:none; }
+#restaurant.r-previewing > .r-stage .r-nav { visibility:hidden; }
+@media (max-width:680px) { .r-preview-content { grid-template-columns:150px minmax(0,1fr);gap:14px; }.r-preview-art { width:140px; } }
+@media (max-width:460px) { .r-preview-content { grid-template-columns:1fr;gap:10px; }.r-preview-art { width:120px; } }
