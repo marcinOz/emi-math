@@ -2,6 +2,7 @@ import { cardArt as cardArtUrl, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
+import "./duel-layout.css";
 import {
   CARDS,
   ability,
@@ -365,7 +366,7 @@ export function mountBoard(
                   : "↗");
           const art = artIndex[id];
           const disabled = c.cost > state.energy && state.phase !== "tiebreak";
-          return `<button type="button" class="db-card ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt ${c.cost}, ${cardKind(id)} ${power}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost">${c.cost}</span><span class="db-badge">${power}</span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span></button>`;
+          return `<button type="button" class="db-card ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt ${c.cost}, ${cardKind(id)} ${power}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost">${c.cost}</span><span class="db-badge">${power}</span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
         })
         .join("")}</div>${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
       <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div></main><div class="db-toast" data-testid="toast" role="status"></div><div class="db-veil" data-testid="modal"></div>`;
