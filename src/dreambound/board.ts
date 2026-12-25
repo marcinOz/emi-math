@@ -351,7 +351,7 @@ export function mountBoard(
       <section class="db-board" aria-label="Plansza pojedynku"><div class="db-player"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div></div><div><div class="db-name">${names[state.opponent ?? "mimi"]}</div><div class="db-role">Strażniczka snów</div></div></div>${renderSide("mimi")}<div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Punkty</span></div><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty przeciwnika"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div></div>
       ${middleHud(state)}
       <div class="db-player bottom"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-position:${spritePos(10)}"></div></div><div><div class="db-name">Emi</div><div class="db-role">Wędrowniczka</div></div></div>${renderSide("emi")}<div class="db-score"><strong data-testid="score-emi">${String(state.scores.emi).padStart(2, "0")}</strong><span>Punkty</span></div></div></section>
-      ${guide?.paused() && selected === null ? "" : helpStrip(guide?.paused() ? "" : hint(state, selected).replaceAll("Mimi", opponentName()), preview())}<div class="db-actionrow"><button class="db-action" data-testid="end-turn" ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""}>${state.phase === "finished" ? "Pojedynek zakończony" : "Zakończ turę"}</button><span class="db-status" data-testid="status" aria-live="polite">${escape(status)}</span></div>
+      ${guide?.paused() && selected === null ? "" : helpStrip(guide?.paused() ? "" : hint(state, selected).replaceAll("Mimi", opponentName()), "")}<div class="db-actionrow"><button class="db-action" data-testid="end-turn" ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""}>${state.phase === "finished" ? "Pojedynek zakończony" : "Zakończ turę"}</button><span class="db-status" data-testid="status" aria-live="polite">${escape(status)}</span></div>
       <div class="db-hand-area"><div class="db-mydeck" aria-label="Karty w talii Emi"><span class="db-deck-stack"></span><b class="db-deck-count">${me.deck.length}</b></div><div class="db-hands" data-testid="hand" aria-label="Twoje karty" style="--count:${me.hand.length}">${me.hand
         .map((id, i) => {
           const c = CARDS[id];
@@ -366,23 +366,12 @@ export function mountBoard(
                   : "↗");
           const art = artIndex[id];
           const disabled = c.cost > state.energy && state.phase !== "tiebreak";
-          return `<button type="button" class="db-card ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt ${c.cost}, ${cardKind(id)} ${power}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost">${c.cost}</span><span class="db-badge">${power}</span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
+          return `<button type="button" class="db-card ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt ${c.cost}, ${cardKind(id)} ${power}. ${escape(effect(id))}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost">${c.cost}</span><span class="db-badge">${power}</span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
         })
         .join("")}</div>${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
       <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div></main><div class="db-toast" data-testid="toast" role="status"></div><div class="db-veil" data-testid="modal"></div>`;
     bind();
     if (!scoringPending) guide?.render();
-  }
-  function preview(): string {
-    const id = selected === null ? undefined : state.players.emi.hand[selected];
-    if (!id) return "";
-    const spell = CARDS[id].power === undefined;
-    const art = artIndex[id];
-    const position = spell
-      ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%`
-      : spritePos(art);
-    const power = spell ? "zaklęcie" : `moc ${CARDS[id].power}`;
-    return `<span class="db-preview-art" style="${cardArt(id, spell, position)}"></span><div><b>${names[id]} · koszt ${CARDS[id].cost} · ${power}</b><span>${effect(id)}</span>${(!hasCardVoice(id) || (id === "snowflake" && (state.opponent ?? "mimi") !== "mimi")) ? "" : `<button type="button" class="db-listena" data-listen-preview="${id}" aria-label="Posłuchaj opisu karty ${names[id]}" style="width:44px;height:44px">🔊</button>`}</div>`;
   }
   function showScore(done: () => void): void {
     if (!state.tutorial || guide?.isSkipped()) {
@@ -664,8 +653,34 @@ export function mountBoard(
       .querySelector<HTMLElement>("[data-listen-rounds]")
       ?.addEventListener("click", () => speak("rounds"));
     app.querySelectorAll<HTMLElement>("[data-card]").forEach((el) => {
+      let holdTimer: ReturnType<typeof setTimeout> | undefined;
+      const hidePreview = () => app.querySelector(".db-card-enlarged")?.remove();
+      const showPreview = () => {
+        hidePreview();
+        const enlarged = el.cloneNode(true) as HTMLElement;
+        enlarged.className = "db-card-enlarged";
+        enlarged.removeAttribute("id");
+        enlarged.setAttribute("aria-hidden", "true");
+        const rect = el.getBoundingClientRect();
+        enlarged.style.left = `${Math.max(8, Math.min(window.innerWidth - 228, rect.left + rect.width / 2 - 110))}px`;
+        enlarged.style.top = `${Math.max(8, rect.top - 320)}px`;
+        app.append(enlarged);
+      };
+      el.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") showPreview(); });
+      el.addEventListener("pointerleave", hidePreview);
+      el.addEventListener("focus", () => { if (el.matches(":focus-visible")) showPreview(); });
+      el.addEventListener("blur", hidePreview);
+      el.addEventListener("pointerup", () => { clearTimeout(holdTimer); hidePreview(); });
+      el.addEventListener("pointercancel", () => { clearTimeout(holdTimer); hidePreview(); });
+      el.addEventListener("pointermove", (event) => {
+        if (pointer && Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 8) {
+          clearTimeout(holdTimer);
+          hidePreview();
+        }
+      });
       el.addEventListener("pointerdown", (e) => {
         const ev = e as PointerEvent;
+        if (ev.pointerType === "touch") holdTimer = setTimeout(showPreview, 450);
         pointer = {
           id: ev.pointerId,
           index: Number(el.dataset["card"]),

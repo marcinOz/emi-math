@@ -136,3 +136,26 @@
     min-width: 88px;
   }
 }
+
+/* The title sits at the foot of the artwork, and the rules belong to the card. */
+.db-board-app .db-cardportrait { inset: 0; }
+.db-board-app .db-ribbon { bottom: 0; }
+.db-board-app .db-card-enlarged {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  min-height: 310px;
+  height: auto;
+  padding: 8px;
+  border: 3px solid #e8d0a1;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #f8e9c8, #bba8c5);
+  box-shadow: 0 12px 36px #080710dd, 0 0 14px #b8e9ed88;
+  pointer-events: none;
+}
+.db-board-app .db-card-enlarged .db-cardinner { flex: 0 0 190px; height: 190px; }
+.db-board-app .db-card-enlarged .db-ribbon { color: #30243c; font-size: 17px; }
+.db-board-app .db-card-enlarged .db-tag { font-size: 11px; margin: 8px 0 5px; }
+.db-board-app .db-card-enlarged .db-card-description { font-size: 15px; line-height: 1.25; }
