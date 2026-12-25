@@ -1,3 +1,4 @@
+import { cardArt as cardArtUrl, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
@@ -133,8 +134,10 @@ export function mountBoard(
           ? 8
           : 4
       : artIndex[c.card];
-  const isNewArt = (id: CardId) => (Object.hasOwn(EXPANSION, id) || ["mimi", "cupcake", "kitten", "butterfly"].includes(id));
-  const cardArt = (id: CardId, spell: boolean, position: string) => isNewArt(id) ? `background-image:url('${asset(`${id}.svg`)}');background-size:cover;background-position:center` : `background-image:url('${asset(spell ? "spells.webp" : "portraits.webp")}');background-size:${spell ? "200% 200%" : "400% 300%"};background-position:${position}`;
+  const cardArt = (id: CardId, spell: boolean, position: string) => {
+    const url = cardArtUrl(id, import.meta.env.BASE_URL);
+    return url ? `background-image:url('${url}');background-size:cover;background-position:center` : `background-image:url('${asset(spell ? "spells.webp" : "portraits.webp")}');background-size:${spell ? spellAtlasSize(id === "apple" || id === "snowflake" ? 0 : 2) : "400% 300%"};background-position:${position}`;
+  };
   const cardKind = (id: CardId) =>
     CARDS[id].power === undefined ? "zaklęcie" : "stworzenie";
   const currentLegal = () =>
@@ -344,7 +347,7 @@ export function mountBoard(
     const active = state.currentPlayer === "emi" ? "Twoja tura" : `Ruch ${opponentName()}`;
     app.innerHTML = `<div class="db-stars"></div><main class="db-app"><header class="db-top"><div class="db-brand">Dreambound <em>POJEDYNEK</em></div><div class="db-topright">${topHud(state)}<button class="db-iconbutton" data-testid="audio" type="button" aria-label="Włącz lub wyłącz dźwięki">${audioMuted ? "🔇" : "🔊"}</button><button class="db-iconbutton" data-testid="exit" type="button" aria-label="Wróć do menu">Menu</button></div></header>
       <div class="db-title"><div class="db-eyebrow">${state.phase === "tiebreak" ? "Jedno źródło rozstrzygnie remis" : "Przyjaźń ponad zwycięstwo"}</div><h1>Bitwa pod gwiazdami</h1><div class="db-subtitle" data-testid="${state.phase === "finished" ? "winner" : "player"}">${state.phase === "finished" ? winnerText() : active}</div></div>
-      <section class="db-board" aria-label="Plansza pojedynku"><div class="db-player"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="${state.opponent && state.opponent !== "mimi" ? `background-image:url('${asset(`${state.opponent}.svg`)}');background-size:cover;background-position:center` : `background-position:${spritePos(11)}`}"></div></div><div><div class="db-name">${names[state.opponent ?? "mimi"]}</div><div class="db-role">Strażniczka snów</div></div></div>${renderSide("mimi")}<div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Punkty</span></div><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty przeciwnika"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div></div>
+      <section class="db-board" aria-label="Plansza pojedynku"><div class="db-player"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div></div><div><div class="db-name">${names[state.opponent ?? "mimi"]}</div><div class="db-role">Strażniczka snów</div></div></div>${renderSide("mimi")}<div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Punkty</span></div><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty przeciwnika"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div></div>
       ${middleHud(state)}
       <div class="db-player bottom"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-position:${spritePos(10)}"></div></div><div><div class="db-name">Emi</div><div class="db-role">Wędrowniczka</div></div></div>${renderSide("emi")}<div class="db-score"><strong data-testid="score-emi">${String(state.scores.emi).padStart(2, "0")}</strong><span>Punkty</span></div></div></section>
       ${guide?.paused() && selected === null ? "" : helpStrip(guide?.paused() ? "" : hint(state, selected).replaceAll("Mimi", opponentName()), preview())}<div class="db-actionrow"><button class="db-action" data-testid="end-turn" ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""}>${state.phase === "finished" ? "Pojedynek zakończony" : "Zakończ turę"}</button><span class="db-status" data-testid="status" aria-live="polite">${escape(status)}</span></div>
@@ -396,7 +399,7 @@ export function mountBoard(
         const value = scoreValues[index]!;
         modal(
           "Porównujemy źródła",
-          `<div class="db-score-lesson"><div class="db-score-symbol">${laneIcons[index]} <span>${laneNames[index]}</span></div><p>Porównaj moce. Punkty zobaczymy za chwilę.</p><div class="db-score-versus"><div><span class="db-score-portrait emi"></span><b>Emi</b><strong>${value.emi}</strong></div><em>kontra</em><div><span class="db-score-portrait mimi" style="${state.opponent && state.opponent !== "mimi" ? `background-image:url('${asset(`${state.opponent}.svg`)}');background-size:cover;background-position:center` : ""}"></span><b>${opponentName()}</b><strong>${value.mimi}</strong></div></div></div>`,
+          `<div class="db-score-lesson"><div class="db-score-symbol">${laneIcons[index]} <span>${laneNames[index]}</span></div><p>Porównaj moce. Punkty zobaczymy za chwilę.</p><div class="db-score-versus"><div><span class="db-score-portrait emi"></span><b>Emi</b><strong>${value.emi}</strong></div><em>kontra</em><div><span class="db-score-portrait mimi" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></span><b>${opponentName()}</b><strong>${value.mimi}</strong></div></div></div>`,
           '<button class="db-action" data-score-next>Dalej</button>',
         );
       } else {

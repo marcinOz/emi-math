@@ -35,3 +35,7 @@ Symulacja produkcyjnego silnika `node tools/dreambound/sim.mjs --campaign 100`: 
 Nagrania 36 nowych kart pozostają niedostępne; interfejs pokazuje ich pisemne opisy i nie odtwarza brakujących plików. Rzeczywista obserwacja dziecka, w tym odnalezienie nagrody, zamiana talii i wybór kolejnej krainy, nie została przeprowadzona.
 
 Najkrótsza ścieżka po wygraniu z Luną daje 24/48 wzorów (sześć kart rywali i sześć zwykłych nagród). Dwie pieczęcie z pierwszej trójki otwierają kolejną trójkę; licznik pomija Mimi i Lunę. Wszystkie 720 kolejności sześciu środkowych rywali sprawdza test progów.
+
+## D4.1 B — ilustracje kolekcji
+
+36 nowych kart i osiem portretów przeciwników korzysta z osobnych plików WebP; 12 oryginalnych kart i formy smoka pozostają w atlasach. Usunięto zastąpione pliki SVG. Mapowanie uwzględnia ścieżkę bazową aplikacji, a atlas zaklęć ma osobne skalowanie dla dwóch rzędów o różnej wysokości. Testy obejmują identyfikatory oraz dekodowanie i pamięć offline obu wersji. Galerię 48 kart można wygenerować skryptem `tests/dreambound-gallery.mjs` po zbudowaniu aplikacji.

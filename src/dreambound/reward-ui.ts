@@ -1,3 +1,5 @@
+import { cardArt, spellAtlasSize } from "./art.ts";
+import type { CardId } from "./engine.ts";
 import "./reward-ui.css";
 
 export interface DisplayCardView {
@@ -46,9 +48,10 @@ export function renderCardArt(item: DisplayCardView, className = ""): string {
     const rows = item.spell ? 2 : 3;
     const x = ((item.sprite % columns) * 100) / (columns - 1);
     const y = (Math.floor(item.sprite / columns) * 100) / (rows - 1);
-    return `<span class="${classes} dbv-art--sprite ${item.spell ? "dbv-art--spell" : ""}" style="background-position:${x}% ${y}%" aria-hidden="true"></span>`;
+    return `<span class="${classes} dbv-art--sprite ${item.spell ? "dbv-art--spell" : ""}" style="${item.spell ? `background-size:${spellAtlasSize(item.sprite)};` : ""}background-position:${x}% ${y}%" aria-hidden="true"></span>`;
   }
-  return `<span class="${classes}"><img src="${base}dreambound/${safe(item.id)}.svg" alt="" loading="eager"></span>`;
+  const url = cardArt(item.id as CardId, base);
+  return url ? `<span class="${classes}"><img src="${safe(url)}" alt="" loading="eager"></span>` : `<span class="${classes}" aria-hidden="true"></span>`;
 }
 
 const stats = (item: DisplayCardView) =>

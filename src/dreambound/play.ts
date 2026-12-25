@@ -1,3 +1,4 @@
+import { cardArt, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import {
@@ -76,11 +77,12 @@ const art: Record<CardId, number> = {
   kitten: 0,
   butterfly: 0,
 };
-const image = (id: CardId, index = art[id]) =>
-  Object.hasOwn(EXPANSION, id) ||
-  ["mimi", "cupcake", "kitten", "butterfly"].includes(id)
-    ? `<span class="dream-art" style="background-image:url('${import.meta.env.BASE_URL}dreambound/${id}.svg');background-size:cover;background-position:center"></span>`
-    : `<span class="dream-art ${CARDS[id].power === undefined ? "dream-art--spell" : ""}" style="background-position:${CARDS[id].power === undefined ? `${(index % 2) * 100}% ${Math.floor(index / 2) * 100}%` : `${((index % 4) * 100) / 3}% ${Math.floor(index / 4) * 50}%`}"></span>`;
+const image = (id: CardId, index = art[id]) => {
+  const url = cardArt(id, import.meta.env.BASE_URL);
+  return url
+    ? `<span class="dream-art" style="background-image:url('${url}');background-size:cover;background-position:center"></span>`
+    : `<span class="dream-art ${CARDS[id].power === undefined ? "dream-art--spell" : ""}" style="${CARDS[id].power === undefined ? `background-size:${spellAtlasSize(index)};` : ""}background-position:${CARDS[id].power === undefined ? `${(index % 2) * 100}% ${Math.floor(index / 2) * 100}%` : `${((index % 4) * 100) / 3}% ${Math.floor(index / 4) * 50}%`}"></span>`;
+};
 
 export function createDreamboundPlay(
   root: HTMLElement,
@@ -204,9 +206,7 @@ export function createDreamboundPlay(
       };
   }
   function viewCard(id: CardId, gold = false): DisplayCardView {
-    const expansion =
-      Object.hasOwn(EXPANSION, id) ||
-      ["mimi", "cupcake", "kitten", "butterfly"].includes(id);
+    const url = cardArt(id, import.meta.env.BASE_URL);
     return {
       id,
       name: names[id],
@@ -214,8 +214,8 @@ export function createDreamboundPlay(
       ...(CARDS[id].power === undefined ? {} : { power: CARDS[id].power }),
       effect: effects[id],
       gold,
-      ...(expansion
-        ? { artUrl: `${import.meta.env.BASE_URL}dreambound/${id}.svg` }
+      ...(url
+        ? { artUrl: url }
         : { sprite: art[id], spell: CARDS[id].power === undefined }),
     };
   }
@@ -361,7 +361,7 @@ export function createDreamboundPlay(
         missingSeals: missingSeals(campaign, id),
         rewardName: names[id],
         description: styles[i]!,
-        portraitUrl: `${import.meta.env.BASE_URL}dreambound/${id}.svg`,
+        portraitUrl: opponentArt(id, import.meta.env.BASE_URL),
       })),
     });
     root.querySelectorAll<HTMLButtonElement>("[data-map-start]").forEach(
@@ -416,7 +416,7 @@ export function createDreamboundPlay(
     );
     root.innerHTML = shell(
       "Pojedynki",
-      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${import.meta.env.BASE_URL}dreambound/${selectedOpponent}.svg');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div><div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
+      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div><div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
     );
     root.querySelector<HTMLButtonElement>('[data-dream="fight"]')!.onclick =
       () => {

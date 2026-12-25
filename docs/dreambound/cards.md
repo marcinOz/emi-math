@@ -26,11 +26,11 @@ Po jednej z dwunastu kart i dodatkowe egzemplarze pszczoły, królika, jabłka i
 | kitten | Kotek | 2 | 2 | Tarcza zatrzymuje pierwszą Śnieżynkę; wolne miejsce sprzymierzone. |
 | butterfly | Motyl | 3 | 4 | Bez efektu; wolne miejsce sprzymierzone. |
 
-Ilustracje `public/dreambound/{id}.svg`, polskie nagrania `public/dreambound/pl/{id}.mp3`; złoto jest wariantem wyglądu. Mimi to nagroda za pierwsze zwycięstwo, pozostałe trzy tworzą pierwszą ofertę.
+Ilustracje `public/dreambound/{id}.webp`, polskie nagrania `public/dreambound/pl/{id}.mp3`; złoto jest wariantem wyglądu. Mimi to nagroda za pierwsze zwycięstwo, pozostałe trzy tworzą pierwszą ofertę.
 
 ## D4.3: pozostałe wzory
 
-Wszystkie poniższe są stworzeniami zagrywanymi na własne źródło z wolnym miejscem (maksimum trzy). Ilustracja: `public/dreambound/{id}.svg`; nagrania jeszcze nie są dostępne, opisy pozostają widoczne.
+Wszystkie poniższe są stworzeniami zagrywanymi na własne źródło z wolnym miejscem (maksimum trzy). Ilustracja: `public/dreambound/{id}.webp`; nagrania jeszcze nie są dostępne, opisy pozostają widoczne.
 
 | Id | Nazwa | Kraina | Koszt | Moc | Efekt |
 |---|---|---|---:|---:|---|
