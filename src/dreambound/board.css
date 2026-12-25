@@ -1999,6 +1999,3 @@
 .db-board-app[data-opponent="aura"] { --gold: #c6a9ec; }
 .db-board-app[data-opponent="iskierka"] { --gold: #f3a268; }
 .db-board-app[data-opponent="luna"] { --gold: #c4b8f2; }
-.db-socket.db-gold-summon::after { content: "✦ ✧ ✦"; position: absolute; inset: -15px; color: #ffe580; font-size: 19px; pointer-events: none; animation: db-gold-sparkle 1.2s ease-out both; }
-@keyframes db-gold-sparkle { 0% { opacity: 0; transform: scale(.5) rotate(-20deg); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5) rotate(25deg); } }
-@media (prefers-reduced-motion: reduce) { .db-socket.db-gold-summon::after { animation: none; opacity: 1; transform: none; } }

@@ -817,7 +817,7 @@
 }
 .dbv-reveal-card:hover, .dbv-reveal-card:focus-visible { transform: translateY(-3px); }
 .dbv-reveal-card:focus-visible { outline: 3px solid #a6eee0; outline-offset: 4px; }
-.dbv-reward .dbv-card { cursor: default; }
+.dbv-reward .dbv-card { cursor: default; justify-content: flex-start; }
 .dbv-reward button.dbv-card { cursor: pointer; }
 .dbv-reward .dbv-card .dbv-art { width: min(100%, 148px); }
 .dbv-reward .dbv-card__name, .dbv-reward .dbv-card__effect { overflow-wrap: anywhere; }
@@ -870,3 +870,78 @@
   .dbv-reward .dbv-reveal-card:hover,
   .dbv-reward .dbv-reveal-card:focus-visible { transform: none; }
 }
+
+/* The crest and the raised, engraved rim identify a golden edition even
+   without colour or animation. The artwork itself remains untouched. */
+.dream-golden .dream-art,
+.dbv-art--gold,
+.db-golden .db-cardinner,
+.db-inspect-card.db-golden .db-inspect-art,
+.db-socket.db-golden {
+  position: relative;
+  box-sizing: border-box;
+  border: 3px solid #bc873d;
+  outline: 1px solid #fff0b4;
+  outline-offset: -3px;
+  box-shadow: 0 2px 0 #654327, 0 4px 10px #24172588,
+    inset 0 1px 2px #fff4bd, inset 0 -3px 3px #68401f;
+}
+.dream-golden .dream-art::before,
+.dbv-art--gold::before,
+.db-golden .db-cardinner::before,
+.db-inspect-card.db-golden .db-inspect-art::before,
+.db-socket.db-golden::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 50%;
+  width: 32%;
+  height: 14%;
+  transform: translateX(-50%);
+  background: var(--dream-gold-crest) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #241406) drop-shadow(0 0 1px #241406);
+  pointer-events: none;
+}
+.dream-golden .dream-art::after,
+.dbv-art--gold::after,
+.db-golden .db-cardinner::after,
+.db-inspect-card.db-golden .db-inspect-art::after,
+.db-socket.db-golden::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  padding: 3px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff5c9, #a76e2c 24%, #f9d77c 48%, #8d5928 72%, #fff1b3);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.db-inspect-card.db-golden .db-inspect-art { display: block; }
+.db-socket.db-golden::before { width: 55%; height: 17%; top: 0; }
+.db-socket.db-golden .db-socketpower, .db-socket.db-golden .db-shield { z-index: 5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dbv-card.is-gold.is-flipping .dbv-art--gold::after,
+  .dbv-reward-detail .dbv-art--gold::after,
+  .dream-inspect__panel.dream-golden > .dream-art::after,
+  .db-inspect-card.db-golden .db-inspect-art::after,
+  .db-card-enlarged.db-golden .db-cardinner::after {
+    background: linear-gradient(110deg, #a76e2c 0%, #f9d77c 38%, #fff 50%, #a76e2c 62%, #f9d77c 100%);
+    background-size: 250% 100%;
+    animation: db-gold-glint 1.1s ease-out both;
+  }
+  .dbv-card.is-gold.is-flipping .dbv-art--gold,
+  .dbv-reward-detail .dbv-art--gold,
+  .dream-inspect__panel.dream-golden > .dream-art,
+  .db-inspect-card.db-golden .db-inspect-art,
+  .db-card-enlarged.db-golden .db-cardportrait {
+    animation: db-gold-portrait 700ms ease-out both;
+  }
+}
+@keyframes db-gold-glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes db-gold-portrait { from { transform: scale(.98); } to { transform: scale(1); } }

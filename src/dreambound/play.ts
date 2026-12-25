@@ -100,6 +100,7 @@ export function createDreamboundPlay(
   root.style.setProperty("--dream-sky", asset("sky.webp"));
   root.style.setProperty("--dream-portraits", asset("portraits.webp"));
   root.style.setProperty("--dream-spells", asset("spells.webp"));
+  root.style.setProperty("--dream-gold-crest", asset("gold-crest.webp"));
   let current = saved;
   let campaign = savedCampaign ?? newCampaign();
   let deck = isValidDeck(savedDeck) ? [...savedDeck] : [...STARTER_DECK];
@@ -629,7 +630,7 @@ export function createDreamboundPlay(
     }
     const modal = root.querySelector<HTMLElement>(".dream-inspect")!;
     modal.hidden = false;
-    modal.innerHTML = `<div class="dream-inspect__panel" role="dialog" aria-modal="true" aria-label="${names[id]}"><button class="dream-inspect__close" aria-label="Zamknij">×</button>${image(id)}<h2>${names[id]}</h2><p>✦ ${CARDS[id].cost} many ${CARDS[id].power !== undefined ? `· ${CARDS[id].power} mocy` : "· Zaklęcie"}</p><p>${effects[id]}</p>${id === "dragon" ? `<div class="dream-dragon-forms">${[4, 8, 9].map((n, i) => `<div>${image(id, n)}<small>${["0–4", "5–9", "10+"][i]} mocy</small></div>`).join("")}</div>` : ""}${!hasCardVoice(id) ? "" : `<button class="dream-inspect__listen">🔊 Posłuchaj</button>`}<button class="dream-inspect__mute">${isMuted() ? "Włącz dźwięk" : "Wycisz dźwięk"}</button></div>`;
+    modal.innerHTML = `<div class="dream-inspect__panel ${campaign.golden.includes(id) ? "dream-golden" : ""}" role="dialog" aria-modal="true" aria-label="${names[id]}"><button class="dream-inspect__close" aria-label="Zamknij">×</button>${image(id)}<h2>${names[id]}</h2><p>✦ ${CARDS[id].cost} many ${CARDS[id].power !== undefined ? `· ${CARDS[id].power} mocy` : "· Zaklęcie"}</p><p>${effects[id]}</p>${id === "dragon" ? `<div class="dream-dragon-forms">${[4, 8, 9].map((n, i) => `<div>${image(id, n)}<small>${["0–4", "5–9", "10+"][i]} mocy</small></div>`).join("")}</div>` : ""}${!hasCardVoice(id) ? "" : `<button class="dream-inspect__listen">🔊 Posłuchaj</button>`}<button class="dream-inspect__mute">${isMuted() ? "Włącz dźwięk" : "Wycisz dźwięk"}</button></div>`;
     const close = () => {
       stopVoice();
       modal.hidden = true;

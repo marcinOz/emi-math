@@ -51,3 +51,9 @@ Po wyniku jedyną drogą pozostaje „Wróć do menu”. W menu „Odbierz preze
 Odsłonięte pozycje są pamiętane w bieżącym widoku gry. Po przeładowaniu zobaczymy te same karty zakryte. Zasady fragmentów, ostatniej karty i złotych wydań pozostają w `campaign.ts`. Format zapisu bez zmian.
 
 Do prób lokalnych uruchom `npm run dev -- --port 5183` i otwórz `/reward-preview.html`. Strona symuluje zwycięstwo nad Mimi w pamięci, bez zapisu profilu. Odświeżenie rozpoczyna próbę od nowa. Produkcja używa wyłącznie zwykłego wejścia przez menu. Scenariusz dotykowy uruchamia `node --experimental-strip-types tests/dreambound-reward.mjs`.
+
+## D4.1 E — złote wydania
+
+Etapy C i D wydano na Pages w `f01230b`. Etap E wykorzystuje dotychczasowe `campaign.golden`. Odblokowanie ozdabia istniejące kopie, nie zmienia składu talii ani formatu zapisu. Podgląd deweloperski `/reward-preview.html?gold` pokazuje Bubu, Ul i Śnieżynkę. Wariant `?plain` służy do porównania wyglądu tych samych kart. Oba działają w pamięci.
+
+Z serwerem Vite na porcie 5183 uruchom `node --experimental-strip-types tests/dreambound-gold.mjs` i `node --experimental-strip-types tests/dreambound-reward.mjs`. Pierwszy porównuje 48 wzorów w obu orientacjach i zapisuje zrzuty obok repozytorium. Po obu buildach sprawdź offline przez `node --experimental-strip-types tests/dreambound-art-offline.mjs` i `node tests/dreambound-play.mjs`. Test fizycznego tabletu pozostaje w etapie F.

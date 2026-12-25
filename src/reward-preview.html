@@ -12,7 +12,7 @@
       import "./title.css";
       import { createDreamboundPlay } from "./dreambound/play.ts";
       import { newCampaign, settleDuel } from "./dreambound/campaign.ts";
-      import { createDuel, STARTER_DECK } from "./dreambound/engine.ts";
+      import { CARDS, createDuel, STARTER_DECK } from "./dreambound/engine.ts";
 
       const root = document.querySelector("#dreambound");
       let campaign = settleDuel(newCampaign(), {
@@ -21,6 +21,14 @@
         winner: "emi",
         duelId: "preview",
       });
+      // Compare the same art across both editions without touching a save slot.
+      if (["?plain", "?gold"].includes(location.search)) {
+        campaign.owned = Object.keys(CARDS);
+        campaign.pending = [{
+          id: "gold-preview", opponent: "bubu", seed: 1,
+          cards: ["bubu", "beehive", "snowflake"], gold: location.search === "?gold",
+        }];
+      }
       createDreamboundPlay(
         root,
         null,

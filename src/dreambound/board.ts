@@ -2,6 +2,7 @@ import { cardArt as cardArtUrl, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
+import "./reward-ui.css";
 import "./duel-layout.css";
 import {
   CARDS,
@@ -114,6 +115,7 @@ export function mountBoard(
   const app = document.createElement("section");
   app.className = "db-board-app";
   app.dataset["opponent"] = state.opponent ?? "mimi";
+  app.style.setProperty("--dream-gold-crest", `url("${asset("gold-crest.webp")}")`);
   app.style.setProperty("--db-sky", `url("${asset("sky.webp")}")`);
   app.style.setProperty("--db-portraits", `url("${asset("portraits.webp")}")`);
   root.replaceChildren(app);
@@ -245,7 +247,6 @@ export function mountBoard(
           played.card as Creature["card"],
           target,
           state.players.emi.lanes[played.lane]?.at(-1)?.power || 1,
-          golden.includes(played.card),
         );
     }
     const scored =
@@ -449,7 +450,7 @@ export function mountBoard(
       speak(card);
       modal(
         `${names[card]} · koszt ${CARDS[card].cost}`,
-        `<div class="db-inspect-card"><span class="db-inspect-art" style="${cardArt(card, spell, position)}"></span><p>${effect(card)}</p></div>`,
+        `<div class="db-inspect-card ${golden.includes(card) ? "db-golden" : ""}"><span class="db-inspect-art" style="${cardArt(card, spell, position)}"></span><p>${effect(card)}</p></div>`,
         (!hasCardVoice(card) || (card === "snowflake" && (state.opponent ?? "mimi") !== "mimi")) ? "" : `<button class="db-action secondary" data-listen="${card}">🔊 Posłuchaj</button>`,
       );
       return;
@@ -658,7 +659,7 @@ export function mountBoard(
       const showPreview = () => {
         hidePreview();
         const enlarged = el.cloneNode(true) as HTMLElement;
-        enlarged.className = "db-card-enlarged";
+        enlarged.className = `db-card-enlarged${el.classList.contains("db-golden") ? " db-golden" : ""}`;
         enlarged.removeAttribute("id");
         enlarged.setAttribute("aria-hidden", "true");
         const rect = el.getBoundingClientRect();

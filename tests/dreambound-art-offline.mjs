@@ -7,7 +7,7 @@ import { EXPANSION } from '../src/dreambound/catalog.ts';
 import { OPPONENT_IDS } from '../src/dreambound/engine.ts';
 
 const files = [...Object.keys(EXPANSION), 'mimi', 'cupcake', 'kitten', 'butterfly'].map(id => `dreambound/${id}.webp`)
-  .concat(OPPONENT_IDS.map(id => `dreambound/${id}-portrait.webp`), ['dreambound/portraits.webp', 'dreambound/spells.webp', 'dreambound/map-sky.webp', 'dreambound/reward-back.webp', 'dreambound/reward-chest.webp'], OPPONENT_IDS.map(id => `dreambound/island-${id}.webp`));
+  .concat(OPPONENT_IDS.map(id => `dreambound/${id}-portrait.webp`), ['dreambound/portraits.webp', 'dreambound/spells.webp', 'dreambound/map-sky.webp', 'dreambound/gold-crest.webp', 'dreambound/reward-back.webp', 'dreambound/reward-chest.webp'], OPPONENT_IDS.map(id => `dreambound/island-${id}.webp`));
 const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
 try {
   for (const [out, base, port] of [['dist', '/', 47839], ['dist-pages', '/emi-math/', 47840]]) {

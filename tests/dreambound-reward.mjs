@@ -202,12 +202,14 @@ try {
   });
   const goldenPage = await goldenContext.newPage();
   await setup(goldenPage, ["cupcake", "kitten"], false, true);
+  const beforeGold = await saved(goldenPage);
   await goldenPage.locator("[data-reward-reveal-all]").tap();
+  assert.equal(await goldenPage.locator(".is-gold .dbv-art--gold").count(), 2);
   await goldenPage.evaluate(() =>
     Promise.all(Array.from(document.images, (img) => img.decode())),
   );
   await goldenPage.screenshot({
-    path: `${output}D-golden-landscape.png`,
+    path: `${output}E-golden-landscape.png`,
     fullPage: true,
   });
   const goldenId = await goldenPage
@@ -215,9 +217,14 @@ try {
     .first()
     .getAttribute("data-reward-card");
   await goldenPage.locator("[data-reward-card]").first().tap();
-  await goldenPage.locator("[data-reward-confirm]").tap();
+  await goldenPage.locator(".dbv-reward-detail .dbv-art--gold").waitFor();
+  await goldenPage.locator("[data-reward-confirm]").evaluate((button) => {
+    button.click();
+    button.click();
+  });
   const golden = await saved(goldenPage);
-  assert.ok(golden.golden.includes(goldenId));
+  assert.deepEqual(golden.golden, [...beforeGold.golden, goldenId]);
+  assert.deepEqual(golden.owned, beforeGold.owned);
   assert.equal(golden.pending.length, 0);
   await goldenContext.close();
   const headingContext = await browser.newContext({

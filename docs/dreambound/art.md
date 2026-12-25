@@ -33,3 +33,7 @@ Mapa korzysta z osobnego nocnego tła `map-sky.webp` i ośmiu przezroczystych il
 ## D4.1 D — oprawa nagrody
 
 Rewers `reward-back.webp` jest wspólny dla wszystkich kart, aby nie zdradzać ich tożsamości przed odkryciem. Szkatułka `reward-chest.webp` należy do ekranu prezentu. Awersy i podgląd korzystają z ilustracji kart, w tym z atlasów zaklęć i stworzeń. Obie nowe grafiki trafiają do pamięci offline obu wersji. Ruch przy odkrywaniu można wyłączyć ustawieniem systemowym.
+
+## D4.1 E — złote wydania
+
+Złote karty zachowują ilustrację zwykłego wzoru. Wspólny emblemat `gold-crest.webp` (ImageGen, 512 × 284 px z przezroczystością) powtarza motyw skrzydlatej opalowej gwiazdy z rewersu. Na górze tłoczonej ramki zostaje widoczny także w bezruchu. Po odkryciu lub powiększeniu po ramce raz przesuwa się refleks, a portret delikatnie rośnie. Przy ograniczonym ruchu oba efekty są wyłączone. Na planszy oznaczenie przysługuje wyłącznie kartom Emi.

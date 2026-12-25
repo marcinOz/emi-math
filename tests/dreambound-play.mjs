@@ -147,14 +147,14 @@ for (const pages of [false, true]) {
     const manaCopy = mana.locator(".db-mana-copy");
     const before = await manaCopy.innerText();
     await page.locator('[data-testid="card-0"]').tap();
-    await page.locator(".db-preview-art").waitFor();
+    await page.locator('.db-card[data-card="0"][aria-pressed="true"]').waitFor();
     assert.equal(await manaCopy.innerText(), before);
     assert.match(await mana.locator("small").innerText(), /Wybrana karta: −1 · zostanie 1 many/);
     assert.equal(await mana.locator(".db-crystal.selected-cost").count(), 1);
     await page.locator('[data-testid="slot-emi-0-0"]').tap();
     assert.notEqual(await manaCopy.innerText(), before);
     await page.locator('[data-testid="card-0"]').tap();
-    await page.locator(".db-preview-art").waitFor();
+    await page.locator('.db-card[data-card="0"][aria-pressed="true"]').waitFor();
     await page.locator('[data-testid="slot-emi-0-0"]').tap();
     assert.equal(
       await page
@@ -165,7 +165,9 @@ for (const pages of [false, true]) {
     // Inspect an unaffordable card without committing mana or a move.
     const emptyMana = await manaCopy.innerText();
     await page.locator('[data-testid="card-1"]').tap();
-    assert.match(await page.locator(".db-cardpreview").innerText(), /Żaba/);
+    await page.locator('.db-card[data-card="1"]').tap();
+    assert.match(await page.locator(".db-veil.open").innerText(), /Żaba/);
+    await page.locator(".db-veil.open [data-close-modal]").tap();
     assert.match(await page.locator(".db-hint-text").innerText(), /many/);
     assert.equal(await manaCopy.innerText(), emptyMana);
     assert.match(await mana.locator("small").innerText(), /Wybrana karta: 2 many · brakuje 2/);
