@@ -1,5 +1,6 @@
 import { cardArt, spellAtlasSize } from "./art.ts";
 import type { CardId } from "./engine.ts";
+import { FIRST_REALMS, SECOND_REALMS } from "./campaign.ts";
 import "./reward-ui.css";
 
 export interface DisplayCardView {
@@ -51,32 +52,65 @@ export function renderCardArt(item: DisplayCardView, className = ""): string {
     return `<span class="${classes} dbv-art--sprite ${item.spell ? "dbv-art--spell" : ""}" style="${item.spell ? `background-size:${spellAtlasSize(item.sprite)};` : ""}background-position:${x}% ${y}%" aria-hidden="true"></span>`;
   }
   const url = cardArt(item.id as CardId, base);
-  return url ? `<span class="${classes}"><img src="${safe(url)}" alt="" loading="eager"></span>` : `<span class="${classes}" aria-hidden="true"></span>`;
+  return url
+    ? `<span class="${classes}"><img src="${safe(url)}" alt="" loading="eager"></span>`
+    : `<span class="${classes}" aria-hidden="true"></span>`;
 }
 
-const stats = (item: DisplayCardView) =>
-  `<span class="dbv-card__stats"><b>✦ ${item.cost}</b>${item.power === undefined ? `<b>Zaklęcie</b>` : `<b>♡ ${item.power}</b>`}</span>`;
+const stats = (item: DisplayCardView, compact: boolean) =>
+  `<span class="dbv-card__stats"><b>${compact ? "✦" : "✦ Koszt"} ${item.cost}</b>${item.power === undefined ? `<b>Zaklęcie</b>` : `<b>${compact ? "♡" : "♡ Moc"} ${item.power}</b>`}</span>`;
 
 const card = (
   item: DisplayCardView,
   action: string,
   selected = false,
-): string =>
-  `<button class="dbv-card ${selected ? "is-selected" : ""} ${item.gold ? "is-gold" : ""}" type="button" ${action}="${safe(item.id)}" aria-label="${safe(item.name)}. Koszt ${item.cost}. ${safe(item.effect)}"><span class="dbv-card__shine" aria-hidden="true"></span>${renderCardArt(item)}<span class="dbv-card__name">${safe(item.name)}${item.gold ? ` <small class="dbv-gold-tag">Złota</small>` : ""}</span>${stats(item)}<span class="dbv-card__effect">${safe(item.effect)}</span></button>`;
+  interactive = true,
+  extra = "",
+): string => {
+  const tag = interactive ? "button" : "div";
+  const attrs = interactive ? `type="button" ${action}="${safe(item.id)}"` : "";
+  return `<${tag} class="dbv-card ${selected ? "is-selected" : ""} ${item.gold ? "is-gold" : ""} ${extra}" ${attrs} aria-label="${safe(item.name)}${item.gold ? ", złota karta" : ""}. Koszt ${item.cost}. ${item.power === undefined ? "Zaklęcie" : `Moc ${item.power}`}. ${safe(item.effect)}"><span class="dbv-card__shine" aria-hidden="true"></span>${renderCardArt(item)}<span class="dbv-card__name">${safe(item.name)}${item.gold ? ` <small class="dbv-gold-tag">Złota</small>` : ""}</span>${stats(item, action.startsWith("data-swap-"))}<span class="dbv-card__effect">${safe(item.effect)}</span></${tag}>`;
+};
 
 export function renderRewardChoice(input: {
   rewardId?: string;
   rewardName?: string;
   cards: DisplayCardView[];
+  revealed: ReadonlySet<number>;
+  flipping?: ReadonlySet<number>;
+  detailId?: string;
+  error?: string;
 }): string {
   const prize =
     input.rewardId && input.rewardName
-      ? `<div class="dbv-prize">${renderCardArt({ id: input.rewardId, name: input.rewardName, cost: 0, effect: "Nagroda specjalna" })}<span><b>${safe(input.rewardName)}</b><small>Nagroda specjalna · już Twoja</small></span><i aria-hidden="true">✓</i></div>`
+      ? `<div class="dbv-prize">${renderCardArt({ id: input.rewardId, name: input.rewardName, cost: 0, effect: "Nagroda specjalna" })}<span><b>${safe(input.rewardName)}</b><small>Karta rywala jest już Twoja</small></span><i aria-hidden="true">✓</i></div>`
       : "";
+  const allRevealed = input.cards.every((_, index) =>
+    input.revealed.has(index),
+  );
+  const detail = allRevealed
+    ? input.cards.find((item) => item.id === input.detailId)
+    : undefined;
   const title = input.rewardName
     ? `${safe(input.rewardName)} ma dla Ciebie prezent`
-    : "Wybierz kartę na nagrodę";
-  return `<section class="dbv-screen dbv-reward" aria-labelledby="dbv-reward-title"><div class="dbv-orbit" aria-hidden="true">✦　✧　✦</div><div class="dbv-panel"><p class="dbv-kicker">Wspaniała wygrana!</p><h1 id="dbv-reward-title">${title}</h1><p class="dbv-copy">Wybierz jedną kartę, którą chcesz zabrać w kolejne przygody. Porównaj koszt, moc i efekt każdej karty.</p>${prize}<h2>Wybierz swoją nagrodę</h2><div class="dbv-choices">${input.cards.map((item) => card(item, "data-reward-card")).join("")}</div><div class="dbv-feedback" data-reward-error role="status" aria-live="polite"></div><button class="dbv-back" data-dream="back" type="button">← Odbierz później</button></div></section>`;
+    : "Prezent dla Ciebie";
+  const choices = input.cards
+    .map((item, index) =>
+      input.revealed.has(index)
+        ? card(
+            item,
+            "data-reward-card",
+            false,
+            allRevealed,
+            `is-revealed ${input.flipping?.has(index) ? "is-flipping" : ""}`,
+          )
+        : `<button class="dbv-reveal-card" type="button" data-reward-reveal="${index}" aria-label="Odkryj kartę ${index + 1}"><img class="dbv-reveal-card__back" src="${safe(base)}dreambound/reward-back.webp" alt=""></button>`,
+    )
+    .join("");
+  const detailView = detail
+    ? `<div class="dbv-reward-detail"><h2>Wybrana karta</h2><div class="dbv-reward-detail__card">${card(detail, "", true, false)}</div><p>Chcesz zabrać tę kartę do kolekcji?</p><div class="dbv-reward__controls"><button class="dbv-back" data-reward-detail-back type="button">← Wróć do porównania</button><button class="dbv-primary" data-reward-confirm type="button">Odbierz tę kartę</button></div></div>`
+    : `<h2>${allRevealed ? "Porównaj karty" : "Odkryj karty"}</h2><p class="dbv-copy">${allRevealed ? "Dotknij karty, żeby przyjrzeć się jej z bliska." : "Dotknij karty, żeby ją odwrócić."}</p><div class="dbv-choices">${choices}</div><div class="dbv-reward__controls">${allRevealed ? "" : `<button class="dbv-primary" data-reward-reveal-all type="button">Odkryj wszystkie</button>`}<button class="dbv-back" data-dream="back" type="button">← Odbierz później</button></div>`;
+  return `<section class="dbv-screen dbv-reward" aria-labelledby="dbv-reward-title"><div class="dbv-orbit" aria-hidden="true">✦　✧　✦</div><div class="dbv-panel"><img class="dbv-reward__chest" src="${safe(base)}dreambound/reward-chest.webp" alt=""><h1 id="dbv-reward-title">${title}</h1>${detail ? "" : prize}${detailView}<div class="dbv-feedback" data-reward-error role="status" aria-live="polite">${safe(input.error ?? "")}</div></div></section>`;
 }
 
 export function renderSwapPreview(input: {
@@ -101,31 +135,96 @@ const mapIcon: Record<string, string> = {
   luna: "☾",
 };
 
-const mapNode = (opponent: MapOpponentView, index: number) => {
+const widePoints = [
+  [12.5, 50],
+  [37.5, 17],
+  [37.5, 50],
+  [37.5, 83],
+  [62.5, 17],
+  [62.5, 50],
+  [62.5, 83],
+  [87.5, 50],
+];
+const tallPoints = [
+  [50, 12.5],
+  [16.7, 37.5],
+  [50, 37.5],
+  [83.3, 37.5],
+  [16.7, 62.5],
+  [50, 62.5],
+  [83.3, 62.5],
+  [50, 87.5],
+];
+const placeOrder = ["mimi", ...FIRST_REALMS, ...SECOND_REALMS, "luna"];
+function constellation(points: number[][], tall: boolean): string {
+  const hubs = tall
+    ? [
+        [50, 25],
+        [50, 45],
+        [50, 55],
+        [50, 75],
+      ]
+    : [
+        [25, 50],
+        [45, 50],
+        [55, 50],
+        [75, 50],
+      ];
+  const line = (a: number[], b: number[]) =>
+    `M${a[0]} ${a[1]} L${b[0]} ${b[1]}`;
+  return [
+    line(points[0]!, hubs[0]!),
+    ...points.slice(1, 4).map((p) => line(hubs[0]!, p)),
+    ...points.slice(1, 4).map((p) => line(p, hubs[1]!)),
+    line(hubs[1]!, hubs[2]!),
+    ...points.slice(4, 7).map((p) => line(hubs[2]!, p)),
+    ...points.slice(4, 7).map((p) => line(p, hubs[3]!)),
+    line(hubs[3]!, points[7]!),
+  ].join(" ");
+}
+const mapNode = (
+  opponent: MapOpponentView,
+  _index: number,
+  baseUrl: string,
+) => {
+  const index = placeOrder.indexOf(opponent.id as (typeof placeOrder)[number]);
+  const [x, y] = widePoints[index] ?? widePoints[0]!;
+  const [tx, ty] = tallPoints[index] ?? tallPoints[0]!;
   const portrait = opponent.portraitUrl
-    ? `<span class="dbv-map__portrait"><img src="${safe(opponent.portraitUrl)}" alt="" loading="eager"></span>`
-    : `<span class="dbv-map__sigil" aria-hidden="true">${mapIcon[opponent.id] ?? "✧"}</span>`;
+    ? `<span class="dbv-map__portrait"><img src="${safe(opponent.portraitUrl)}" alt=""></span>`
+    : `<span class="dbv-map__portrait dbv-map__sigil" aria-hidden="true">${mapIcon[opponent.id] ?? "✧"}</span>`;
+  const condition = FIRST_REALMS.includes(
+    opponent.id as (typeof FIRST_REALMS)[number],
+  )
+    ? "Najpierw pokonaj Mimi"
+    : opponent.id === "luna"
+      ? "Zbierz 4 pieczęcie z 6"
+      : "Pokonaj dwoje z pierwszej trójki: Bubu, Piko, Yuki";
   const state = opponent.defeated
-    ? opponent.id === "mimi"
-      ? `<span class="dbv-map__state">Pierwsza przygoda</span>`
-      : opponent.id === "luna"
-        ? `<span class="dbv-map__state">Rewanż · finał</span>`
-        : `<span class="dbv-map__state dbv-map__state--won">✓ Pieczęć zdobyta</span>`
+    ? "✓ Zdobyta"
     : opponent.open
-      ? `<span class="dbv-map__state">Otwarta przygoda</span>`
-      : ["bubu", "piko", "yuki"].includes(opponent.id)
-        ? `<span class="dbv-map__state dbv-map__state--locked">Pokonaj Mimi</span>`
-        : `<span class="dbv-map__state dbv-map__state--locked">Brakuje ${opponent.missingSeals} ${opponent.missingSeals === 1 ? "pieczęci" : "pieczęci"}</span>`;
-  const content = `${portrait}<span class="dbv-map__copy"><b>${safe(opponent.name)}</b><small>${safe(opponent.region)}</small><span class="dbv-map__reward">Nagroda: ${safe(opponent.rewardName)}</span>${state}</span>`;
-  return opponent.open
-    ? `<button class="dbv-map__location dbv-map__location--open ${opponent.defeated ? "is-defeated" : ""}" style="--place:${index}" type="button" data-map-start="${safe(opponent.id)}" aria-label="${opponent.defeated ? "Rewanż z" : "Pojedynek z"} ${safe(opponent.name)}, ${safe(opponent.region)}">${content}<span class="dbv-map__desc">${safe(opponent.description)}</span></button>`
-    : `<button class="dbv-map__location dbv-map__location--locked" style="--place:${index}" type="button" data-map-locked="${safe(opponent.id)}" aria-label="${safe(opponent.name)}, zamknięta kraina. Brakuje ${opponent.missingSeals} pieczęci">${content}<span class="dbv-map__desc">${safe(opponent.description)}</span></button>`;
+      ? "✦ Otwarta"
+      : "🔒 Zamknięta";
+  const action = opponent.open ? "data-map-start" : "data-map-locked";
+  const label = opponent.open
+    ? `${opponent.defeated ? "Rewanż z" : "Pojedynek z"} ${opponent.name}, ${opponent.region}`
+    : `${opponent.name}, zamknięta kraina. ${condition}`;
+  return `<div class="dbv-map__place ${opponent.open ? "is-open" : "is-locked"} ${opponent.defeated ? "is-defeated" : ""}" style="--x:${x}%;--y:${y}%;--tx:${tx}%;--ty:${ty}%"><button class="dbv-map__location" type="button" ${action}="${safe(opponent.id)}" aria-label="${safe(label)}"><img class="dbv-map__island" src="${safe(baseUrl)}dreambound/island-${safe(opponent.id)}.webp" alt="" draggable="false"><span class="dbv-map__label">${portrait}<span class="dbv-map__copy"><b>${safe(opponent.name)}</b><small>${safe(opponent.region)}</small><span class="dbv-map__state">${safe(state)}</span></span></span></button></div>`;
 };
 
 export function renderMimiMap(input: {
   opponents: MapOpponentView[];
   seals: number;
+  baseUrl?: string;
 }): string {
   const locations = input.opponents.slice(0, 8);
-  return `<section class="dbv-screen dbv-map" aria-labelledby="dbv-map-title"><div class="dbv-panel dbv-map__panel"><header class="dbv-map__head"><div><p class="dbv-kicker">Kraina Snów · mapa przygód</p><h1 id="dbv-map-title">Którą drogą pójdziemy?</h1></div><div class="dbv-map__seal" aria-label="${input.seals} pieczęci zdobytych"><span>✦</span><b>${input.seals}</b><small>pieczęci</small></div></header><p class="dbv-copy">Otwieraj krainy, poznawaj nowych przyjaciół i zdobywaj ich wyjątkowe karty.</p><div class="dbv-map__canvas"><svg class="dbv-map__trail" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M125 48 C220 18 280 78 375 48 S530 20 625 48 S780 75 875 48 M875 48 C915 80 915 120 875 152 M875 152 C780 124 720 177 625 152 S470 125 375 152 S220 180 125 152" fill="none" stroke="#e9cf89" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14"/><path d="M125 48 C220 18 280 78 375 48 S530 20 625 48 S780 75 875 48 M875 48 C915 80 915 120 875 152 M875 152 C780 124 720 177 625 152 S470 125 375 152 S220 180 125 152" fill="none" stroke="#fff0b5" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg><div class="dbv-map__locations">${locations.map(mapNode).join("")}</div></div><footer class="dbv-map__footer"><span>✧ Każda pieczęć otwiera nowe ścieżki</span><button class="dbv-back" data-dream="back" type="button">← Powrót do menu</button></footer></div></section>`;
+  const open = (id: string) => locations.find((item) => item.id === id)?.open;
+  const hint = open("luna")
+    ? "Wszystkie krainy otwarte"
+    : SECOND_REALMS.some(open)
+      ? "Zbierz cztery pieczęcie"
+      : FIRST_REALMS.some(open)
+        ? "Zdobądź dwie pieczęcie"
+        : "Zacznij od Mimi";
+  return `<section class="dbv-screen dbv-map" aria-labelledby="dbv-map-title" style="--map-sky:url('${safe(input.baseUrl ?? "/")}dreambound/map-sky.webp')"><div class="dbv-map__panel"><header class="dbv-map__head"><div><p class="dbv-kicker">Kraina Snów · mapa przygód</p><h1 id="dbv-map-title">Którą drogą pójdziemy?</h1></div><div class="dbv-map__seal" aria-label="${input.seals} z 6 pieczęci zdobytych"><span>✦</span><b>${input.seals}<small> / 6</small></b><small>pieczęci</small></div></header><div class="dbv-map__canvas"><svg class="dbv-map__trail dbv-map__trail--wide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${constellation(widePoints, false)}"/></svg><svg class="dbv-map__trail dbv-map__trail--tall" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${constellation(tallPoints, true)}"/></svg>${locations.map((item, index) => mapNode(item, index, input.baseUrl ?? "/")).join("")}</div><footer class="dbv-map__footer"><span class="dbv-map__message" data-map-message role="status" aria-live="polite">✧ ${hint}</span><button class="dbv-back" data-dream="back" type="button">← Powrót do menu</button></footer></div></section>`;
 }

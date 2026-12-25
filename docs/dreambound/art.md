@@ -25,3 +25,11 @@ Portrety są przeznaczone do kart i znaczników postaci; tło do pełnoekranowej
 ## D4: nowe wzory i złoto
 
 36 nowych wzorów ma oddzielne ilustracje WebP w `public/dreambound/{id}.webp` (identyfikatory i źródła w `cards.md`). Osiem portretów przeciwników, w tym Mimi, używa osobnych plików `public/dreambound/{id}-portrait.webp`. Mapowanie obsługuje `src/dreambound/art.ts` z uwzględnieniem bazowej ścieżki aplikacji. Dotychczasowe 12 zachowuje istniejące atlasy, podobnie jak formy smoka. Złoty wariant jest ramką i oznaczeniem wyglądu; nie zmienia liczb ani zasad. Brakujące nagrania nowych wzorów są jawnie oznaczone w `voice-registry.ts`; tekst opisu pozostaje dostępny, a niedostępny odsłuch jest ukryty.
+
+## D4.1 C — mapa krain
+
+Mapa korzysta z osobnego nocnego tła `map-sky.webp` i ośmiu przezroczystych ilustracji `island-{id}.webp`. Wyspy układają się w konstelację 1–3–3–1: od Mimi, przez dwie trójki krain, do Luny. W pionie droga biegnie z góry na dół, w poziomie od lewej do prawej. Ilustracja wraz z podpisem jest przyciskiem; portret nie zasłania głównego motywu. Mgła oznacza zamknięte krainy, poświata otwarte, a zielona pieczęć zdobyte. Ścieżki i wyspy korzystają z tych samych współrzędnych.
+
+## D4.1 D — oprawa nagrody
+
+Rewers `reward-back.webp` jest wspólny dla wszystkich kart, aby nie zdradzać ich tożsamości przed odkryciem. Szkatułka `reward-chest.webp` należy do ekranu prezentu. Awersy i podgląd korzystają z ilustracji kart, w tym z atlasów zaklęć i stworzeń. Obie nowe grafiki trafiają do pamięci offline obu wersji. Ruch przy odkrywaniu można wyłączyć ustawieniem systemowym.

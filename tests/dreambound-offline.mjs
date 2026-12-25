@@ -62,6 +62,8 @@ try {
       await page.locator("[data-result-exit]").click();
       await page.reload();
       await page.locator("[data-dream=reward]").click();
+      assert.deepEqual(await page.evaluate(async () => Promise.all(["reward-back.webp", "reward-chest.webp"].map(async name => { const image = new Image(); image.src = new URL(`dreambound/${name}`, document.baseURI).href; await image.decode(); return image.naturalWidth > 0; }))), [true, true]);
+      await page.locator("[data-reward-reveal-all]").click();
       await page.locator("[data-reward-card]").first().click();
       await page.locator("[data-reward-confirm]").click();
       await page.locator("[data-dream=back]").click();

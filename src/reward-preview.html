@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dreambound · Podgląd prezentu bez zapisu</title>
+  <body class="dreambound">
+    <main id="dreambound" aria-label="Dreambound"></main>
+    <script type="module">
+      // Vite development page only. Keep the whole preview in memory.
+      import "./style.css";
+      import "./festival.css";
+      import "./title.css";
+      import { createDreamboundPlay } from "./dreambound/play.ts";
+      import { newCampaign, settleDuel } from "./dreambound/campaign.ts";
+      import { createDuel, STARTER_DECK } from "./dreambound/engine.ts";
+
+      const root = document.querySelector("#dreambound");
+      let campaign = settleDuel(newCampaign(), {
+        ...createDuel(42, STARTER_DECK, "mimi"),
+        phase: "finished",
+        winner: "emi",
+        duelId: "preview",
+      });
+      createDreamboundPlay(
+        root,
+        null,
+        null,
+        campaign,
+        (next) => {
+          campaign = next;
+          return true;
+        },
+        () => true,
+        (duel) => (campaign = settleDuel(campaign, duel)),
+        () => location.reload(),
+      );
+      root.querySelector('[data-dream="reward"]').click();
+    </script>
+  </body>
+</html>

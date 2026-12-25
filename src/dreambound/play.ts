@@ -1,3 +1,4 @@
+import { FIRST_REALMS } from "./campaign.ts";
 import { cardArt, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
 import { hasCardVoice } from "./voice-registry.ts";
@@ -187,7 +188,7 @@ export function createDreamboundPlay(
       };
     root
       .querySelector<HTMLButtonElement>('[data-dream="reward"]')
-      ?.addEventListener("click", reward);
+      ?.addEventListener("click", () => reward());
     root.querySelector<HTMLButtonElement>('[data-dream="duels"]')!.onclick =
       map;
     root.querySelector<HTMLButtonElement>('[data-dream="atlas"]')!.onclick =
@@ -219,45 +220,115 @@ export function createDreamboundPlay(
         : { sprite: art[id], spell: CARDS[id].power === undefined }),
     };
   }
-  function reward() {
+  // The head offer is fixed by the campaign. Keep its reveal state while navigating.
+  let rewardView: {
+    key: string;
+    revealed: Set<number>;
+    detailId?: CardId;
+    error?: string;
+  } | null = null;
+  function reward(
+    flipping: ReadonlySet<number> = new Set(),
+    focusSelector?: string,
+  ) {
     const pending = campaign.pending[0];
     if (!pending) return menu();
+    const cards = pending.cards ?? [];
+    const key = JSON.stringify([pending.id, cards, Boolean(pending.gold)]);
+    if (!rewardView || rewardView.key !== key)
+      rewardView = { key, revealed: new Set() };
+    const view = rewardView;
     clear();
     root.innerHTML = renderRewardChoice({
       ...(pending.signature && pending.opponent
         ? { rewardId: pending.opponent, rewardName: names[pending.opponent] }
         : {}),
-      cards: (pending.cards ?? []).map((id) =>
-        viewCard(id, Boolean(pending.gold)),
-      ),
+      cards: cards.map((id) => viewCard(id, Boolean(pending.gold))),
+      revealed: view.revealed,
+      flipping,
+      ...(view.detailId ? { detailId: view.detailId } : {}),
+      ...(view.error ? { error: view.error } : {}),
     });
-    root.querySelectorAll<HTMLButtonElement>("[data-reward-card]").forEach(
-      (button) =>
-        (button.onclick = () => {
+    root
+      .querySelectorAll<HTMLButtonElement>("[data-reward-reveal]")
+      .forEach((button) => {
+        button.onclick = () => {
+          const index = Number(button.dataset["rewardReveal"]);
+          if (
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index >= cards.length ||
+            view.revealed.has(index)
+          )
+            return;
+          view.revealed.add(index);
+          const nextIndex = cards.findIndex((_, i) => !view.revealed.has(i));
+          reward(
+            new Set([index]),
+            nextIndex >= 0
+              ? `[data-reward-reveal="${nextIndex}"]`
+              : `[data-reward-card="${cards[index]}"]`,
+          );
+        };
+      });
+    root
+      .querySelector<HTMLButtonElement>("[data-reward-reveal-all]")
+      ?.addEventListener("click", () => {
+        const fresh = new Set(
+          cards
+            .map((_, index) => index)
+            .filter((index) => !view.revealed.has(index)),
+        );
+        fresh.forEach((index) => view.revealed.add(index));
+        reward(fresh, "[data-reward-card]");
+      });
+    root
+      .querySelectorAll<HTMLButtonElement>("[data-reward-card]")
+      .forEach((button) => {
+        button.onclick = () => {
           const id = button.dataset["rewardCard"] as CardId;
-          root.querySelector<HTMLElement>("[data-reward-error]")!.innerHTML =
-            `<p><strong>${names[id]}</strong> · ${effects[id]}</p><button data-reward-confirm>Wybierz tę kartę</button>`;
-          root.querySelector<HTMLButtonElement>(
-            "[data-reward-confirm]",
-          )!.onclick = () => {
-            const next = chooseReward(campaign, pending.id, id);
-            if (next !== campaign && saveCampaign(next)) {
-              campaign = next;
-              rewardCollected(
-                id,
-                pending.signature ? pending.opponent : null,
-                Boolean(pending.gold),
-              );
-            } else
-              root.querySelector<HTMLElement>(
-                "[data-reward-error]",
-              )!.textContent =
-                "Nie udało się zapisać prezentu. Spróbuj ponownie.";
-          };
-        }),
-    );
-    root.querySelector<HTMLButtonElement>('[data-dream="back"]')!.onclick =
-      menu;
+          if (view.revealed.size !== cards.length || !cards.includes(id))
+            return;
+          view.detailId = id;
+          delete view.error;
+          reward(new Set(), "[data-reward-detail-back]");
+        };
+      });
+    root
+      .querySelector<HTMLButtonElement>("[data-reward-detail-back]")
+      ?.addEventListener("click", () => {
+        const id = view.detailId;
+        delete view.detailId;
+        delete view.error;
+        reward(
+          new Set(),
+          id ? `[data-reward-card="${id}"]` : "[data-reward-card]",
+        );
+      });
+    root
+      .querySelector<HTMLButtonElement>("[data-reward-confirm]")
+      ?.addEventListener("click", () => {
+        const id = view.detailId;
+        if (!id || rewardView !== view || campaign.pending[0] !== pending)
+          return;
+        const next = chooseReward(campaign, pending.id, id);
+        if (next !== campaign && saveCampaign(next)) {
+          campaign = next;
+          rewardView = null;
+          rewardCollected(
+            id,
+            pending.signature ? pending.opponent : null,
+            Boolean(pending.gold),
+          );
+        } else {
+          view.error = "Nie udało się zapisać prezentu. Spróbuj ponownie.";
+          reward(new Set(), "[data-reward-confirm]");
+        }
+      });
+    root
+      .querySelector<HTMLButtonElement>('[data-dream="back"]')
+      ?.addEventListener("click", menu);
+    if (focusSelector) root.querySelector<HTMLElement>(focusSelector)?.focus();
   }
   function rewardCollected(
     id: CardId,
@@ -273,7 +344,7 @@ export function createDreamboundPlay(
     ];
     root.innerHTML = shell(
       "Prezent jest Twój!",
-      `<p>Karta jest w kolekcji. Możesz teraz zamienić jedną kartę w talii.</p><div class="dream-menu__actions">${candidates.map((card) => `<button data-swap-incoming="${card}">Zamień w talii: ${names[card]}</button>`).join("")}<button data-dream="back">← Wróć do menu</button></div>`,
+      `<p>${gold ? "Złota karta jest w kolekcji." : "Karta jest w kolekcji."} ${candidates.length ? "Możesz teraz zamienić jedną kartę w talii." : "Twoja talia już zawiera tę kartę."}</p><div class="dream-menu__actions">${candidates.map((card) => `<button data-swap-incoming="${card}">Zamień w talii: ${names[card]}</button>`).join("")}<button data-dream="back">← Wróć do menu</button></div>`,
     );
     root
       .querySelectorAll<HTMLButtonElement>("[data-swap-incoming]")
@@ -352,6 +423,7 @@ export function createDreamboundPlay(
     ];
     root.innerHTML = renderMimiMap({
       seals: sealCount(campaign),
+      baseUrl: import.meta.env.BASE_URL,
       opponents: OPPONENT_IDS.map((id, i) => ({
         id,
         name: names[id],
@@ -378,12 +450,13 @@ export function createDreamboundPlay(
       (button) =>
         (button.onclick = () => {
           const id = button.dataset["mapLocked"] as OpponentId;
-          const text =
-            id === "bubu" || id === "piko" || id === "yuki"
-              ? "Najpierw pokonaj Mimi."
-              : id === "luna"
-                ? `Zdobądź jeszcze ${missingSeals(campaign, id)} pieczęci w sześciu krainach.`
-                : `Pokonaj jeszcze ${missingSeals(campaign, id)} z Bubu, Piko i Yuki.`;
+          const text = FIRST_REALMS.includes(id)
+            ? "Najpierw pokonaj Mimi."
+            : id === "luna"
+              ? `Zbierz 4 pieczęcie z 6. Masz już ${sealCount(campaign)}.`
+              : missingSeals(campaign, id) === 1
+                ? "Wygraj jeszcze jeden pojedynek z kimś nowym z pierwszej trójki."
+                : "Pokonaj dwoje z tej trójki: Bubu, Piko, Yuki.";
           let notice = root.querySelector<HTMLElement>("[data-map-message]");
           if (!notice) {
             notice = document.createElement("p");

@@ -39,3 +39,15 @@ Najkrótsza ścieżka po wygraniu z Luną daje 24/48 wzorów (sześć kart rywal
 ## D4.1 B — ilustracje kolekcji
 
 36 nowych kart i osiem portretów przeciwników korzysta z osobnych plików WebP; 12 oryginalnych kart i formy smoka pozostają w atlasach. Usunięto zastąpione pliki SVG. Mapowanie uwzględnia ścieżkę bazową aplikacji, a atlas zaklęć ma osobne skalowanie dla dwóch rzędów o różnej wysokości. Testy obejmują identyfikatory oraz dekodowanie i pamięć offline obu wersji. Galerię 48 kart można wygenerować skryptem `tests/dreambound-gallery.mjs` po zbudowaniu aplikacji.
+
+## D4.1 C — mapa przygód
+
+Siatkę zastąpiono pełnoekranową mapą wysp z osobnymi układami pionowym i poziomym. Zamknięta kraina wyjaśnia warunek po dotknięciu; dostępna otwiera dotychczasowy podgląd przeciwnika. Stan pobierany jest z `campaign.ts`, bez zmian w formacie zapisu. Uwzględniono ograniczenie animacji i klawiaturę. Test `tests/dreambound-map.test.ts` sprawdza wszystkie kombinacje pieczęci i powtarzane zwycięstwa, a `tests/dreambound-map-review.mjs` wymaga serwera na porcie 5183 i Chrome, sprawdza obszary dotyku oraz generuje sześć obrazów do `D41-review`.
+
+## D4.1 D — otwieranie prezentu
+
+Po wyniku jedyną drogą pozostaje „Wróć do menu”. W menu „Odbierz prezent” otwiera pierwszą ofertę z kolejki. Można odsłaniać karty pojedynczo albo wszystkie naraz. Po odkryciu całego zestawu dotknięcie karty otwiera szczegóły. Dopiero potwierdzenie i udany zapis przenoszą kartę do kolekcji. Pierwsze zwycięstwo przyznaje kartę rywala osobno.
+
+Odsłonięte pozycje są pamiętane w bieżącym widoku gry. Po przeładowaniu zobaczymy te same karty zakryte. Zasady fragmentów, ostatniej karty i złotych wydań pozostają w `campaign.ts`. Format zapisu bez zmian.
+
+Do prób lokalnych uruchom `npm run dev -- --port 5183` i otwórz `/reward-preview.html`. Strona symuluje zwycięstwo nad Mimi w pamięci, bez zapisu profilu. Odświeżenie rozpoczyna próbę od nowa. Produkcja używa wyłącznie zwykłego wejścia przez menu. Scenariusz dotykowy uruchamia `node --experimental-strip-types tests/dreambound-reward.mjs`.

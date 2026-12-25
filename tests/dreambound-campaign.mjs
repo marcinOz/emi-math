@@ -34,6 +34,8 @@ await page.locator("[data-result-exit]").waitFor({ timeout: 15000 });
 await page.locator("[data-result-exit]").click();
 await page.reload();
 await page.locator("[data-dream=reward]").click();
+assert.equal(await page.locator("[data-reward-reveal]").count(), 3);
+await page.locator("[data-reward-reveal-all]").click();
 assert.equal(await page.locator("[data-reward-card]").count(), 3);
 const chosen = await page
   .locator("[data-reward-card]")
