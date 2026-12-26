@@ -4,6 +4,8 @@ import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
 import "./reward-ui.css";
 import "./duel-layout.css";
+import "./observatory-art.css";
+import "./fullscreen.css";
 import {
   CARDS,
   ability,
@@ -296,7 +298,42 @@ export function mountBoard(
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), 1900);
   };
+  type WebkitFullscreenDocument = Document & {
+    webkitFullscreenElement?: Element | null;
+    webkitFullscreenEnabled?: boolean;
+    webkitExitFullscreen?: () => Promise<void> | void;
+  };
+  type WebkitFullscreenElement = HTMLElement & {
+    webkitRequestFullscreen?: () => Promise<void> | void;
+  };
+  const fullscreenDocument = document as WebkitFullscreenDocument;
+  const fullscreenApp = app as WebkitFullscreenElement;
+  const standardFullscreen = !!document.fullscreenEnabled && typeof app.requestFullscreen === "function" && typeof document.exitFullscreen === "function";
+  const fullscreenElement = () => standardFullscreen ? document.fullscreenElement : fullscreenDocument.webkitFullscreenElement;
+  const fullscreenSupported = () => standardFullscreen
+    ? !!document.fullscreenEnabled
+    : fullscreenDocument.webkitFullscreenEnabled !== false && typeof fullscreenApp.webkitRequestFullscreen === "function" && typeof fullscreenDocument.webkitExitFullscreen === "function";
+  const changeFullscreen = () => {
+    if (fullscreenElement() === app) {
+      return standardFullscreen ? document.exitFullscreen() : fullscreenDocument.webkitExitFullscreen!();
+    }
+    return standardFullscreen ? app.requestFullscreen() : fullscreenApp.webkitRequestFullscreen!();
+  };
+  const syncFullscreen = () => {
+    const button = app.querySelector<HTMLButtonElement>('[data-testid="fullscreen"]');
+    if (!button) return;
+    const active = fullscreenElement() === app;
+    const supported = fullscreenSupported();
+    button.disabled = !supported && !active;
+    button.setAttribute("aria-pressed", String(active));
+    button.setAttribute("aria-label", active ? "Wyłącz pełny ekran" : "Włącz pełny ekran");
+    button.title = button.disabled ? "Pełny ekran nie jest dostępny" : active ? "Wyłącz pełny ekran" : "Włącz pełny ekran";
+    button.textContent = active ? "⛶ Wyłącz pełny ekran" : "⛶ Pełny ekran";
+  };
+  document.addEventListener("fullscreenchange", syncFullscreen);
+  document.addEventListener("webkitfullscreenchange", syncFullscreen);
   function render(): void {
+    app.dataset["turn"] = state.currentPlayer;
     const me = state.players.emi;
     const selectedPlays =
       selected === null
@@ -347,7 +384,7 @@ export function mountBoard(
         .join("")}</div>`;
     };
     const active = state.currentPlayer === "emi" ? "Twoja tura" : `Ruch ${opponentName()}`;
-    app.innerHTML = `<div class="db-stars"></div><main class="db-app"><header class="db-top"><div class="db-brand">Dreambound <em>POJEDYNEK</em></div><div class="db-topright">${topHud(state)}<button class="db-iconbutton" data-testid="audio" type="button" aria-label="Włącz lub wyłącz dźwięki">${audioMuted ? "🔇" : "🔊"}</button><button class="db-iconbutton" data-testid="exit" type="button" aria-label="Wróć do menu">Menu</button></div></header>
+    app.innerHTML = `<div class="db-stars"></div><main class="db-app"><header class="db-top"><div class="db-brand">Dreambound <em>POJEDYNEK</em></div><div class="db-topright">${topHud(state)}<button class="db-iconbutton db-fullscreen" data-testid="fullscreen" type="button"></button><button class="db-iconbutton" data-testid="audio" type="button" aria-label="Włącz lub wyłącz dźwięki">${audioMuted ? "🔇" : "🔊"}</button><button class="db-iconbutton" data-testid="exit" type="button" aria-label="Wróć do menu">Menu</button></div></header>
       <div class="db-title"><div class="db-eyebrow">${state.phase === "tiebreak" ? "Jedno źródło rozstrzygnie remis" : "Przyjaźń ponad zwycięstwo"}</div><h1>Bitwa pod gwiazdami</h1><div class="db-subtitle" data-testid="${state.phase === "finished" ? "winner" : "player"}">${state.phase === "finished" ? winnerText() : active}</div></div>
       <section class="db-board" aria-label="Plansza pojedynku"><div class="db-player"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div></div><div><div class="db-name">${names[state.opponent ?? "mimi"]}</div><div class="db-role">Strażniczka snów</div></div></div>${renderSide("mimi")}<div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Punkty</span></div><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty przeciwnika"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div></div>
       ${middleHud(state)}
@@ -372,6 +409,7 @@ export function mountBoard(
         .join("")}</div>${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
       <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div></main><div class="db-toast" data-testid="toast" role="status"></div><div class="db-veil" data-testid="modal"></div>`;
     bind();
+    syncFullscreen();
     if (!scoringPending) guide?.render();
   }
   function showScore(done: () => void): void {
@@ -619,6 +657,17 @@ export function mountBoard(
     }
   }
   function bind(): void {
+    app.querySelector<HTMLButtonElement>('[data-testid="fullscreen"]')?.addEventListener("click", () => {
+      try {
+        void Promise.resolve(changeFullscreen()).catch(() => {
+          syncFullscreen();
+          showToast("Nie udało się zmienić trybu pełnego ekranu.");
+        });
+      } catch {
+        syncFullscreen();
+        showToast("Nie udało się zmienić trybu pełnego ekranu.");
+      }
+    });
     app.onclick = (event) => {
       const target = event.target as HTMLElement;
       if (
@@ -880,6 +929,11 @@ export function mountBoard(
   scheduleAI();
   if (state.phase === "finished") showResult();
   return () => {
+    document.removeEventListener("fullscreenchange", syncFullscreen);
+    document.removeEventListener("webkitfullscreenchange", syncFullscreen);
+    if (fullscreenElement() === app) {
+      try { void Promise.resolve(changeFullscreen()).catch(() => undefined); } catch { /* Already exiting. */ }
+    }
     if (aiTimer) clearTimeout(aiTimer);
     if (toastTimer) clearTimeout(toastTimer);
     summonCleanup?.();

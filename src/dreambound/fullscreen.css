@@ -1,0 +1,14 @@
+.db-board-app:fullscreen {
+  width: 100%;
+  height: 100%;
+}
+
+.db-board-app:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+}
+
+.db-board-app .db-fullscreen:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
