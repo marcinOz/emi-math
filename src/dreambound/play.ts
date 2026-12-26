@@ -475,7 +475,7 @@ export function createDreamboundPlay(
     clear();
     const styles: Record<OpponentId, string> = {
       mimi: "Współpraca",
-      bubu: "Siła",
+      bubu: "Grupowanie stworzeń",
       piko: "Ruch",
       yuki: "Osłabianie",
       nori: "Wzmacnianie sąsiadów",
@@ -490,7 +490,7 @@ export function createDreamboundPlay(
     );
     root.innerHTML = shell(
       "Pojedynki",
-      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div><div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
+      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div>${selectedOpponent === "bubu" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true"></span><div><strong>Taktyka Bubu</strong><p>Bubu lubi gromadzić stworzenia przy jednym źródle. Możesz powalczyć o pozostałe źródła.</p></div></aside>` : ""}<div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
     );
     root.querySelector<HTMLButtonElement>('[data-dream="fight"]')!.onclick =
       () => {

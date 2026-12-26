@@ -317,3 +317,35 @@ test("legacy Mimi-first rounds finish in their saved order before switching", ()
   s = reduceDuel(s, { type: "end", player: "emi" }).state;
   assert.equal(s.phase, "finished");
 });
+
+test("Bubu groups creatures in the fullest friendly source, falling back when it fills", () => {
+  const s = createDuel(42, undefined, "bubu");
+  s.currentPlayer = "mimi";
+  s.energy = 5;
+  s.players.mimi.hand = ["bee"];
+  s.players.mimi.lanes = [[c("bee", 1)], [c("bear", 6), c("bee", 1)], []];
+  let action = chooseAiAction(s, 0);
+  assert.ok(action && action.type === "play");
+  assert.equal(action.lane, 1);
+  assert.ok(legalActions(s, "mimi").some((legal) => JSON.stringify(legal) === JSON.stringify(action)));
+  s.players.mimi.lanes[1]!.push(c("bee", 1));
+  action = chooseAiAction(s, 0);
+  assert.ok(action && action.type === "play");
+  assert.equal(action.lane, 0);
+  s.players.mimi.lanes = [[c("bee", 1)], [c("bear", 6)], []];
+  action = chooseAiAction(s, 0);
+  assert.ok(action && action.type === "play");
+  assert.equal(action.lane, 1, "equal-sized hives prefer greater friendly power");
+});
+
+test("Bubu can still choose spell targets normally", () => {
+  const s = createDuel(42, undefined, "bubu");
+  s.currentPlayer = "mimi";
+  s.energy = 5;
+  s.players.mimi.hand = ["snowflake"];
+  s.players.mimi.lanes = [[c("bee", 1), c("bee", 1)], [], []];
+  s.players.emi.lanes = [[], [c("bear", 6)], []];
+  const action = chooseAiAction(s, 0);
+  assert.ok(action && action.type === "play");
+  assert.equal(action.lane, 1);
+});

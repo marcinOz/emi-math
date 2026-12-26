@@ -33,6 +33,13 @@
   border-color: #9be7e0;
   box-shadow: inset 0 0 12px #9be7e044, 0 0 10px #9be7e038;
 }
+.db-board-app[data-opponent="bubu"] .db-source--honey {
+  border-color: #d3a153a0;
+  background:
+    linear-gradient(90deg, #102030ed 25%, #1c2633b0 65%, #222b3380),
+    url("./observatory-honey.svg") right center / 36px 42px repeat;
+  box-shadow: inset 0 1px #e6ca8b40, inset 0 0 14px #b37a2833;
+}
 .db-board-app::after {
   content: "";
   position: fixed;

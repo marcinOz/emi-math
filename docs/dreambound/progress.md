@@ -63,3 +63,7 @@ Z serwerem Vite na porcie 5183 uruchom `node --experimental-strip-types tests/dr
 Wspólny stół wszystkich rywali i samouczka ma własną ilustrację mapy nieba. Mosiężny księżyc przy krawędzi zmienia położenie wraz z turą. Podgląd kart i legalne pola korzystają z tych samych akcji co wcześniej. Przycisk pełnego ekranu śledzi stan przeglądarki również po wyjściu gestem.
 
 Próbę obrazu, obrotu z wybraną kartą i obu sposobów wyjścia z pełnego ekranu uruchamia `node tests/dreambound-observatory.mjs URL`. URL wskazuje działającą grę i kończy się ukośnikiem.
+
+## D5 — pierwszy pojedynek z własną taktyką
+
+Po zwycięstwie nad Mimi można odwiedzić Bubu w Miodowym Lesie. Zapowiedź wyjaśnia, że Bubu gromadzi przyjaciół przy jednym źródle. Przy dwóch stworzeniach pojawia się wzór plastra miodu. To sygnał dla Emi, że może walczyć o pozostałe źródła. Gdy grupa zajmie trzy miejsca, Bubu zaczyna kolejną. Zasady punktowania pozostają wspólne dla wszystkich krain.

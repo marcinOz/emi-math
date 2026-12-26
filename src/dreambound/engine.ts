@@ -671,8 +671,28 @@ export function chooseAiAction(state: State, seed: number): Action | null {
         : 0)
     );
   };
-  const best = Math.max(...plays.map(rank));
-  const tied = plays.filter((a) => rank(a) === best);
+  // Bubu builds a hive by placing creatures beside allies. Filter only
+  // creature destinations; spells keep their normal target evaluation.
+  let candidates = plays;
+  if (state.currentPlayer === "mimi" && state.opponent === "bubu") {
+    const lanes = state.players.mimi.lanes;
+    const open = lanes.map((lane, index) => ({
+      index,
+      count: lane.length,
+      power: lane.reduce((total, creature) => total + creature.power, 0),
+    })).filter(({ count }) => count < 3);
+    open.sort((a, b) => b.count - a.count || b.power - a.power || a.index - b.index);
+    const hive = open[0];
+    if (hive && hive.count > 0) {
+      candidates = plays.filter((action) => {
+        if (action.type !== "play") return true;
+        const card = state.players.mimi.hand[action.cardIndex]!;
+        return CARDS[card].power === undefined || action.lane === hive.index;
+      });
+    }
+  }
+  const best = Math.max(...candidates.map(rank));
+  const tied = candidates.filter((a) => rank(a) === best);
   return tied[(seed >>> 0) % tied.length]!;
 }
 function validSide(value: unknown, laneCount: number): value is Side {
