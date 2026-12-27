@@ -1,0 +1,87 @@
+.db-spell-fx {
+  --spell-light: #f3d9ff;
+  --spell-color: #a884ff;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10001;
+  overflow: hidden;
+}
+.db-spell-fx[data-spell="apple"] { --spell-light: #fff1a4; --spell-color: #f58b48; }
+.db-spell-fx[data-spell="frost"] { --spell-light: #e5fcff; --spell-color: #66cafa; }
+.db-spell-fx[data-spell="cake"] { --spell-light: #fff4d2; --spell-color: #f596c6; }
+.db-spell-fx__bolt, .db-spell-fx__ring, .db-spell-fx__spark, .db-spell-fx__still {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.db-spell-fx__bolt {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: radial-gradient(circle, white 0 18%, var(--spell-light) 30%, var(--spell-color) 55%, transparent 72%);
+  box-shadow: 0 0 19px 6px var(--spell-color);
+}
+.db-spell-fx__ring {
+  box-sizing: border-box;
+  border: 3px solid var(--spell-light);
+  border-radius: 50%;
+  box-shadow: 0 0 15px var(--spell-color), inset 0 0 15px var(--spell-color);
+}
+.db-spell-fx__ring--shield, .db-spell-fx__still--shield {
+  border: 4px double #dcfaff;
+  border-radius: 35% 35% 48% 48%;
+  box-shadow: 0 0 18px #65d8ff, inset 0 0 12px #65d8ff;
+}
+.db-spell-fx__spark {
+  width: 8px;
+  height: 8px;
+  background: var(--spell-light);
+  clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 36%);
+}
+.db-spell-fx__still {
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--spell-light);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-spell-fx__bolt, .db-spell-fx__ring, .db-spell-fx__spark { display: none; }
+}
+.db-spell-fx__label {
+  position: absolute;
+  color: white;
+  font: 900 18px Nunito, sans-serif;
+  text-shadow: 0 2px 4px #322047, 0 0 8px #322047;
+  white-space: nowrap;
+}
+.db-spell-fx__still.db-spell-fx__still--shield {
+  border: 4px double #dcfaff;
+  border-radius: 35% 35% 48% 48%;
+}
+.db-spell-fx__source {
+  position: absolute;
+  box-sizing: border-box;
+  width: 110px;
+  padding: 5px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #e8c384;
+  border-radius: 14px;
+  background: linear-gradient(#594071, #28203f);
+  box-shadow: 0 0 24px #e1b5ff88, 0 6px 16px #21132a99;
+  color: #fff3d4;
+  text-align: center;
+}
+.db-spell-fx__source-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background-repeat: no-repeat;
+}
+.db-spell-fx__source strong {
+  display: block;
+  padding: 4px 0 2px;
+  font: 800 13px Nunito, sans-serif;
+}
