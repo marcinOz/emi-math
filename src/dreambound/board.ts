@@ -311,22 +311,22 @@ export function mountBoard(
     webkitRequestFullscreen?: () => Promise<void> | void;
   };
   const fullscreenDocument = document as WebkitFullscreenDocument;
-  const fullscreenApp = app as WebkitFullscreenElement;
-  const standardFullscreen = !!document.fullscreenEnabled && typeof app.requestFullscreen === "function" && typeof document.exitFullscreen === "function";
+  const fullscreenApp = root as WebkitFullscreenElement;
+  const standardFullscreen = !!document.fullscreenEnabled && typeof root.requestFullscreen === "function" && typeof document.exitFullscreen === "function";
   const fullscreenElement = () => standardFullscreen ? document.fullscreenElement : fullscreenDocument.webkitFullscreenElement;
   const fullscreenSupported = () => standardFullscreen
     ? !!document.fullscreenEnabled
     : fullscreenDocument.webkitFullscreenEnabled !== false && typeof fullscreenApp.webkitRequestFullscreen === "function" && typeof fullscreenDocument.webkitExitFullscreen === "function";
   const changeFullscreen = () => {
-    if (fullscreenElement() === app) {
+    if (fullscreenElement() === root) {
       return standardFullscreen ? document.exitFullscreen() : fullscreenDocument.webkitExitFullscreen!();
     }
-    return standardFullscreen ? app.requestFullscreen() : fullscreenApp.webkitRequestFullscreen!();
+    return standardFullscreen ? root.requestFullscreen() : fullscreenApp.webkitRequestFullscreen!();
   };
   const syncFullscreen = () => {
     const button = app.querySelector<HTMLButtonElement>('[data-testid="fullscreen"]');
     if (!button) return;
-    const active = fullscreenElement() === app;
+    const active = fullscreenElement() === root;
     const supported = fullscreenSupported();
     button.disabled = !supported && !active;
     button.setAttribute("aria-pressed", String(active));
@@ -981,9 +981,6 @@ export function mountBoard(
   return () => {
     document.removeEventListener("fullscreenchange", syncFullscreen);
     document.removeEventListener("webkitfullscreenchange", syncFullscreen);
-    if (fullscreenElement() === app) {
-      try { void Promise.resolve(changeFullscreen()).catch(() => undefined); } catch { /* Already exiting. */ }
-    }
     if (aiTimer) clearTimeout(aiTimer);
     if (toastTimer) clearTimeout(toastTimer);
     summonCleanup?.();

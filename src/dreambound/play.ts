@@ -684,6 +684,15 @@ export function createDreamboundPlay(
   return () => {
     disposed = true;
     clear();
+    const fullscreenDocument = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    try {
+      if (document.fullscreenElement === root) void document.exitFullscreen().catch(() => undefined);
+      else if (fullscreenDocument.webkitFullscreenElement === root)
+        void Promise.resolve(fullscreenDocument.webkitExitFullscreen?.()).catch(() => undefined);
+    } catch { /* The browser may already be leaving fullscreen. */ }
     root.replaceChildren();
   };
 }

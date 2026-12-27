@@ -18,7 +18,7 @@ try {
   assert((await page.request.get(art)).ok(), "The observatory painting should load");
   const toggle = page.getByTestId("fullscreen");
   await toggle.tap();
-  await page.waitForFunction(() => document.fullscreenElement?.classList.contains("db-board-app") && document.querySelector(".db-fullscreen")?.getAttribute("aria-pressed") === "true");
+  await page.waitForFunction(() => document.fullscreenElement?.id === "dreambound" && document.querySelector(".db-fullscreen")?.getAttribute("aria-pressed") === "true");
   assert.equal(await toggle.getAttribute("aria-pressed"), "true");
   await page.getByTestId("card-0").tap();
   assert.equal(await toggle.getAttribute("aria-pressed"), "true", "Selection should preserve fullscreen");
@@ -31,7 +31,12 @@ try {
   }
   assert.equal(await page.getByTestId("card-0").getAttribute("aria-pressed"), "true");
   await toggle.tap();
-  await toggle.tap();
+  await page.getByTestId("exit").tap();
+  await page.locator('[data-dream="resume"]').waitFor();
+  assert.equal(await page.evaluate(() => document.fullscreenElement?.id), "dreambound", "Menu should preserve fullscreen");
+  await page.locator('[data-dream="resume"]').tap();
+  assert.equal(await page.getByTestId("fullscreen").getAttribute("aria-pressed"), "true");
+  await page.getByTestId("fullscreen").tap();
   await page.waitForFunction(() => !document.fullscreenElement);
   console.log("The observatory painting, fullscreen controls, rotation and card selection passed.");
 } finally {

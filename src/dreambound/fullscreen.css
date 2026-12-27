@@ -1,10 +1,20 @@
-.db-board-app:fullscreen {
+#dreambound:fullscreen {
   width: 100%;
   height: 100%;
 }
 
-.db-board-app:-webkit-full-screen {
+#dreambound:-webkit-full-screen {
   width: 100%;
+  height: 100%;
+}
+
+#dreambound:fullscreen .db-board-app {
+  min-height: 100%;
+  height: 100%;
+}
+
+#dreambound:-webkit-full-screen .db-board-app {
+  min-height: 100%;
   height: 100%;
 }
 
