@@ -598,24 +598,27 @@ export function chooseAiAction(state: State, seed: number): Action | null {
   const actions = legalActions(state, state.currentPlayer);
   if (!actions.length) return null;
   const plays = actions.filter((a) => a.type === "play");
-  if (!plays.length) {
-    const move = actions.find((a) => {
-      if (a.type !== "move") return false;
-      const side = state.players[a.player],
-        enemy = state.players[other(a.player)];
-      const sum = (p: Side, lane: number) =>
-        p.lanes[lane]!.reduce((n, c) => n + c.power, 0);
-      const power = side.lanes[a.fromLane]![a.index]!.power;
-      const value = (x: number, y: number) => (x > y ? 1 : 0);
-      return (
-        value(sum(side, a.toLane) + power, sum(enemy, a.toLane)) +
-          value(sum(side, a.fromLane) - power, sum(enemy, a.fromLane)) >
-        value(sum(side, a.toLane), sum(enemy, a.toLane)) +
-          value(sum(side, a.fromLane), sum(enemy, a.fromLane))
-      );
-    });
-    return move ?? actions.find((a) => a.type === "end") ?? null;
-  }
+  const usefulMove = actions.find((a) => {
+    if (a.type !== "move") return false;
+    const side = state.players[a.player],
+      enemy = state.players[other(a.player)];
+    const sum = (p: Side, lane: number) =>
+      p.lanes[lane]!.reduce((n, c) => n + c.power, 0);
+    const power = side.lanes[a.fromLane]![a.index]!.power;
+    const value = (x: number, y: number) => (x > y ? 1 : 0);
+    return (
+      value(sum(side, a.toLane) + power, sum(enemy, a.toLane)) +
+        value(sum(side, a.fromLane) - power, sum(enemy, a.fromLane)) >
+      value(sum(side, a.toLane), sum(enemy, a.toLane)) +
+        value(sum(side, a.fromLane), sum(enemy, a.fromLane))
+    );
+  });
+  // Piko favours a productive jump before playing, but never moves merely
+  // for its own sake. Each creature can still move only once per turn.
+  if (state.currentPlayer === "mimi" && state.opponent === "piko" && usefulMove)
+    return usefulMove;
+  if (!plays.length)
+    return usefulMove ?? actions.find((a) => a.type === "end") ?? null;
   const rank = (a: Action): number => {
     if (a.type !== "play") return -999;
     const card = state.players[a.player].hand[a.cardIndex]!;
@@ -653,6 +656,34 @@ export function chooseAiAction(state: State, seed: number): Action | null {
         ? state.players[other(a.player)].lanes[lane]!.length * 3
         : 0) +
       (a.player === "mimi" &&
+      state.opponent === "yuki" &&
+      ability(card) === "weaken"
+        ? state.players[other(a.player)].lanes[lane]!.length * 3
+        : 0) +
+      (a.player === "mimi" &&
+      state.opponent === "nori" &&
+      ["boost", "boost2", "royal"].includes(ability(card))
+        ? state.players[a.player].lanes[lane]!.length * 3
+        : 0) +
+      (a.player === "mimi" &&
+      state.opponent === "aura" &&
+      CARDS[card].power === undefined
+        ? 3
+        : 0) +
+      (a.player === "mimi" &&
+      state.opponent === "luna" &&
+      [
+        "boost",
+        "boost2",
+        "royal",
+        "weaken",
+        "magic",
+        "grow",
+        "shield",
+      ].includes(ability(card))
+        ? 2
+        : 0) +
+      (a.player === "mimi" &&
       state.opponent === "iskierka" &&
       ability(card) === "grow"
         ? 3
@@ -676,12 +707,16 @@ export function chooseAiAction(state: State, seed: number): Action | null {
   let candidates = plays;
   if (state.currentPlayer === "mimi" && state.opponent === "bubu") {
     const lanes = state.players.mimi.lanes;
-    const open = lanes.map((lane, index) => ({
-      index,
-      count: lane.length,
-      power: lane.reduce((total, creature) => total + creature.power, 0),
-    })).filter(({ count }) => count < 3);
-    open.sort((a, b) => b.count - a.count || b.power - a.power || a.index - b.index);
+    const open = lanes
+      .map((lane, index) => ({
+        index,
+        count: lane.length,
+        power: lane.reduce((total, creature) => total + creature.power, 0),
+      }))
+      .filter(({ count }) => count < 3);
+    open.sort(
+      (a, b) => b.count - a.count || b.power - a.power || a.index - b.index,
+    );
     const hive = open[0];
     if (hive && hive.count > 0) {
       candidates = plays.filter((action) => {

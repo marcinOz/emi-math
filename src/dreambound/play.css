@@ -229,7 +229,12 @@
   height: 42px;
   border: 1px solid #d5a45d66;
   border-radius: 12px;
-  background: #49351d url("/dreambound/honeycake.webp") center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  background: #49351d;
+  color: #fff1ca;
+  font-size: 25px;
+  font-weight: 800;
 }
 .dream-bubu-tip p {
   margin: 3px 0 0;

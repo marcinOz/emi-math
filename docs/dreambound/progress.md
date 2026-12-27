@@ -66,4 +66,10 @@ Próbę obrazu, obrotu z wybraną kartą i obu sposobów wyjścia z pełnego ekr
 
 ## D5 — pierwszy pojedynek z własną taktyką
 
-Po zwycięstwie nad Mimi można odwiedzić Bubu w Miodowym Lesie. Zapowiedź wyjaśnia, że Bubu gromadzi przyjaciół przy jednym źródle. Przy dwóch stworzeniach pojawia się wzór plastra miodu. To sygnał dla Emi, że może walczyć o pozostałe źródła. Gdy grupa zajmie trzy miejsca, Bubu zaczyna kolejną. Zasady punktowania pozostają wspólne dla wszystkich krain.
+Po zwycięstwie nad Mimi można odwiedzić Bubu w Miodowym Lesie. Zapowiedź wyjaśnia, że Bubu gromadzi przyjaciół przy jednym źródle. Przy dwóch stworzeniach pojawia się wzór plastra miodu; czytnik ekranu otrzymuje nazwę źródła i liczebność grupy. Sygnał znika, gdy zostaje mniej niż dwóch przyjaciół. To sygnał dla Emi, że może walczyć o pozostałe źródła. Gdy grupa zajmie trzy miejsca, Bubu zaczyna kolejną. Zasady punktowania pozostają wspólne dla wszystkich krain.
+
+Test `node tests/dreambound-bubu.mjs URL` sprawdza zapowiedź i sygnał grupy w obu orientacjach tabletu. Jest to pierwszy krok D5, a nie ukończenie kolejnych światów; zrozumiałość taktyki i przyjemność z pojedynku wymagają jeszcze obserwacji dziecka. Zmiany D5 pozostają na gałęzi rozwojowej.
+
+## D5 — taktyki pozostałych rywali
+
+Piko wybiera korzystne przemieszczenia, Yuki i Nori preferują odpowiednio osłabianie oraz wzmacnianie, Aura magię, Iskierka wzrost, a Luna różne umiejętności. Ekran przed pojedynkiem przedstawia wskazówkę i symbol taktyki. Są to preferencje wyboru legalnych akcji, nie nowe zasady; dostępne karty i sytuacja na planszy nadal wpływają na decyzje. Format zapisów i zasady punktowania pozostają bez zmian. Testy obejmują profile, legalność i deterministyczne zakończenie gier. Symulacja 2400 gier pomaga wykrywać skrajności, ale nie zastępuje testu z dzieckiem ani oceny przyjemności i balansu.

@@ -91,7 +91,7 @@ for (const viewport of [
     await page.screenshot({ path: "/tmp/db-scoring.png" });
     for (let i = 0; i < 3; i++)
       await page.locator("[data-score-next]").tap({ timeout: 15000 });
-    await page.locator("[data-score-finish]").tap();
+    await page.getByTestId("score-recap-continue").tap();
     // Finish every remaining round, including any tiebreak, using touch input.
     const deadline = Date.now() + 180000;
     let checkedHelp = false;
@@ -104,7 +104,7 @@ for (const viewport of [
       )
         break;
       const nextScore = page.locator("[data-score-next]:visible");
-      const finishScore = page.locator("[data-score-finish]:visible");
+      const finishScore = page.locator('[data-testid="score-recap-continue"]:visible');
       const close = page.locator(
         "[data-testid=modal].open [data-close-modal]:visible",
       );

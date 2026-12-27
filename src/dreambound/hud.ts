@@ -38,7 +38,7 @@ export function middleHud(state: State): string {
     const reached = state.phase === "finished" || state.phase === "tiebreak" || state.round > round;
     const current = state.phase === "duel" && state.round === round;
     const scoring = [3, 6, 9].includes(round);
-    return `<span class="db-scoremark ${reached ? "reached" : ""} ${current ? "current" : ""} ${scoring ? "scoring" : ""}" ${scoring ? `title="Punktowanie po rundzie ${round}"` : ""}><b>${round}</b>${scoring ? `<small>+${round === 9 ? 2 : 1}</small>` : ""}</span>`;
+    return `<span data-score-round="${round}" class="db-scoremark ${reached ? "reached" : ""} ${current ? "current" : ""} ${scoring ? "scoring" : ""}" ${scoring ? `title="Punktowanie po rundzie ${round}"` : ""}><b>${round}</b>${scoring ? `<small>+${round === 9 ? 2 : 1}</small>` : ""}</span>`;
   }).join("");
   return `<section class="db-roundhud" aria-label="Postęp pojedynku"><div class="db-turnbadge"><span class="db-turnglyph">${state.currentPlayer === "emi" ? "✦" : "☾"}</span><span><small>TERAZ</small><b>${active}</b></span></div><div class="db-scoretimeline"><div class="db-timeline-heading"><div class="db-timeline-title">Droga do punktów</div><button type="button" class="db-listena" data-listen-rounds aria-label="Słuchaj o rundach">🔊</button></div><div class="db-timelinerail">${marks}</div></div><div class="db-hudscore"><span><small>EMI</small><b>${state.scores.emi}</b></span><i>—</i><span><small>${esc(opponentName(state).toUpperCase())}</small><b>${state.scores.mimi}</b></span></div></section>`;
 }

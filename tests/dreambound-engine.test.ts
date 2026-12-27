@@ -327,7 +327,11 @@ test("Bubu groups creatures in the fullest friendly source, falling back when it
   let action = chooseAiAction(s, 0);
   assert.ok(action && action.type === "play");
   assert.equal(action.lane, 1);
-  assert.ok(legalActions(s, "mimi").some((legal) => JSON.stringify(legal) === JSON.stringify(action)));
+  assert.ok(
+    legalActions(s, "mimi").some(
+      (legal) => JSON.stringify(legal) === JSON.stringify(action),
+    ),
+  );
   s.players.mimi.lanes[1]!.push(c("bee", 1));
   action = chooseAiAction(s, 0);
   assert.ok(action && action.type === "play");
@@ -335,7 +339,11 @@ test("Bubu groups creatures in the fullest friendly source, falling back when it
   s.players.mimi.lanes = [[c("bee", 1)], [c("bear", 6)], []];
   action = chooseAiAction(s, 0);
   assert.ok(action && action.type === "play");
-  assert.equal(action.lane, 1, "equal-sized hives prefer greater friendly power");
+  assert.equal(
+    action.lane,
+    1,
+    "equal-sized hives prefer greater friendly power",
+  );
 });
 
 test("Bubu can still choose spell targets normally", () => {
@@ -348,4 +356,109 @@ test("Bubu can still choose spell targets normally", () => {
   const action = chooseAiAction(s, 0);
   assert.ok(action && action.type === "play");
   assert.equal(action.lane, 1);
+});
+
+test("Piko makes a productive move before playing and never moves without gaining a lead", () => {
+  const s = createDuel(1, undefined, "piko");
+  s.currentPlayer = "mimi";
+  s.energy = 3;
+  s.players.mimi.hand = ["bee"];
+  s.players.mimi.lanes = [[c("piko", 3)], [], []];
+  s.players.emi.lanes = [[c("bear", 6)], [c("bee", 1)], []];
+  const action = chooseAiAction(s, 0);
+  assert.ok(action && action.type === "move");
+  assert.equal(action.fromLane, 0);
+  assert.equal(action.toLane, 1);
+  s.players.emi.lanes = [[], [], []];
+  assert.equal(chooseAiAction(s, 0)?.type, "play");
+});
+
+test("all opponent profiles produce deterministic legal actions and finish", () => {
+  for (const opponent of [
+    "bubu",
+    "piko",
+    "yuki",
+    "nori",
+    "aura",
+    "iskierka",
+    "luna",
+  ] as const) {
+    let s = createDuel(42, undefined, opponent);
+    let steps = 0;
+    while (s.phase !== "finished" && steps++ < 500) {
+      const action = chooseAiAction(s, 3);
+      assert.deepEqual(action, chooseAiAction(s, 3));
+      assert.ok(action);
+      assert.ok(
+        legalActions(s, s.currentPlayer).some(
+          (legal) => JSON.stringify(legal) === JSON.stringify(action),
+        ),
+      );
+      s = reduceDuel(s, action).state;
+    }
+    assert.equal(s.phase, "finished", opponent);
+  }
+});
+
+test("realm profiles change choices using cards in their real decks and legal targets", () => {
+  const cases = [
+    {
+      opponent: "yuki",
+      hand: ["rabbit", "yuki"],
+      own: 2,
+      enemy: 1,
+      expected: 1,
+    },
+    { opponent: "nori", hand: ["nori", "bear"], own: 2, enemy: 0, expected: 0 },
+    {
+      opponent: "aura",
+      hand: ["rabbit", "aura"],
+      own: 0,
+      enemy: 0,
+      expected: 1,
+    },
+    {
+      opponent: "aura",
+      hand: ["cake", "panda"],
+      own: 1,
+      enemy: 0,
+      expected: 0,
+    },
+    {
+      opponent: "iskierka",
+      hand: ["rabbit", "iskierka"],
+      own: 0,
+      enemy: 0,
+      expected: 1,
+    },
+    { opponent: "luna", hand: ["fox", "frog"], own: 0, enemy: 0, expected: 0 },
+  ] as const;
+  for (const fixture of cases) {
+    const s = createDuel(1, undefined, fixture.opponent);
+    const deck = [...s.players.mimi.hand, ...s.players.mimi.deck];
+    assert.ok(fixture.hand.every((id) => deck.includes(id)));
+    s.currentPlayer = "mimi";
+    s.energy = 5;
+    s.players.mimi.hand = [...fixture.hand];
+    s.players.mimi.lanes = [
+      Array.from({ length: fixture.own }, () => c("bee", 2)),
+      [],
+      [],
+    ];
+    s.players.emi.lanes = [
+      Array.from({ length: fixture.enemy }, () => c("bee", 2)),
+      [],
+      [],
+    ];
+    const action = chooseAiAction(s, 0);
+    assert.ok(action && action.type === "play");
+    assert.equal(action.cardIndex, fixture.expected, fixture.opponent);
+    assert.ok(
+      legalActions(s, "mimi").some(
+        (legal) => JSON.stringify(legal) === JSON.stringify(action),
+      ),
+    );
+    s.opponent = "mimi";
+    assert.notDeepEqual(action, chooseAiAction(s, 0), fixture.opponent);
+  }
 });

@@ -161,6 +161,25 @@ export function createDreamboundPlay(
   };
   const shell = (title: string, content: string) =>
     `<section class="dream-menu"><div class="dream-menu__stars" aria-hidden="true">✦　 ·　 ✧　 ·　 ✦</div><div class="dream-menu__card dream-menu__card--wide"><p class="dream-menu__eyebrow">✧ Kraina snów ✧</p><h1>${title}</h1>${content}</div></section>`;
+  const tacticIcons: Record<string, string> = {
+    bubu: "🍯",
+    piko: "↗",
+    yuki: "❄",
+    nori: "✚",
+    aura: "✦",
+    iskierka: "🌱",
+    luna: "☾",
+  };
+  const tactics: Record<string, string> = {
+    bubu: "Bubu lubi gromadzić stworzenia przy jednym źródle. Możesz powalczyć o pozostałe źródła.",
+    piko: "Piko lubi przemieszczać stworzenia tam, gdzie pomogą zdobyć przewagę. Obserwuj sąsiednie źródła.",
+    yuki: "Yuki lubi osłabiać przeciwne stworzenia. Tarcza może zatrzymać osłabienie.",
+    nori: "Nori lubi wzmacniać swoich przyjaciół. Zwróć uwagę na stworzenia przy tym samym źródle.",
+    aura: "Aura lubi zaklęcia i magię. Obserwuj, jak zmienia się moc stworzeń.",
+    iskierka:
+      "Iskierka lubi stworzenia, które rosną po punktowaniu. Sprawdzaj ich moc po każdej ocenie źródeł.",
+    luna: "Luna lubi łączyć różne umiejętności. Przyjrzyj się kartom i planuj kilka ruchów naprzód.",
+  };
   function menu() {
     clear();
     if (disposed) return;
@@ -490,7 +509,7 @@ export function createDreamboundPlay(
     );
     root.innerHTML = shell(
       "Pojedynki",
-      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div>${selectedOpponent === "bubu" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true"></span><div><strong>Taktyka Bubu</strong><p>Bubu lubi gromadzić stworzenia przy jednym źródle. Możesz powalczyć o pozostałe źródła.</p></div></aside>` : ""}<div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
+      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div>${selectedOpponent !== "mimi" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true">${tacticIcons[selectedOpponent]}</span><div><strong>Taktyka ${names[selectedOpponent]}</strong><p>${tactics[selectedOpponent]}</p></div></aside>` : ""}<div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
     );
     root.querySelector<HTMLButtonElement>('[data-dream="fight"]')!.onclick =
       () => {

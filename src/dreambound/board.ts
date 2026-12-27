@@ -2,6 +2,7 @@ import { cardArt as cardArtUrl, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
+import "./score-recap.css";
 import "./reward-ui.css";
 import "./duel-layout.css";
 import "./observatory-art.css";
@@ -105,6 +106,8 @@ export function mountBoard(
   const cardSound = new Audio(`${import.meta.env.BASE_URL}dreambound/card.mp3`);
   cardSound.preload = "auto";
   let status = "Wybierz kartę";
+  let scoreRound = 0;
+  let previousScores = { emi: 0, mimi: 0 };
   let scoreExplanation = "";
   let scoreDetails = "";
   let scoreComparisons: string[] = [];
@@ -191,6 +194,8 @@ export function mountBoard(
       before.phase === "duel" &&
       [3, 6, 9].includes(before.round)
     ) {
+      scoreRound = before.round;
+      previousScores = { ...before.scores };
       const points = before.round === 9 ? 2 : 1;
       const details = before.players.emi.lanes.map((lane, i) => {
         const a = lane.reduce((n, c) => n + c.power, 0);
@@ -226,9 +231,7 @@ export function mountBoard(
       action.type === "end" &&
       before.turnsThisRound === 1 &&
       before.phase === "duel" &&
-      [3, 6, 9].includes(before.round) &&
-      !!guide &&
-      !guide.isSkipped();
+      [3, 6, 9].includes(before.round);
     save(state);
     summonCleanup?.();
     summonCleanup = null;
@@ -351,7 +354,7 @@ export function mountBoard(
           ]!.reduce((n, c) => n + c.power, 0);
           const lead =
             sum === otherSum ? "remis" : sum > otherSum ? "przewaga" : "za";
-          return `<div class="db-source${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? " db-source--honey" : ""}" data-testid="lane-${p}-${l}"><div class="db-sourcehead"><span class="icon">${laneIcons[l] || "✧"}</span><span class="label">${laneNames[l] || "Źródło"}</span><b class="power" aria-label="Moc na źródle: ${sum}">MOC ${sum}</b><span class="db-lanelead ${lead}" aria-label="${lead === "remis" ? `Remis między Emi i ${opponentName()}` : lead === "przewaga" ? `Przewaga ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}` : `Mniejsza moc ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}`}">${lead === "remis" ? "=" : lead === "przewaga" ? "↑" : "↓"}</span><button type="button" class="db-listena" ${l === 0 && (state.opponent ?? "mimi") !== "mimi" ? "hidden" : ""} data-listen-lane="${l}" aria-label="Słuchaj o ${laneNames[l] || "źródle"}">🔊</button></div><div class="db-sockets">${Array.from(
+          return `<div class="db-source${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? " db-source--honey" : ""}" ${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? `role="group" aria-label="${laneNames[l] || "Źródło"}: grupa Bubu, ${lane.length} stworzenia"` : ""} data-testid="lane-${p}-${l}"><div class="db-sourcehead"><span class="icon">${laneIcons[l] || "✧"}</span><span class="label">${laneNames[l] || "Źródło"}</span><b class="power" aria-label="Moc na źródle: ${sum}">MOC ${sum}</b><span class="db-lanelead ${lead}" aria-label="${lead === "remis" ? `Remis między Emi i ${opponentName()}` : lead === "przewaga" ? `Przewaga ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}` : `Mniejsza moc ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}`}">${lead === "remis" ? "=" : lead === "przewaga" ? "↑" : "↓"}</span><button type="button" class="db-listena" ${l === 0 && (state.opponent ?? "mimi") !== "mimi" ? "hidden" : ""} data-listen-lane="${l}" aria-label="Słuchaj o ${laneNames[l] || "źródle"}">🔊</button></div><div class="db-sockets">${Array.from(
             { length: 3 },
             (_, i) => {
               const c = lane[i];
@@ -413,12 +416,66 @@ export function mountBoard(
     if (!scoringPending) guide?.render();
   }
   function showScore(done: () => void): void {
+    const recap = () => {
+      if (aiTimer) clearTimeout(aiTimer);
+      modalOpen = true;
+      modalKind = "score-recap";
+      const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
+      const marker = app.querySelector<HTMLElement>(`[data-score-round="${scoreRound}"]`);
+      marker?.classList.add("db-recap-origin");
+      const rect = marker?.getBoundingClientRect();
+      if (rect) {
+        veil.style.setProperty("--recap-origin-x", `${rect.left + rect.width / 2}px`);
+        veil.style.setProperty("--recap-origin-y", `${rect.top + rect.height / 2}px`);
+      }
+      const opponent = escape(opponentName());
+      const crystals = (count: number) => `<span class="db-recap-crystals" aria-hidden="true">${Array.from({ length: count }, () => '<i class="db-recap-crystal"></i>').join("")}</span>`;
+      const rows = scoreValues.map((value, i) => {
+        const winner = value.emi === value.mimi ? "tie" : value.emi > value.mimi ? "emi" : "mimi";
+        const award = winner === "tie" ? "Taka sama moc — bez punktów" : `${winner === "emi" ? "Emi" : opponent} ma większą moc i zdobywa +${value.points} ${value.points === 1 ? "punkt" : "punkty"}!`;
+        return `<article class="db-recap-source ${winner}" data-testid="score-recap-source"><h3>${laneIcons[i]} ${laneNames[i]}</h3><div class="db-recap-comparison"><div class="db-recap-player"><span class="db-recap-portrait emi" aria-hidden="true"></span><b>Emi</b><strong>${value.emi}</strong></div><span class="db-recap-versus">kontra</span><div class="db-recap-player"><span class="db-recap-portrait mimi" aria-hidden="true" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></span><b>${opponent}</b><strong>${value.mimi}</strong></div></div><div class="db-recap-award" aria-label="${award}">${winner === "tie" ? '<span aria-hidden="true">= &nbsp;0</span><small>Remis</small>' : `<span class="db-recap-award-name" aria-hidden="true">${winner === "emi" ? "Emi" : opponent}</span><span class="db-recap-award-points" aria-hidden="true">+${value.points}</span>${crystals(value.points)}`}</div></article>`;
+      }).join("");
+      const emiEarned = state.scores.emi - previousScores.emi;
+      const mimiEarned = state.scores.mimi - previousScores.mimi;
+      const equation = (name: string, previous: number, earned: number, total: number) => `<div class="db-recap-equation" aria-label="${name}: ${previous} plus ${earned} równa się ${total} punktów"><b>${name}</b><div class="db-recap-math" aria-hidden="true"><span class="db-recap-number"><strong>${previous}</strong>${crystals(previous)}</span><span class="db-recap-operator">+</span><span class="db-recap-number gained"><strong>${earned}</strong>${crystals(earned)}</span><span class="db-recap-operator">=</span><span class="db-recap-number total"><strong>${total}</strong>${crystals(total)}</span></div></div>`;
+      const final = state.phase === "finished";
+      if (final) {
+        stopVoice();
+        if (state.tutorial && !guide?.isSkipped())
+          speak(`lesson-${state.winner === "shared" ? "shared" : state.winner === "emi" ? "win" : "loss"}`);
+      }
+      veil.innerHTML = `<section class="db-recap-card" role="dialog" aria-modal="true" aria-labelledby="db-recap-title" data-testid="score-recap"><header class="db-recap-heading"><h2 id="db-recap-title">${final ? escape(winnerText()) : `Punkty po rundzie ${scoreRound}`}</h2>${final ? `<p>Punkty po rundzie ${scoreRound}</p>` : ""}<p>Większa moc na źródle daje ${scoreRound === 9 ? "2 punkty" : "1 punkt"}. Przy remisie nikt nie dostaje punktów.</p></header><div class="db-recap-sources">${rows}</div><div class="db-recap-result"><p>Razem punktów</p><div class="db-recap-equations">${equation("Emi", previousScores.emi, emiEarned, state.scores.emi)}${equation(opponent, previousScores.mimi, mimiEarned, state.scores.mimi)}</div></div><button type="button" class="db-recap-continue" data-testid="score-recap-continue" ${final ? "data-result-exit" : ""}>${final ? "Wróć do menu" : "Dalej"}</button></section>`;
+      veil.classList.add("open", "db-score-recap");
+      app.querySelector<HTMLElement>(".db-app")?.setAttribute("inert", "");
+      const button = veil.querySelector<HTMLButtonElement>('[data-testid="score-recap-continue"]')!;
+      button.focus();
+      const trapFocus = (event: KeyboardEvent) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          button.focus();
+        }
+      };
+      veil.addEventListener("keydown", trapFocus);
+      button.addEventListener("click", () => {
+        veil.removeEventListener("keydown", trapFocus);
+        if (final) {
+          exit();
+          return;
+        }
+        marker?.classList.remove("db-recap-origin");
+        veil.classList.remove("open", "db-score-recap");
+        app.querySelector<HTMLElement>(".db-app")?.removeAttribute("inert");
+        modalKind = "";
+        modalOpen = false;
+        scoringPending = false;
+        render();
+        done();
+        if (!modalOpen) app.querySelector<HTMLElement>('[data-testid="end-turn"]')?.focus();
+        scheduleAI();
+      });
+    };
     if (!state.tutorial || guide?.isSkipped()) {
-      modal(
-        "Punktowanie źródeł",
-        `<p>${escape(scoreExplanation)}</p><ul>${scoreDetails}</ul><p>Wynik: Emi ${state.scores.emi} · ${names[state.opponent ?? "mimi"]} ${state.scores.mimi}</p>`,
-      );
-      if (state.phase === "finished" || state.phase === "tiebreak") done();
+      recap();
       return;
     }
     let index = 0;
@@ -434,17 +491,8 @@ export function mountBoard(
       } else {
         if (scoreValues[0]?.points !== 2)
           speakSequence(...scoreCues.map((cue) => "lesson-" + cue));
-        const results = scoreValues
-          .map(
-            (value, i) =>
-              `<div class="db-score-award"><b>${laneIcons[i]} ${laneNames[i]}</b><span>${value.emi === value.mimi ? "Remis · bez punktów" : `${value.emi > value.mimi ? "Emi" : opponentName()} <strong>💎 +${value.points}</strong>`}</span></div>`,
-          )
-          .join("");
-        modal(
-          "Punktowanie źródeł",
-          `<p>${escape(scoreExplanation)}</p><div class="db-score-awards">${results}</div><p>Wynik: Emi ${state.scores.emi} · ${names[state.opponent ?? "mimi"]} ${state.scores.mimi}</p>`,
-          '<button class="db-action" data-score-finish>Gotowe</button>',
-        );
+        recap();
+        return;
       }
       modalKind = "tutorial-score";
       app.querySelector("[data-close-modal]")?.remove();
@@ -538,7 +586,7 @@ export function mountBoard(
             : `${opponentName()} zdobyła więcej punktów na źródłach.`;
     modal(
       winnerText(),
-      `<p>${text}</p>${tie ? "<p>Poniżej przypominamy punktowanie po rundzie 9, przed dogrywką.</p>" : ""}<p>${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>${tie ? "Wynik po dogrywce" : "Wynik"}: Emi ${state.scores.emi} · ${names[state.opponent ?? "mimi"]} ${state.scores.mimi}</p>`,
+      `<p>${text}</p>${tie ? "" : `<p>${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>Wynik: Emi ${state.scores.emi} · ${names[state.opponent ?? "mimi"]} ${state.scores.mimi}</p>`}`,
       `<button class="db-action" data-result-exit>Wróć do menu</button>`,
       false,
     );
@@ -795,7 +843,8 @@ export function mountBoard(
         (t === veil &&
           modalKind !== "result" &&
           modalKind !== "tiebreak" &&
-          modalKind !== "tutorial-score") ||
+          modalKind !== "tutorial-score" &&
+          modalKind !== "score-recap") ||
         t.closest("[data-close-modal]")
       ) {
         if (modalKind === "tiebreak") tiebreakAcknowledged = true;
