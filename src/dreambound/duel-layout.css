@@ -217,7 +217,16 @@
 @media (min-width: 550px) and (orientation: portrait) {
   .db-board-app .db-app { grid-template-rows: 40px minmax(0, 1fr) auto auto 40px; }
   .db-board-app .db-board { padding-top: 12px; padding-bottom: 12px; }
-  .db-board-app .db-cardinner { flex-basis: clamp(70px, 10vh, 105px); height: clamp(70px, 10vh, 105px); }
+  .db-board-app .db-player .db-track { align-self: stretch; }
+  .db-board-app .db-source { justify-content: center; }
+  .db-board-app .db-socket {
+    width: clamp(48px, 7.5vw, 82px);
+    height: clamp(68px, 11vh, 112px);
+  }
+  .db-board-app .db-hands .db-card,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card { max-width: 150px; }
+  .db-board-app .db-cardinner { flex-basis: clamp(90px, 12vh, 135px); height: clamp(90px, 12vh, 135px); }
+  .db-board-app .db-card-description { font-size: clamp(11px, 1.3vw, 13px); }
 }
 @media (min-width: 550px) and (max-width: 700px) {
   .db-board-app .db-side-mana.emi { overflow: hidden; }
