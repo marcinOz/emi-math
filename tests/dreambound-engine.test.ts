@@ -462,3 +462,22 @@ test("realm profiles change choices using cards in their real decks and legal ta
     assert.notDeepEqual(action, chooseAiAction(s, 0), fixture.opponent);
   }
 });
+
+test("difficulty changes the opponent's choice and survives a saved duel", () => {
+  const s = createDuel(42, undefined, "mimi", "easy");
+  s.currentPlayer = "mimi";
+  s.energy = 5;
+  s.players.mimi.hand = ["bee", "bear"];
+  s.players.mimi.lanes = [[], [], []];
+  s.players.emi.lanes = [[], [], []];
+  const easy = chooseAiAction(s, 0);
+  assert.ok(easy && easy.type === "play");
+  assert.equal(s.players.mimi.hand[easy.cardIndex], "bee");
+  assert.equal(parseDuel(s)?.difficulty, "easy");
+  s.difficulty = "high";
+  const high = chooseAiAction(s, 0);
+  assert.ok(high && high.type === "play");
+  assert.equal(s.players.mimi.hand[high.cardIndex], "bear");
+  s.difficulty = "medium";
+  assert.ok(legalActions(s, "mimi").some((action) => JSON.stringify(action) === JSON.stringify(chooseAiAction(s, 1))));
+});

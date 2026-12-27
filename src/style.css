@@ -23,6 +23,17 @@ body {
   position: fixed;
   inset: 0;
 }
+/* Dreambound contains scrollable menus and dialogs. Allow gestures on their
+   descendants too, so a swipe starting on a card or button can scroll. */
+body.dreambound #dreambound, body.dreambound #dreambound * {
+  touch-action: auto;
+}
+body.dreambound #dreambound .db-card {
+  touch-action: none;
+}
+body.dreambound #dreambound .db-hands .db-card {
+  touch-action: pan-x;
+}
 [hidden] {
   display: none !important;
 }

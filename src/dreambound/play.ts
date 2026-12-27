@@ -1,4 +1,5 @@
 import { FIRST_REALMS } from "./campaign.ts";
+import { resultNoticeText, resultReward } from "./reward-flow.ts";
 import { cardArt, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
 import { listenButton, muteButton } from "./listen-ui.ts";
@@ -11,6 +12,7 @@ import {
   deckProblems,
   isValidDeck,
   type CardId,
+  type Difficulty,
   type State,
   OPPONENT_IDS,
   type OpponentId,
@@ -21,6 +23,7 @@ import { mountBoard } from "./board.ts";
 import "./play.css";
 import {
   renderRewardChoice,
+  renderRewardNotice,
   renderMimiMap,
   renderSwapPreview,
   type DisplayCardView,
@@ -126,6 +129,11 @@ export function createDreamboundPlay(
     `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
   let selectedOpponent: OpponentId = "mimi";
   let deckError = false;
+  let difficulty: Difficulty = "easy";
+  try {
+    const saved = localStorage.getItem("dreambound:difficulty");
+    if (saved === "easy" || saved === "medium" || saved === "high") difficulty = saved;
+  } catch { /* The choice remains available for this session. */ }
   let training = false;
   let unsaved = false;
   const persistDuel = (state: State) => {
@@ -133,6 +141,9 @@ export function createDreamboundPlay(
     unsaved = result === null;
     if (result) campaign = result;
   };
+  let beforeResult: Campaign | null = null;
+  let resultContext: ReturnType<typeof resultReward> | null = null;
+  let resultWon: boolean | undefined;
   let unmount: (() => void) | null = null;
   let disposed = false;
   let type = "all",
@@ -145,12 +156,15 @@ export function createDreamboundPlay(
   const start = (tutorial: boolean) => {
     clear();
     training = tutorial;
+    beforeResult = null;
+    resultContext = null;
     const next = tutorial
       ? createTutorial()
       : createDuel(
           Math.floor(Math.random() * 0x100000000),
           deck,
           selectedOpponent,
+          difficulty,
         );
     if (!training) {
       next.duelId = duelId();
@@ -168,10 +182,21 @@ export function createDreamboundPlay(
       (next) => {
         if (!training) {
           current = next;
+          if (next.phase === "finished" && !beforeResult) beforeResult = campaign;
           persistDuel(next);
         }
       },
-      menu,
+      () => {
+        if (training || current?.phase !== "finished") return menu();
+        if (unsaved) persistDuel(current);
+        if (unsaved || !beforeResult) return menu();
+        resultContext = resultReward(beforeResult, campaign, current);
+        resultWon = current.winner === "emi" ? true : undefined;
+        beforeResult = null;
+        if (!resultContext.settled) return menu();
+        if (resultContext.firstInQueue) return reward();
+        return resultNotice();
+      },
       campaign.golden,
     );
   };
@@ -202,8 +227,15 @@ export function createDreamboundPlay(
     if (unsaved && current) persistDuel(current);
     root.innerHTML = shell(
       "Dreambound",
-      `${unsaved ? `<p role="alert">Nie udało się zapisać pojedynku. Sprawdź miejsce na zapis i spróbuj ponownie.</p><button data-dream="retry">Spróbuj zapisać ponownie</button>` : ""}<p class="dream-menu__subtitle">Magiczny pojedynek w Krainie Snów</p><p>Fragmenty: ${campaign.fragment}/2 · Dwa fragmenty dają wybór karty.</p><div class="dream-menu__portraits" aria-hidden="true"><i></i><span>✦</span><i></i></div><div class="dream-menu__actions dream-menu__actions--main"><button data-dream="resume" ${!current || current.phase === "finished" ? "hidden" : ""}>✦ Kontynuuj pojedynek</button>${campaign.pending.length ? `<button data-dream="reward">🎁 Odbierz prezent</button>` : ""}<button data-dream="duels">⚔ Pojedynki</button><button data-dream="atlas">✧ Atlas kart${campaign.newCards.length ? ` · nowe: ${campaign.newCards.length}` : ""}</button><button data-dream="deck">▤ Moja talia</button><button data-dream="tutorial">☼ Nauka gry</button><button class="dream-menu__back" data-dream="back">← Wróć na wyspę</button></div>`,
+      `${unsaved ? `<p role="alert">Nie udało się zapisać pojedynku. Sprawdź miejsce na zapis i spróbuj ponownie.</p><button data-dream="retry">Spróbuj zapisać ponownie</button>` : ""}<p class="dream-menu__subtitle">Magiczny pojedynek w Krainie Snów</p><p>Fragmenty: ${campaign.fragment}/2 · Dwa fragmenty dają wybór karty.</p><div class="dream-menu__portraits" aria-hidden="true"><i></i><span>✦</span><i></i></div><fieldset class="dream-difficulty"><legend>Poziom trudności</legend><p>Dotyczy nowych pojedynków.</p><div>${([["easy", "Łatwy"], ["medium", "Średni"], ["high", "Wysoki"]] as const).map(([value, label]) => `<button type="button" data-difficulty="${value}" aria-pressed="${difficulty === value}">${label}</button>`).join("")}</div></fieldset><div class="dream-menu__actions dream-menu__actions--main"><button data-dream="resume" ${!current || current.phase === "finished" ? "hidden" : ""}>✦ Kontynuuj pojedynek</button>${campaign.pending.length ? `<button data-dream="reward">🎁 Odbierz prezent</button>` : ""}<button data-dream="duels">⚔ Pojedynki</button><button data-dream="atlas">✧ Atlas kart${campaign.newCards.length ? ` · nowe: ${campaign.newCards.length}` : ""}</button><button data-dream="deck">▤ Moja talia</button><button data-dream="tutorial">☼ Nauka gry</button><button class="dream-menu__back" data-dream="back">← Wróć na wyspę</button></div>`,
     );
+    root.querySelectorAll<HTMLButtonElement>("[data-difficulty]").forEach((button) => {
+      button.onclick = () => {
+        difficulty = button.dataset["difficulty"] as Difficulty;
+        try { localStorage.setItem("dreambound:difficulty", difficulty); } catch { /* Session only. */ }
+        menu();
+      };
+    });
     root
       .querySelector<HTMLButtonElement>('[data-dream="retry"]')
       ?.addEventListener("click", menu);
@@ -263,6 +295,16 @@ export function createDreamboundPlay(
     detailId?: CardId;
     error?: string;
   } | null = null;
+  function resultNotice() {
+    clear();
+    const context = resultContext;
+    if (!context) return menu();
+    if (!current) return menu();
+    const { message, completion } = resultNoticeText(context, current);
+    root.innerHTML = renderRewardNotice({ message: [message, completion].filter(Boolean).join(" "), completion: context.exhausted && !context.offer && context.fragmentCount !== 1, hasPending: campaign.pending.length > 0, ...(context.fragmentGain ? { fragmentCount: context.fragmentCount, fragmentGain: context.fragmentGain } : {}) });
+    root.querySelector<HTMLButtonElement>('[data-dream="reward"]')?.addEventListener("click", () => reward());
+    root.querySelector<HTMLButtonElement>('[data-dream="back"]')!.onclick = menu;
+  }
   function reward(
     flipping: ReadonlySet<number> = new Set(),
     focusSelector?: string,
@@ -280,6 +322,12 @@ export function createDreamboundPlay(
         ? { rewardId: pending.opponent, rewardName: names[pending.opponent] }
         : {}),
       cards: cards.map((id) => viewCard(id, Boolean(pending.gold))),
+      ...(resultContext && pending.id === current?.duelId ? {
+        entering: view.revealed.size === 0 && !view.detailId,
+        fragmentCount: resultContext.fragmentCount,
+        fragmentGain: resultContext.fragmentGain,
+        ...(resultWon ? { won: true } : {}),
+      } : {}),
       revealed: view.revealed,
       flipping,
       ...(view.detailId ? { detailId: view.detailId } : {}),
@@ -381,8 +429,9 @@ export function createDreamboundPlay(
     ];
     root.innerHTML = shell(
       "Prezent jest Twój!",
-      `<p>${gold ? "Złota karta jest w kolekcji." : "Karta jest w kolekcji."} ${candidates.length ? "Możesz teraz zamienić jedną kartę w talii." : "Twoja talia już zawiera tę kartę."}</p><div class="dream-menu__actions">${candidates.map((card) => `<button data-swap-incoming="${card}">Zamień w talii: ${names[card]}</button>`).join("")}<button data-dream="back">← Wróć do menu</button></div>`,
+      `<p>${gold ? "Złota karta jest w kolekcji." : "Karta jest w kolekcji."} ${candidates.length ? "Możesz teraz zamienić jedną kartę w talii." : "Twoja talia już zawiera tę kartę."}</p><div class="dream-menu__actions">${candidates.map((card) => `<button data-swap-incoming="${card}">Zamień w talii: ${names[card]}</button>`).join("")}${campaign.pending.length ? '<button data-dream="next-reward">Odbierz kolejny prezent</button>' : ""}<button data-dream="back">← Wróć do menu</button></div>`,
     );
+    root.querySelector<HTMLButtonElement>('[data-dream="next-reward"]')?.addEventListener("click", () => reward());
     root
       .querySelectorAll<HTMLButtonElement>("[data-swap-incoming]")
       .forEach(
@@ -684,6 +733,15 @@ export function createDreamboundPlay(
   return () => {
     disposed = true;
     clear();
+    const fullscreenDocument = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    try {
+      if (document.fullscreenElement === root) void document.exitFullscreen().catch(() => undefined);
+      else if (fullscreenDocument.webkitFullscreenElement === root)
+        void Promise.resolve(fullscreenDocument.webkitExitFullscreen?.()).catch(() => undefined);
+    } catch { /* The browser may already be leaving fullscreen. */ }
     root.replaceChildren();
   };
 }

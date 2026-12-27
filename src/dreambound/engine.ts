@@ -10,6 +10,7 @@ export const OPPONENT_IDS = [
   "luna",
 ] as const;
 export type OpponentId = (typeof OPPONENT_IDS)[number];
+export type Difficulty = "easy" | "medium" | "high";
 export type Player = "emi" | "mimi";
 export type CardId =
   | "bee"
@@ -90,6 +91,7 @@ export interface State {
   tutorial: boolean;
   duelId?: string;
   opponent?: OpponentId;
+  difficulty?: Difficulty;
 }
 export interface Event {
   type: string;
@@ -218,6 +220,7 @@ export function createDuel(
   seed: number,
   playerDeck?: CardId[],
   opponent: OpponentId = "mimi",
+  difficulty: Difficulty = "high",
 ): State {
   const state: State = {
     version: 1,
@@ -235,6 +238,7 @@ export function createDuel(
     turnsThisRound: 0,
     tutorial: false,
     opponent,
+    difficulty,
   };
   for (const p of PLAYERS) {
     const deck = shuffle(
@@ -613,9 +617,11 @@ export function chooseAiAction(state: State, seed: number): Action | null {
         value(sum(side, a.fromLane), sum(enemy, a.fromLane))
     );
   });
+  if (state.difficulty === "easy" && plays.length)
+    return plays[(seed >>> 0) % plays.length]!;
   // Piko favours a productive jump before playing, but never moves merely
   // for its own sake. Each creature can still move only once per turn.
-  if (state.currentPlayer === "mimi" && state.opponent === "piko" && usefulMove)
+  if (state.currentPlayer === "mimi" && state.opponent === "piko" && state.difficulty !== "medium" && usefulMove)
     return usefulMove;
   if (!plays.length)
     return usefulMove ?? actions.find((a) => a.type === "end") ?? null;
@@ -726,6 +732,10 @@ export function chooseAiAction(state: State, seed: number): Action | null {
       });
     }
   }
+  if (state.difficulty === "medium") {
+    const ranked = [...candidates].sort((a, b) => rank(b) - rank(a));
+    return ranked[(seed >>> 0) % Math.ceil(ranked.length / 2)]!;
+  }
   const best = Math.max(...candidates.map(rank));
   const tied = candidates.filter((a) => rank(a) === best);
   return tied[(seed >>> 0) % tied.length]!;
@@ -791,7 +801,8 @@ export function parseDuel(value: unknown): State | null {
     ![0, 1, 2].includes(s.turnsThisRound) ||
     typeof s.tutorial !== "boolean" ||
     (s.duelId !== undefined && (typeof s.duelId !== "string" || !s.duelId)) ||
-    (s.opponent !== undefined && !OPPONENT_IDS.includes(s.opponent))
+    (s.opponent !== undefined && !OPPONENT_IDS.includes(s.opponent)) ||
+    (s.difficulty !== undefined && !["easy", "medium", "high"].includes(s.difficulty))
   )
     return null;
   if (

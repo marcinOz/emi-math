@@ -584,3 +584,11 @@
 .dream-golden .dream-art { outline: 4px solid #e8ba38; outline-offset: -4px; }
 .dream-locked .dream-art { filter: grayscale(1) brightness(.3); opacity: .65; }
 .dream-locked { text-align: center; }
+
+.dream-difficulty { margin: 14px 0; padding: 10px 12px 12px; border: 1px solid #d5c4ed; border-radius: 16px; }
+.dream-difficulty legend { padding: 0 6px; font-weight: 800; }
+.dream-difficulty p { margin: 0 0 8px; font-size: 0.85rem; }
+.dream-difficulty div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dream-difficulty button { min-height: 44px; padding: 8px 16px; border: 2px solid #d5c4ed; border-radius: 12px; background: #fffaf5; color: #49345b; font: inherit; font-weight: 800; cursor: pointer; }
+.dream-difficulty button[aria-pressed="true"] { background: #e6d5ff; border-color: #8255b7; }
+.dream-difficulty button:focus-visible { outline: 3px solid #8255b7; outline-offset: 2px; }

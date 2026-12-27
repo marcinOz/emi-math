@@ -311,22 +311,22 @@ export function mountBoard(
     webkitRequestFullscreen?: () => Promise<void> | void;
   };
   const fullscreenDocument = document as WebkitFullscreenDocument;
-  const fullscreenApp = app as WebkitFullscreenElement;
-  const standardFullscreen = !!document.fullscreenEnabled && typeof app.requestFullscreen === "function" && typeof document.exitFullscreen === "function";
+  const fullscreenApp = root as WebkitFullscreenElement;
+  const standardFullscreen = !!document.fullscreenEnabled && typeof root.requestFullscreen === "function" && typeof document.exitFullscreen === "function";
   const fullscreenElement = () => standardFullscreen ? document.fullscreenElement : fullscreenDocument.webkitFullscreenElement;
   const fullscreenSupported = () => standardFullscreen
     ? !!document.fullscreenEnabled
     : fullscreenDocument.webkitFullscreenEnabled !== false && typeof fullscreenApp.webkitRequestFullscreen === "function" && typeof fullscreenDocument.webkitExitFullscreen === "function";
   const changeFullscreen = () => {
-    if (fullscreenElement() === app) {
+    if (fullscreenElement() === root) {
       return standardFullscreen ? document.exitFullscreen() : fullscreenDocument.webkitExitFullscreen!();
     }
-    return standardFullscreen ? app.requestFullscreen() : fullscreenApp.webkitRequestFullscreen!();
+    return standardFullscreen ? root.requestFullscreen() : fullscreenApp.webkitRequestFullscreen!();
   };
   const syncFullscreen = () => {
     const button = app.querySelector<HTMLButtonElement>('[data-testid="fullscreen"]');
     if (!button) return;
-    const active = fullscreenElement() === app;
+    const active = fullscreenElement() === root;
     const supported = fullscreenSupported();
     button.disabled = !supported && !active;
     button.setAttribute("aria-pressed", String(active));
@@ -445,7 +445,7 @@ export function mountBoard(
         if (state.tutorial && !guide?.isSkipped())
           speak(`lesson-${state.winner === "shared" ? "shared" : state.winner === "emi" ? "win" : "loss"}`);
       }
-      veil.innerHTML = `<section class="db-recap-card" role="dialog" aria-modal="true" aria-labelledby="db-recap-title" data-testid="score-recap"><header class="db-recap-heading"><h2 id="db-recap-title">${final ? escape(winnerText()) : `Punkty po rundzie ${scoreRound}`}</h2>${final ? `<p>Punkty po rundzie ${scoreRound}</p>` : ""}<p>Większa moc na źródle daje ${scoreRound === 9 ? "2 punkty" : "1 punkt"}. Przy remisie nikt nie dostaje punktów.</p></header><div class="db-recap-sources">${rows}</div><div class="db-recap-result"><p>Razem punktów</p><div class="db-recap-equations">${equation("Emi", previousScores.emi, emiEarned, state.scores.emi)}${equation(opponent, previousScores.mimi, mimiEarned, state.scores.mimi)}</div></div><button type="button" class="db-recap-continue" data-testid="score-recap-continue" ${final ? "data-result-exit" : ""}>${final ? "Wróć do menu" : "Dalej"}</button></section>`;
+      veil.innerHTML = `<section class="db-recap-card" role="dialog" aria-modal="true" aria-labelledby="db-recap-title" data-testid="score-recap"><header class="db-recap-heading"><h2 id="db-recap-title">${final ? escape(winnerText()) : `Punkty po rundzie ${scoreRound}`}</h2>${final ? `<p>Punkty po rundzie ${scoreRound}</p>` : ""}<p>Większa moc na źródle daje ${scoreRound === 9 ? "2 punkty" : "1 punkt"}. Przy remisie nikt nie dostaje punktów.</p></header><div class="db-recap-sources">${rows}</div><div class="db-recap-result"><p>Razem punktów</p><div class="db-recap-equations">${equation("Emi", previousScores.emi, emiEarned, state.scores.emi)}${equation(opponent, previousScores.mimi, mimiEarned, state.scores.mimi)}</div></div><button type="button" class="db-recap-continue" data-testid="score-recap-continue" ${final ? "data-result-exit" : ""}>Dalej</button></section>`;
       veil.classList.add("open", "db-score-recap");
       app.querySelector<HTMLElement>(".db-app")?.setAttribute("inert", "");
       const button = veil.querySelector<HTMLButtonElement>('[data-testid="score-recap-continue"]')!;
@@ -588,7 +588,7 @@ export function mountBoard(
     modal(
       winnerText(),
       `<p>${text}</p>${tie ? "" : `<p>${escape(scoreExplanation)}</p>${scoreDetails ? `<ul>${scoreDetails}</ul>` : ""}<p>Wynik: Emi ${state.scores.emi} · ${names[state.opponent ?? "mimi"]} ${state.scores.mimi}</p>`}`,
-      `<button class="db-action" data-result-exit>Wróć do menu</button>`,
+      `<button class="db-action" data-result-exit>Dalej</button>`,
       false,
     );
     app
@@ -981,9 +981,6 @@ export function mountBoard(
   return () => {
     document.removeEventListener("fullscreenchange", syncFullscreen);
     document.removeEventListener("webkitfullscreenchange", syncFullscreen);
-    if (fullscreenElement() === app) {
-      try { void Promise.resolve(changeFullscreen()).catch(() => undefined); } catch { /* Already exiting. */ }
-    }
     if (aiTimer) clearTimeout(aiTimer);
     if (toastTimer) clearTimeout(toastTimer);
     summonCleanup?.();

@@ -82,6 +82,10 @@ export function renderRewardChoice(input: {
   flipping?: ReadonlySet<number>;
   detailId?: string;
   error?: string;
+  entering?: boolean;
+  fragmentCount?: number;
+  fragmentGain?: number;
+  won?: boolean;
 }): string {
   const prize =
     input.rewardId && input.rewardName
@@ -93,14 +97,19 @@ export function renderRewardChoice(input: {
   const detail = allRevealed
     ? input.cards.find((item) => item.id === input.detailId)
     : undefined;
-  const title = input.rewardName
-    ? `${safe(input.rewardName)} ma dla Ciebie prezent`
-    : "Prezent dla Ciebie";
+  const title = input.won === false
+    ? "Nagroda za pojedynek"
+    : input.won === true || input.rewardName
+      ? "Zwycięstwo w pojedynku!"
+      : "Prezent dla Ciebie";
+  const progress = input.fragmentCount !== undefined
+    ? `<div class="dbv-fragments"><span class="dbv-fragments__marks" aria-hidden="true">${[0, 1].map((i) => `<i class="${i < input.fragmentCount! ? "is-filled" : ""}">✦</i>`).join("")}</span><span><b>Fragmenty · ${input.fragmentCount}/2</b><small>${input.fragmentGain ? `+${input.fragmentGain} fragment za pojedynek. ` : ""}${input.fragmentGain && input.fragmentCount === 0 && input.cards.length ? "Dwa fragmenty wymieniono na wybór karty." : "Dwa fragmenty pozwalają wybrać kartę."}</small></span></div>`
+    : "";
   const listening = (item: DisplayCardView) => hasCardVoice(item.id as CardId) ? listenButton(item.id, `Posłuchaj · ${item.name}`) : "";
   const choices = input.cards
     .map((item, index) =>
       input.revealed.has(index)
-        ? `<div class="dbv-choice">${card(
+        ? `<div class="dbv-choice" style="--reveal-order:${index}">${card(
             item,
             "data-reward-card",
             false,
@@ -110,10 +119,50 @@ export function renderRewardChoice(input: {
         : `<button class="dbv-reveal-card" type="button" data-reward-reveal="${index}" aria-label="Odkryj kartę ${index + 1}"><img class="dbv-reveal-card__back" src="${safe(base)}dreambound/reward-back.webp" alt=""></button>`,
     )
     .join("");
-  const detailView = detail
+  const detailView = !input.cards.length
+    ? `<div class="dbv-reward__controls"><button class="dbv-primary" data-dream="back" type="button">Wróć do menu</button></div>`
+    : detail
     ? `<div class="dbv-reward-detail"><h2>Wybrana karta</h2><div class="dbv-reward-detail__card">${card(detail, "", true, false)}</div>${listening(detail)}<p>Chcesz zabrać tę kartę do kolekcji?</p><div class="dbv-reward__controls"><button class="dbv-back" data-reward-detail-back type="button">← Wróć do porównania</button><button class="dbv-primary" data-reward-confirm type="button">Odbierz tę kartę</button></div></div>`
     : `<h2>${allRevealed ? "Porównaj karty" : "Odkryj karty"}</h2><p class="dbv-copy">${allRevealed ? "Dotknij karty, żeby przyjrzeć się jej z bliska." : "Dotknij karty, żeby ją odwrócić."}</p><div class="dbv-choices">${choices}</div><div class="dbv-reward__controls">${allRevealed ? "" : `<button class="dbv-primary" data-reward-reveal-all type="button">Odkryj wszystkie</button>`}<button class="dbv-back" data-dream="back" type="button">← Odbierz później</button></div>`;
-  return `<section class="dbv-screen dbv-reward" aria-labelledby="dbv-reward-title"><div class="dbv-orbit" aria-hidden="true">✦　✧　✦</div><div class="dbv-panel"><img class="dbv-reward__chest" src="${safe(base)}dreambound/reward-chest.webp" alt=""><h1 id="dbv-reward-title">${title}</h1>${input.revealed.size ? `<div class="dbv-audio-tools">${muteButton()}</div>` : ""}${detail ? "" : prize}${detailView}<div class="dbv-feedback" data-reward-error role="status" aria-live="polite">${safe(input.error ?? "")}</div></div></section>`;
+  return `<section class="dbv-screen dbv-reward ${input.entering ? "is-entering" : ""}" aria-labelledby="dbv-reward-title"><div class="dbv-panel"><div class="dbv-reward__header"><div class="dbv-reward__treasure" aria-hidden="true"><span class="dbv-reward__halo"></span><img class="dbv-reward__chest" src="${safe(base)}dreambound/reward-chest.webp" alt=""><span class="dbv-reward__spark">✦</span><span class="dbv-reward__spark">✧</span><span class="dbv-reward__spark">✦</span></div><div><p class="dbv-kicker">Kraina Snów · nagroda</p><h1 id="dbv-reward-title">${title}</h1></div></div>${input.revealed.size ? `<div class="dbv-audio-tools">${muteButton()}</div>` : ""}${detail ? "" : progress + prize}${detailView}<div class="dbv-feedback" data-reward-error role="status" aria-live="polite">${safe(input.error ?? "")}</div></div></section>`;
+}
+
+export function renderRewardNotice(input: {
+  message: string;
+  completion: boolean;
+  hasPending: boolean;
+  fragmentCount?: number;
+  fragmentGain?: number;
+}): string {
+  const title = input.completion ? "Kolekcja ukończona!" : "Twój prezent";
+  const fragments = input.fragmentCount !== undefined
+    ? `<div class="dbv-result__fragments">
+        <div class="dbv-result__crystals" aria-hidden="true">${[0, 1].map((index) =>
+          `<svg class="dbv-result__crystal ${index < input.fragmentCount! ? "is-filled" : ""}" viewBox="0 0 42 58" focusable="false">
+            <path class="dbv-crystal__body" d="M21 2 38 18 32 42 21 56 10 42 4 18Z"/>
+            <path class="dbv-crystal__facet" d="M21 2 13 19 21 56 29 19Z"/>
+            <path class="dbv-crystal__lines" d="M4 18 13 19 29 19 38 18 M13 19 10 42 21 56 32 42 29 19"/>
+          </svg>`
+        ).join("")}</div>
+        <span><b>Fragmenty · ${input.fragmentCount}/2</b><small>${input.fragmentGain ? `Zdobyto: +${input.fragmentGain}. ` : ""}Dwa fragmenty pozwalają wybrać kartę.</small></span>
+      </div>`
+    : "";
+  return `<section class="dbv-screen dbv-reward dbv-result" aria-labelledby="dbv-result-title">
+    <div class="dbv-panel dbv-result__panel">
+      <div class="dbv-result__emblem ${input.completion ? "is-complete" : ""}" aria-hidden="true">
+        <span class="dbv-result__ring"></span><span class="dbv-result__symbol">${input.completion ? "✦" : "✧"}</span>
+        <span class="dbv-result__star">✦</span><span class="dbv-result__star">✧</span><span class="dbv-result__star">✦</span>
+      </div>
+      <p class="dbv-kicker">Kraina Snów · wynik pojedynku</p>
+      <h1 id="dbv-result-title">${title}</h1>
+      <p class="dbv-result__message" role="status">${safe(input.message)}</p>
+      ${fragments}
+      <div class="dbv-reward__controls">
+        ${input.hasPending ? `<button class="dbv-primary" data-dream="reward" type="button">Odbierz oczekujący prezent</button>` : ""}
+        <button class="${input.hasPending ? "dbv-back" : "dbv-primary"}" data-dream="back" type="button">Wróć do menu</button>
+      </div>
+    </div>
+  </section>`;
 }
 
 export function renderSwapPreview(input: {
