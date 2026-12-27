@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "emi-math",
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [

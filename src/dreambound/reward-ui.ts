@@ -60,7 +60,7 @@ export function renderCardArt(item: DisplayCardView, className = ""): string {
 }
 
 const stats = (item: DisplayCardView, compact: boolean) =>
-  `<span class="dbv-card__stats"><b>${compact ? "✦" : "✦ Koszt"} ${item.cost}</b>${item.power === undefined ? `<b>Zaklęcie</b>` : `<b>${compact ? "♡" : "♡ Moc"} ${item.power}</b>`}</span>`;
+  `<span class="dbv-card__stats"><b>${compact ? "◆" : "◆ Mana"} ${item.cost}</b>${item.power === undefined ? `<b class="dbv-spell-label">Zaklęcie</b>` : `<b>${compact ? "★" : "★ Moc"} ${item.power}</b>`}</span>`;
 
 const card = (
   item: DisplayCardView,
@@ -71,7 +71,7 @@ const card = (
 ): string => {
   const tag = interactive ? "button" : "div";
   const attrs = interactive ? `type="button" ${action}="${safe(item.id)}"` : "";
-  return `<${tag} class="dbv-card ${selected ? "is-selected" : ""} ${item.gold ? "is-gold" : ""} ${extra}" ${attrs} aria-label="${safe(item.name)}${item.gold ? ", złota karta" : ""}. Koszt ${item.cost}. ${item.power === undefined ? "Zaklęcie" : `Moc ${item.power}`}. ${safe(item.effect)}"><span class="dbv-card__shine" aria-hidden="true"></span>${renderCardArt(item)}<span class="dbv-card__name">${safe(item.name)}${item.gold ? ` <small class="dbv-gold-tag">Złota</small>` : ""}</span>${stats(item, action.startsWith("data-swap-"))}<span class="dbv-card__effect">${safe(item.effect)}</span></${tag}>`;
+  return `<${tag} class="dbv-card ${item.power === undefined ? "dbv-card--spell" : ""} ${selected ? "is-selected" : ""} ${item.gold ? "is-gold" : ""} ${extra}" ${attrs} aria-label="${safe(item.name)}${item.gold ? ", złota karta" : ""}. Koszt many ${item.cost}. ${item.power === undefined ? "Zaklęcie" : `Moc ${item.power}`}. ${safe(item.effect)}"><span class="dbv-card__shine" aria-hidden="true"></span>${renderCardArt(item)}<span class="dbv-card__name">${safe(item.name)}${item.gold ? ` <small class="dbv-gold-tag">Złota</small>` : ""}</span>${stats(item, action.startsWith("data-swap-"))}<span class="dbv-card__effect">${safe(item.effect)}</span></${tag}>`;
 };
 
 export function renderRewardChoice(input: {

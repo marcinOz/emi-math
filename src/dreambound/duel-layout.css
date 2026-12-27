@@ -272,3 +272,199 @@
   .db-board-app .db-timelinerail { height: 100%; min-height: 0; }
   .db-board-app .db-scoremark { flex: 1 1 0; min-height: 0; }
 }
+
+/* One continuous enchanted table; the three sources are soft pools of light. */
+.db-board-app .db-board {
+  background:
+    linear-gradient(#17112555, #17112555),
+    url('./dream-table.webp') center / cover no-repeat,
+    #21182e;
+  border-color: #e3c18a88;
+  box-shadow: 0 18px 50px #080710aa, inset 0 0 35px #0e091b88, inset 0 1px #fff3;
+}
+.db-board-app .db-board::before {
+  border-color: #efd39a42;
+}
+.db-board-app .db-source {
+  background: radial-gradient(ellipse at center, #8974a333, #35294020 72%, transparent);
+  border-color: #d7be8c30;
+  box-shadow: inset 0 0 22px #b69bc315;
+}
+.db-board-app .db-track { gap: clamp(4px, 1vw, 12px); }
+.db-board-app .db-roundhud {
+  background: linear-gradient(#1b1730c9, #2c2140c9);
+}
+.db-board-app .db-sourcehead .power {
+  color: #e2fff7;
+  background: #102c37d9;
+  border: 1px solid #a7e9dc70;
+  border-radius: 9px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+.db-board-app .db-cost,
+.db-board-app .db-badge { z-index: 2; }
+.db-board-app .db-card--spell .db-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #542a78;
+}
+
+/* A shallow fan keeps the labels readable and the full cards selectable. */
+@media (min-width: 550px) {
+  .db-board-app .db-hands,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 9px 8px 3px;
+    gap: 3px;
+  }
+  .db-board-app .db-hands .db-card:nth-child(1) { transform: rotate(-3deg) translateY(3px); }
+  .db-board-app .db-hands .db-card:nth-child(2) { transform: rotate(-2deg) translateY(1px); }
+  .db-board-app .db-hands .db-card:nth-last-child(2) { transform: rotate(2deg) translateY(1px); }
+  .db-board-app .db-hands .db-card:last-child { transform: rotate(3deg) translateY(3px); }
+  .db-board-app .db-hands .db-card:hover,
+  .db-board-app .db-hands .db-card.selected,
+  .db-board-app .db-hands .db-card:focus-visible {
+    transform: translateY(-5px);
+    z-index: 5;
+  }
+}
+@media (max-width: 549px) {
+  .db-board-app .db-board { background-position: center; }
+  .db-board-app .db-sourcehead .power { padding: 1px 3px; font-size: 8px; }
+  .db-board-app .db-hands { scrollbar-color: #d6bd8b88 transparent; }
+}
+
+/* Keep every card reachable even in a seven-card hand on a phone. */
+@media (max-width: 549px) {
+  .db-board-app .db-hands,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) {
+    overflow: visible;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 4px 2px 2px;
+  }
+  .db-board-app .db-hands .db-card,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: 88px;
+    padding: 3px;
+    border-radius: 8px;
+  }
+  .db-board-app .db-hands .db-card:nth-child(1) { transform: rotate(-2deg) translateY(2px); }
+  .db-board-app .db-hands .db-card:last-child { transform: rotate(2deg) translateY(2px); }
+  .db-board-app .db-hands .db-card.selected,
+  .db-board-app .db-hands .db-card:focus-visible { transform: translateY(-4px); z-index: 5; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-cardinner { flex-basis: 62px; height: 62px; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-cost,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-badge { width: 17px; height: 17px; font-size: 10px; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-cost strong,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-badge strong { font-size: 10px; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-stat-icon { width: 8px; height: 8px; font-size: 7px; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-ribbon { font-size: 8px; padding: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-tag { font-size: 7px; letter-spacing: 0; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card--spell .db-tag::before { width: 12px; height: 10px; flex-basis: 12px; }
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card-description { display: none; }
+}
+.db-board-app .db-hands .db-card { touch-action: none; }
+/* Empty spaces disappear until they are valid targets for the selected card. */
+.db-board-app .db-source {
+  border-color: transparent;
+  background: radial-gradient(ellipse at center, #ccb3e210, transparent 72%);
+  box-shadow: none;
+}
+.db-board-app .db-socket:not(.filled):not(.legal) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .db-board-app .db-cardinner { flex-basis: 50px; height: 50px; }
+  .db-board-app .db-hands .db-card-description { display: none; }
+  .db-board-app .db-hands .db-card { padding: 3px; }
+  .db-board-app .db-hands .db-tag { margin: 2px 0; font-size: 8px; }
+  .db-board-app .db-side-mana.emi { min-width: 100px; width: 100px; padding: 5px 8px; }
+  .db-board-app .db-side-mana.emi .db-mana-copy strong { font-size: 20px; }
+  .db-board-app .db-side-mana.emi .db-crystal { width: 9px; height: 12px; }
+  .db-board-app .db-side-mana.emi small { font-size: 8px; }
+}
+@media (min-width: 701px) and (orientation: landscape) and (max-height: 500px) {
+  .db-board-app .db-player { grid-template-columns: 90px minmax(0, 1fr) 40px; grid-template-rows: minmax(0, 1fr); gap: 4px; }
+  .db-board-app .db-player .db-track { grid-column: 2; grid-row: 1; }
+  .db-board-app .db-player .db-opponent-extra { display: none; }
+  .db-board-app .db-avatar { width: 28px; height: 28px; }
+  .db-board-app .db-name { font-size: 11px; }
+  .db-board-app .db-role, .db-board-app .db-score span { display: none; }
+  .db-board-app .db-score strong { font-size: 16px; }
+  .db-board-app .db-source { min-height: 0; }
+  .db-board-app .db-sourcehead { top: 0; }
+  .db-board-app .db-sourcehead .icon { width: 20px; height: 20px; font-size: 14px; }
+  .db-board-app .db-sourcehead .db-listena { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }
+  .db-board-app .db-sockets { padding-top: 12px; }
+  .db-board-app .db-socket { width: 28px; min-width: 28px; height: 32px; min-height: 32px; }
+}
+/* Keep audio controls compact enough for neighbouring sources on small screens. */
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .db-board-app .db-sourcehead .db-listena {
+    position: static;
+    width: 24px !important; height: 24px !important;
+    min-width: 24px !important; min-height: 24px !important;
+    padding: 0; font-size: 10px;
+  }
+  .db-board-app .db-sourcehead .db-listena::before,
+  .db-board-app .db-sourcehead .db-listena::after { display: none; }
+}
+@media (max-width: 549px) {
+  .db-board-app .db-roundhud { top: 8%; height: 84%; }
+  .db-board-app .db-scoretimeline, .db-board-app .db-timelinerail { min-height: 0; }
+  .db-board-app .db-timelinerail { height: 100%; }
+  .db-board-app .db-scoremark { flex: 1 1 0; min-height: 0; }
+  .db-board-app .db-side-mana.emi { min-width: 52px; width: 52px; padding: 5px 4px; }
+  .db-board-app .db-side-mana.emi .db-mana-copy strong { font-size: 18px; }
+  .db-board-app .db-side-mana.emi .db-crystals { gap: 2px; }
+  .db-board-app .db-side-mana.emi small { font-size: 7px; }
+  .db-board-app .db-hands .db-card-description { display: none; }
+}
+@media (min-width: 701px) and (orientation: landscape) and (max-height: 500px) {
+  .db-board-app .db-player:not(.bottom) .db-identity,
+  .db-board-app .db-player.bottom .db-identity { grid-column: 1; grid-row: 1; justify-self: start; }
+}
+@media (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .db-board-app .db-sourcehead button.db-listen--icon,
+  .db-board-app .db-timeline-heading button.db-listen--icon {
+    position: static; transform: none;
+    width: 25px !important; height: 25px !important; min-width: 25px !important; min-height: 25px !important;
+    flex: 0 0 25px; padding: 2px;
+  }
+  .db-board-app .db-sourcehead .db-listen__icon,
+  .db-board-app .db-timeline-heading .db-listen__icon {
+    width: 19px !important; height: 19px !important; flex-basis: 19px !important;
+  }
+  .db-board-app .db-sourcehead .db-listen svg,
+  .db-board-app .db-timeline-heading .db-listen svg { width: 12px; height: 12px; }
+}
+@media (max-width: 549px) {
+  .db-board-app .db-roundhud { top: 50%; height: 84%; transform: translateY(-50%); }
+  .db-board-app .db-side-mana.emi { min-width: 52px !important; width: 52px !important; }
+}
+/* In short landscape view the round track fits in the header gutter. */
+@media (min-width: 701px) and (orientation: landscape) and (max-height: 500px) {
+  .db-board-app .db-board { overflow: visible; padding-left: 12px; }
+  .db-board-app .db-roundhud {
+    position: absolute; left: 0; top: -45px; transform: none;
+    width: min(360px, 42vw); height: 40px; max-height: none;
+    display: flex; padding: 3px 6px; border-radius: 18px;
+  }
+  .db-board-app .db-scoretimeline { display: flex; flex-direction: row; gap: 5px; }
+  .db-board-app .db-timeline-heading { position: static; width: auto; flex: 0 0 25px; pointer-events: auto; }
+  .db-board-app .db-timelinerail { flex: 1 1 auto; height: auto; min-width: 0; flex-direction: row; padding: 0; }
+  .db-board-app .db-timelinerail::before { left: 8px; right: 8px; top: 50%; bottom: auto; width: auto; height: 1px; }
+  .db-board-app .db-scoremark { flex: 0 1 25px; width: 25px; height: 25px; min-width: 0; }
+  .db-board-app .db-scoremark b { width: 22px; height: 22px; }
+  .db-board-app .db-scoremark small { display: none; }
+}

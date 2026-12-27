@@ -1181,3 +1181,26 @@
 .dbv-result__fragments b, .dbv-result__fragments small { display: block; }
 .dbv-result__fragments b { color: #d3f6f1; }
 .dbv-result__fragments small { color: #e2d6e8; font-size: 12px; line-height: 1.4; }
+
+/* Spells share the same moon seal across rewards and the collection. */
+.dbv-card--spell { border-color: #d3b1ed; }
+.dbv-spell-label {
+  display: inline-flex;
+  align-items: center;
+  color: #f2d5ff;
+}
+.dbv-spell-label::before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 20px;
+  background: url('./spell-emblem.webp') center / contain no-repeat;
+}
+.dream-spell-stat::before {
+  content: "";
+  display: inline-block;
+  width: 25px;
+  height: 18px;
+  vertical-align: middle;
+  background: url('./spell-emblem.webp') center / contain no-repeat;
+}

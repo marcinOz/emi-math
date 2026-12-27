@@ -1,0 +1,17 @@
+.db-veil:has(.db-game-menu-actions) {
+  background: rgba(3, 7, 24, .76);
+  backdrop-filter: blur(7px);
+}
+.db-modal:has(.db-game-menu-actions) {
+  width: min(390px, calc(100vw - 32px));
+  padding: clamp(24px, 5vw, 42px);
+  border: 1px solid #d6b77a;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at top, #493657, #19172d 65%, #101427);
+  box-shadow: 0 24px 80px #050717cc, inset 0 0 0 5px #dfc58a1a;
+  text-align: center;
+}
+.db-game-menu-intro { color: #d3c4dc; }
+.db-game-menu-actions { display: grid; gap: 10px; margin-top: 20px; }
+.db-game-menu-actions button { width: 100%; min-height: 46px; }
+.db-game-menu-actions .db-menu-exit { margin-top: 8px; color: #dbc5cb; }

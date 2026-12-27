@@ -592,3 +592,169 @@
 .dream-difficulty button { min-height: 44px; padding: 8px 16px; border: 2px solid #d5c4ed; border-radius: 12px; background: #fffaf5; color: #49345b; font: inherit; font-weight: 800; cursor: pointer; }
 .dream-difficulty button[aria-pressed="true"] { background: #e6d5ff; border-color: #8255b7; }
 .dream-difficulty button:focus-visible { outline: 3px solid #8255b7; outline-offset: 2px; }
+
+/* The home screen keeps navigation and campaign progress together. */
+.dream-menu--home {
+  padding: clamp(16px, 4vw, 48px);
+  background:
+    radial-gradient(ellipse at 50% 20%, #8f67a54d, transparent 62%),
+    linear-gradient(#201b3f73, #17132bcc),
+    var(--dream-sky) center / cover fixed,
+    #292947;
+}
+.dream-home {
+  box-sizing: border-box;
+  width: min(820px, 100%);
+  padding: clamp(18px, 4vw, 42px);
+  border: 3px double #dfbd80;
+  border-radius: 30px;
+  background: linear-gradient(155deg, #42305beF, #211b38f5);
+  box-shadow: 0 20px 70px #100b26a6, inset 0 0 0 6px #d8b27b19;
+}
+.dream-home__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.dream-home__title { min-width: 0; }
+.dream-home__title h1 {
+  color: #fff0c8;
+  font-size: clamp(32px, 7vw, 65px);
+  text-shadow: 0 3px 0 #65406d, 0 0 24px #e6bd7755;
+}
+.dream-home__title .dream-menu__subtitle {
+  margin: 8px 0 0;
+  font-size: clamp(13px, 2vw, 17px);
+}
+.dream-home__portrait {
+  width: min(100%, 112px);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  justify-self: center;
+  border: 4px ridge #f0cd88;
+  border-radius: 50%;
+  background: #58416d var(--dream-portraits) 66.666% 100% / 400% 300%;
+  box-shadow: 0 0 0 3px #705079, 0 6px 0 #302044, 0 0 20px #f4c98555;
+}
+.dream-home__portrait--luna { background-position: 100% 100%; }
+.dream-home__progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 22px 0;
+  padding: 10px 12px;
+  border: 1px solid #dbb87866;
+  border-radius: 14px;
+  color: #ffe3ad;
+  background: #18132e80;
+  font-weight: 800;
+}
+.dream-home__progress > span { font-size: 23px; }
+.dream-home__progress small { color: #e6d9eb; font-weight: 600; }
+.dream-home__nav { display: grid; gap: 12px; }
+.dream-home__nav button, .dream-home__error button {
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid #cfab78;
+  border-radius: 14px;
+  background: linear-gradient(#f9e9c9, #eacb99);
+  box-shadow: 0 4px 0 #866582, inset 0 1px #fff9;
+  color: #382645;
+  font: 800 16px Nunito, sans-serif;
+  cursor: pointer;
+}
+.dream-home__nav button:focus-visible, .dream-home__error button:focus-visible {
+  outline: 3px solid #fff0ac;
+  outline-offset: 3px;
+}
+.dream-home__nav button:active { transform: translateY(2px); box-shadow: 0 2px 0 #866582; }
+.dream-home__nav button[hidden] { display: none; }
+.dream-home__nav .dream-home__primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 64px;
+  background: linear-gradient(#ffdf91, #efb75c);
+  border-color: #efc783;
+}
+.dream-home__primary > span:first-child { font-size: 24px; }
+.dream-home__primary:has(b) { text-align: left; }
+.dream-home__primary:has(b) > span:nth-child(2) { flex: 1; }
+.dream-home__primary small, .dream-home__links small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dream-home__primary b { font-size: 28px; line-height: 1; }
+.dream-home__links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.dream-home__links button span { display: block; font-size: 22px; }
+.dream-home__nav .dream-home__back {
+  justify-self: center;
+  min-height: 44px;
+  border-color: transparent;
+  background: transparent;
+  color: #f5e4d1;
+  box-shadow: none;
+}
+.dream-home__error { margin-bottom: 14px; color: #ffe0be; }
+.dream-menu .dream-difficulty {
+  max-width: 440px;
+  margin: 18px auto;
+  border-color: #d7b78388;
+  background: #211a3899;
+  color: #ffe6b4;
+}
+.dream-menu .dream-difficulty button[aria-pressed="true"] {
+  border-color: #efbd64;
+  background: #ffdc93;
+  color: #372441;
+}
+@media (max-width: 480px) {
+  .dream-menu--home { padding: 12px 8px; }
+  .dream-home { padding: 16px 12px; border-radius: 22px; }
+  .dream-home__hero { gap: 6px; grid-template-columns: 48px minmax(0, 1fr) 48px; }
+  .dream-home__portrait { border-width: 2px; }
+  .dream-home__links { grid-template-columns: 1fr; gap: 8px; }
+  .dream-home__links button span { display: inline; }
+  .dream-home__progress { margin: 16px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dream-home__nav button:active { transform: none; }
+}
+.dream-menu--opponent .dream-menu__card {
+  width: min(660px, 100%);
+}
+.dream-menu--opponent .dream-opponent {
+  padding: clamp(12px, 3vw, 22px);
+  border: 1px solid #d6b77c88;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #70528666, #1d173a99);
+}
+.dream-menu--opponent .dream-opponent__portrait {
+  animation: none;
+  border-radius: 22px;
+  border: 4px ridge #e5bf7d;
+  box-shadow: 0 5px 0 #493153, 0 0 24px #e6b96b44;
+}
+.dream-menu--opponent .dream-menu__actions {
+  max-width: 440px;
+}
+.dream-menu--opponent [data-dream="fight"] {
+  background: linear-gradient(#ffe1a0, #efb75c);
+  color: #382645;
+}
+@media (max-width: 480px) {
+  .dream-menu--opponent .dream-opponent {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+}

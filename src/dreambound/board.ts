@@ -5,9 +5,10 @@ import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
 import "./score-recap.css";
 import "./reward-ui.css";
-import "./duel-layout.css";
 import "./observatory-art.css";
+import "./duel-layout.css";
 import "./fullscreen.css";
+import "./game-menu.css";
 import {
   CARDS,
   ability,
@@ -98,8 +99,10 @@ export function mountBoard(
     x: number;
     y: number;
     moved: boolean;
+    mode?: "preview" | "drag";
     ghost?: HTMLElement;
   } | null = null;
+  let suppressCardClick = false;
   let aiTimer: ReturnType<typeof setTimeout> | null = null;
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let audioMuted = isMuted();
@@ -288,11 +291,17 @@ export function mountBoard(
   };
   const closeModal = () => {
     if (modalKind === "result") return;
+    const wasGameMenu = modalKind === "game-menu";
     const veil = app.querySelector<HTMLElement>('[data-testid="modal"]');
     veil?.classList.remove("open");
     modalKind = "";
     modalOpen = false;
+    if (wasGameMenu) app.querySelector<HTMLElement>('[data-testid="exit"]')?.focus();
     scheduleAI();
+  };
+  const showGameMenu = () => {
+    modalKind = "game-menu";
+    modal("Menu pojedynku", `<p class="db-game-menu-intro">Twoja przygoda czeka na Ciebie.</p><div class="db-game-menu-actions"><button class="db-action" data-close-modal>Wróć do gry</button><button class="db-iconbutton" data-menu-audio>${audioMuted ? "🔇 Włącz dźwięk" : "🔊 Wyłącz dźwięk"}</button><button class="db-iconbutton" data-menu-fullscreen>⛶ Pełny ekran</button><button class="db-iconbutton db-menu-exit" data-menu-exit>Wróć do menu głównego</button></div>`, "", false);
   };
   const showToast = (msg: string) => {
     const t = app.querySelector<HTMLElement>('[data-testid="toast"]');
@@ -301,6 +310,19 @@ export function mountBoard(
     t.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), 1900);
+  };
+  const hideCardPreview = () => app.querySelector(".db-card-enlarged")?.remove();
+  const showCardPreview = (el: HTMLElement) => {
+    hideCardPreview();
+    if (selected !== null || modalOpen) return;
+    const enlarged = el.cloneNode(true) as HTMLElement;
+    enlarged.className = `db-card-enlarged${el.classList.contains("db-golden") ? " db-golden" : ""}`;
+    enlarged.removeAttribute("id");
+    enlarged.setAttribute("aria-hidden", "true");
+    const rect = el.getBoundingClientRect();
+    enlarged.style.left = `${Math.max(8, Math.min(window.innerWidth - 228, rect.left + rect.width / 2 - 110))}px`;
+    enlarged.style.top = `${Math.max(8, rect.top - 320)}px`;
+    app.append(enlarged);
   };
   type WebkitFullscreenDocument = Document & {
     webkitFullscreenElement?: Element | null;
@@ -408,7 +430,7 @@ export function mountBoard(
                   : "↗");
           const art = artIndex[id];
           const disabled = c.cost > state.energy && state.phase !== "tiebreak";
-          return `<button type="button" class="db-card ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt ${c.cost}, ${cardKind(id)} ${power}. ${escape(effect(id))}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost">${c.cost}</span><span class="db-badge">${power}</span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
+          return `<button type="button" class="db-card ${c.power === undefined ? "db-card--spell" : ""} ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt many ${c.cost}, ${c.power === undefined ? `zaklęcie, efekt ${power}` : `moc ${power}`}. ${escape(effect(id))}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost"><span class="db-stat-icon" aria-hidden="true">◆</span><strong>${c.cost}</strong></span><span class="db-badge ${c.power === undefined ? "db-badge--spell" : ""}"><span class="db-stat-icon" aria-hidden="true">${c.power === undefined ? "✦" : "✹"}</span><strong>${power}</strong></span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
         })
         .join("")}</div>${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
       <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div></main><div class="db-toast" data-testid="toast" role="status"></div><div class="db-veil" data-testid="modal"></div>`;
@@ -753,18 +775,8 @@ export function mountBoard(
       ?.addEventListener("click", () => speak("rounds"));
     app.querySelectorAll<HTMLElement>("[data-card]").forEach((el) => {
       let holdTimer: ReturnType<typeof setTimeout> | undefined;
-      const hidePreview = () => app.querySelector(".db-card-enlarged")?.remove();
-      const showPreview = () => {
-        hidePreview();
-        const enlarged = el.cloneNode(true) as HTMLElement;
-        enlarged.className = `db-card-enlarged${el.classList.contains("db-golden") ? " db-golden" : ""}`;
-        enlarged.removeAttribute("id");
-        enlarged.setAttribute("aria-hidden", "true");
-        const rect = el.getBoundingClientRect();
-        enlarged.style.left = `${Math.max(8, Math.min(window.innerWidth - 228, rect.left + rect.width / 2 - 110))}px`;
-        enlarged.style.top = `${Math.max(8, rect.top - 320)}px`;
-        app.append(enlarged);
-      };
+      const hidePreview = hideCardPreview;
+      const showPreview = () => showCardPreview(el);
       el.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") showPreview(); });
       el.addEventListener("pointerleave", hidePreview);
       el.addEventListener("focus", () => { if (el.matches(":focus-visible")) showPreview(); });
@@ -788,9 +800,10 @@ export function mountBoard(
           moved: false,
         };
       });
-      el.addEventListener("click", () =>
-        selectCard(Number(el.dataset["card"])),
-      );
+      el.addEventListener("click", () => {
+        if (suppressCardClick) { suppressCardClick = false; return; }
+        selectCard(Number(el.dataset["card"]));
+      });
     });
     app
       .querySelectorAll<HTMLElement>("[data-side]")
@@ -815,10 +828,7 @@ export function mountBoard(
       ?.addEventListener("click", () => apply({ type: "undo", player: "emi" }));
     app
       .querySelector<HTMLElement>('[data-testid="exit"]')
-      ?.addEventListener("click", () => {
-        stopVoice();
-        exit();
-      });
+      ?.addEventListener("click", showGameMenu);
     app
       .querySelector<HTMLElement>('[data-testid="audio"]')
       ?.addEventListener("click", () => {
@@ -840,6 +850,24 @@ export function mountBoard(
     const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
     veil.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
+      if (t.closest("[data-menu-exit]")) {
+        stopVoice();
+        exit();
+        return;
+      }
+      if (t.closest("[data-menu-audio]")) {
+        audioMuted = !audioMuted;
+        setMuted(audioMuted);
+        const audio = app.querySelector<HTMLElement>('[data-testid="audio"]');
+        if (audio) audio.textContent = audioMuted ? "🔇" : "🔊";
+        showGameMenu();
+        return;
+      }
+      if (t.closest("[data-menu-fullscreen]")) {
+        try { void Promise.resolve(changeFullscreen()).catch(() => showToast("Nie udało się zmienić trybu pełnego ekranu.")); }
+        catch { showToast("Nie udało się zmienić trybu pełnego ekranu."); }
+        return;
+      }
       if (
         (t === veil &&
           modalKind !== "result" &&
@@ -910,11 +938,38 @@ export function mountBoard(
     document.addEventListener("pointermove", onMove);
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", onCancel);
+    document.addEventListener("keydown", onKeyDown);
   }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Tab" && modalOpen && modalKind === "game-menu") {
+      const buttons = [...app.querySelectorAll<HTMLButtonElement>('.db-veil.open button:not([disabled])')];
+      if (buttons.length && (event.shiftKey ? document.activeElement === buttons[0] : document.activeElement === buttons.at(-1))) {
+        event.preventDefault();
+        (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+      }
+    }
+    if (event.key === "Escape" && modalOpen && modalKind === "game-menu") {
+      event.preventDefault();
+      closeModal();
+    }
+  };
   const onMove = (e: PointerEvent) => {
     if (!pointer || e.pointerId !== pointer.id) return;
-    if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 8) {
+    const dx = e.clientX - pointer.x;
+    const dy = e.clientY - pointer.y;
+    if (!pointer.mode && Math.hypot(dx, dy) > 8)
+      pointer.mode = Math.abs(dx) > Math.abs(dy) ? "preview" : "drag";
+    if (pointer.mode === "preview" && dy < -24 && Math.abs(dy) > Math.abs(dx) * .5)
+      pointer.mode = "drag";
+    if (pointer.mode === "preview") {
       pointer.moved = true;
+      const card = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-card]");
+      if (card && app.contains(card)) showCardPreview(card);
+      return;
+    }
+    if (pointer.mode === "drag") {
+      pointer.moved = true;
+      hideCardPreview();
       if (selected !== pointer.index) selectCard(pointer.index);
       if (!pointer.ghost) {
         const card = app.querySelector<HTMLElement>(
@@ -937,21 +992,39 @@ export function mountBoard(
     if (!pointer || e.pointerId !== pointer.id) return;
     const p = pointer;
     p.ghost?.remove();
+    hideCardPreview();
     pointer = null;
     if (!p.moved) return;
+    suppressCardClick = true;
+    setTimeout(() => { suppressCardClick = false; }, 0);
+    if (p.mode === "preview") return;
     const target = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<HTMLElement>("[data-side]");
-    if (target)
+    if (target && target.classList.contains("legal"))
       pickSlot(
         target.dataset["side"] as Player,
         Number(target.dataset["lane"]),
         Number(target.dataset["index"]),
       );
+    else {
+      selected = null;
+      cakeTargets = [];
+      status = "Wybierz kartę";
+      render();
+    }
   };
   const onCancel = () => {
+    const wasDragging = pointer?.mode === "drag";
     pointer?.ghost?.remove();
+    hideCardPreview();
     pointer = null;
+    if (wasDragging) {
+      selected = null;
+      cakeTargets = [];
+      status = "Wybierz kartę";
+      render();
+    }
   };
   const scheduleAI = () => {
     if (aiTimer) clearTimeout(aiTimer);
@@ -988,6 +1061,7 @@ export function mountBoard(
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerup", onUp);
     document.removeEventListener("pointercancel", onCancel);
+    document.removeEventListener("keydown", onKeyDown);
     root.replaceChildren();
   };
 }
