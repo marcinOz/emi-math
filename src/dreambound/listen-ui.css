@@ -1,0 +1,264 @@
+/* A brass-rimmed listening key, shared by the atlas, rewards and duel. */
+button.db-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 56px;
+  min-width: 56px;
+  padding: 5px 16px 5px 6px;
+  border: 1px solid #d5b77a;
+  border-radius: 999px;
+  color: #ffe5ad;
+  background: linear-gradient(160deg, #514168, #29243f 75%);
+  box-shadow:
+    inset 0 1px 0 #fbe0a644,
+    0 3px 0 #18152a,
+    0 5px 12px #100d2366;
+  font:
+    800 15px/1.2 Nunito,
+    sans-serif;
+  cursor: pointer;
+  vertical-align: middle;
+  touch-action: manipulation;
+}
+button.db-listen .db-listen__icon {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  flex: 0 0 37px;
+  border-radius: 50%;
+  color: #ffe1a0;
+  background: radial-gradient(circle at 35% 20%, #77608a, #3c3155 75%);
+  border: 1px solid #c8a772;
+  box-shadow: inset 0 1px 2px #fff2bf44;
+}
+.db-listen svg {
+  width: 21px;
+  height: 21px;
+}
+button.db-listen:hover {
+  border-color: #ffe8ad;
+}
+button.db-listen:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 5px #171126;
+}
+button.db-listen:focus-visible {
+  outline: 3px solid #8ce2df;
+  outline-offset: 3px;
+}
+button.db-listen[aria-pressed="true"] {
+  color: #fff3cc;
+  border-color: #ffe3a2;
+  background: linear-gradient(135deg, #69517b, #3c3154);
+  box-shadow:
+    inset 0 0 12px #ffda7e44,
+    0 0 0 2px #e6bd6b55,
+    0 3px 0 #18152a;
+}
+button.db-listen[aria-pressed="true"] .db-listen__icon {
+  color: #30243c;
+  background: #ffe1a0;
+  box-shadow: 0 0 12px #ffcf76aa;
+}
+button.db-listen[aria-pressed="true"] .db-listen__label::after {
+  content: " · Czyta";
+}
+@media (prefers-reduced-motion: reduce) {
+  button.db-listen:active {
+    transform: none;
+  }
+}
+button.db-listen--icon {
+  padding: 3px;
+  border-color: #bca171;
+}
+button.db-listen--icon .db-listen__icon {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  border: 0;
+}
+button.db-listen--icon svg {
+  width: 19px;
+  height: 19px;
+}
+.db-sourcehead:has(.db-listen--icon) {
+  align-items: center;
+}
+.db-sourcehead .db-listen--icon {
+  margin-left: auto;
+}
+.db-timeline-heading .db-listen--icon .db-listen__icon {
+  width: 27px;
+  height: 27px;
+  flex-basis: 27px;
+}
+button.db-listen,
+.dream-inspect__panel button.db-listen {
+  min-height: 56px;
+  min-width: 56px;
+}
+button.db-listen--icon,
+.db-timeline-heading button.db-listen--icon {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  flex-basis: 56px;
+}
+.db-timeline-heading {
+  gap: 8px;
+}
+.dbv-swap__preview .db-listen {
+  margin: 8px auto 0;
+}
+.dream-inspect__panel button.db-listen {
+  border-radius: 999px;
+  padding: 5px 16px 5px 6px;
+  background: linear-gradient(160deg, #514168, #29243f 75%);
+  color: #ffe5ad;
+  border: 1px solid #d5b77a;
+}
+.dream-inspect__panel button.db-listen[aria-pressed="true"] {
+  background: linear-gradient(135deg, #69517b, #3c3154);
+}
+/* The atlas frame gives the artwork room to breathe. */
+.dream-inspect .dream-inspect__panel {
+  background:
+    radial-gradient(ellipse at 50% 12%, #70558188, transparent 42%),
+    radial-gradient(circle at 12% 18%, #ffe1a0aa 0 1px, transparent 2px),
+    radial-gradient(circle at 88% 30%, #ffe1a088 0 1px, transparent 2px),
+    linear-gradient(160deg, #42345b, #29243f);
+  border-color: #e7c68b;
+  text-align: center;
+  padding: 26px 22px 22px;
+}
+.dream-inspect__artframe {
+  display: grid;
+  place-items: center;
+  position: relative;
+  padding: 6px;
+  width: min(242px, 72%);
+  margin: 0 auto;
+  border: 1px solid #dcbf83;
+  border-radius: 22px;
+  background: #d3b47924;
+  box-shadow:
+    0 0 26px #e8c58840,
+    0 5px 12px #100e2480;
+}
+.dream-inspect__artframe > .dream-art {
+  width: 100%;
+  margin: 0;
+  border-radius: 16px;
+}
+.dream-inspect__audio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.dream-inspect__panel .dream-inspect__mute {
+  margin: 0;
+  border: 1px solid #bca577;
+  border-radius: 999px;
+  color: #f1ddb3;
+  background: #302740;
+  box-shadow:
+    inset 0 1px #fff2,
+    0 3px #18152a;
+}
+.dream-inspect__panel .dream-inspect__mute[aria-pressed="true"] {
+  color: #fff0bd;
+  background: #55436a;
+}
+.dbv-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.dbv-choice > .dbv-card {
+  width: 100%;
+  flex: 1;
+}
+.dbv-choice > .db-listen {
+  max-width: 100%;
+  padding-right: 10px;
+}
+.dbv-choice > .db-listen .db-listen__label {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  .db-board-app .db-scoretimeline {
+    justify-content: flex-start;
+  }
+  .db-board-app .db-timeline-heading {
+    position: static;
+    display: flex;
+    width: 100%;
+    flex: 0 0 56px;
+    pointer-events: auto;
+  }
+  .db-board-app .db-timeline-heading .db-listen {
+    position: static;
+    transform: none;
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    min-height: 56px;
+    pointer-events: auto;
+  }
+  .db-board-app .db-timelinerail {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
+button.db-listen:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+button.db-listen-mute {
+  min-height: 56px;
+  min-width: 56px;
+  border: 1px solid #bca577;
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #f1ddb3;
+  background: #302740;
+  box-shadow:
+    inset 0 1px #fff2,
+    0 3px #18152a;
+  font:
+    800 15px/1.2 Nunito,
+    sans-serif;
+  cursor: pointer;
+}
+button.db-listen-mute[aria-pressed="true"] {
+  background: #55436a;
+  color: #fff0bd;
+}
+button.db-listen-mute:focus-visible {
+  outline: 3px solid #8ce2df;
+  outline-offset: 3px;
+}
+.dbv-audio-tools {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0;
+}
+.dream-preview-audio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px 0;
+}

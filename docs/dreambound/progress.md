@@ -32,7 +32,7 @@ Zaimplementowano 48 wzorów, osiem rywali i mapę, niezależną kolekcję na slo
 
 Symulacja produkcyjnego silnika `node tools/dreambound/sim.mjs --campaign 100`: 2400 pojedynków (8 rywali × 3 talie × 100 ziaren), 1055 wygranych Emi, 1077 przegranych i 268 wspólnych wyników; 2005 z 43736 tur bez zagrania lub ruchu, 106693 akcji, różnice punktów od −10 do +10. Skrajne wyniki: talia startowa kontra Luna 38 wygranych/51 przegranych/11 wspólnych, talia magiczna kontra Piko 73/18/9. To wskazuje obszary do dalszego badania, nie dowodzi balansu. Model automatyczny nie jest obserwacją dziecka ani dowodem balansu.
 
-Nagrania 36 nowych kart pozostają niedostępne; interfejs pokazuje ich pisemne opisy i nie odtwarza brakujących plików. Rzeczywista obserwacja dziecka, w tym odnalezienie nagrody, zamiana talii i wybór kolejnej krainy, nie została przeprowadzona.
+W D4 nowe karty miały tylko pisemne opisy. [D6](d6.md) obejmuje nagrania i sprawdzenie odsłuchu w kampanii.
 
 Najkrótsza ścieżka po wygraniu z Luną daje 24/48 wzorów (sześć kart rywali i sześć zwykłych nagród). Dwie pieczęcie z pierwszej trójki otwierają kolejną trójkę; licznik pomija Mimi i Lunę. Wszystkie 720 kolejności sześciu środkowych rywali sprawdza test progów.
 
@@ -68,7 +68,7 @@ Próbę obrazu, obrotu z wybraną kartą i obu sposobów wyjścia z pełnego ekr
 
 Po zwycięstwie nad Mimi można odwiedzić Bubu w Miodowym Lesie. Zapowiedź wyjaśnia, że Bubu gromadzi przyjaciół przy jednym źródle. Przy dwóch stworzeniach pojawia się wzór plastra miodu; czytnik ekranu otrzymuje nazwę źródła i liczebność grupy. Sygnał znika, gdy zostaje mniej niż dwóch przyjaciół. To sygnał dla Emi, że może walczyć o pozostałe źródła. Gdy grupa zajmie trzy miejsca, Bubu zaczyna kolejną. Zasady punktowania pozostają wspólne dla wszystkich krain.
 
-Test `node tests/dreambound-bubu.mjs URL` sprawdza zapowiedź i sygnał grupy w obu orientacjach tabletu. Jest to pierwszy krok D5, a nie ukończenie kolejnych światów; zrozumiałość taktyki i przyjemność z pojedynku wymagają jeszcze obserwacji dziecka. Zmiany D5 pozostają na gałęzi rozwojowej.
+Test `node tests/dreambound-bubu.mjs URL` sprawdza zapowiedź i sygnał grupy w obu orientacjach tabletu. D5 trafiło na GitHub Pages w rewizji `e589f74`. Zrozumiałość taktyki i przyjemność z pojedynku wymagają jeszcze obserwacji dziecka.
 
 ## D5 — taktyki pozostałych rywali
 

@@ -12,7 +12,7 @@
 - D2: interfejs i dostępność na tablecie, bez presji czasu.
 - D3: pojedynek z Mimi i obserwowany playtest, pomiar czasu 8–12 min.
 - D4: osiem krain, ośmiu przeciwników i 48 wzorów kart.
-- D6: przegląd całości, balansu i wniosków z playtestu.
-- D5: kolejne światy po przeglądzie D6.
+- D5: taktyki ośmiu rywali, zapowiedzi i podsumowania rund.
+- [D6](d6.md): narracja kart, przegląd kampanii, balansu i obsługi na tablecie.
 
-D4.0–D4.6: kampania i testy implementacyjne opisane w `contracts.md`, `cards.md` i `progress.md`. Rzeczywisty playtest dziecka oraz 36 nowych nagrań pozostają otwarte; publikacja wymaga osobnej decyzji.
+Po publikacji D6 zaobserwuj, czy dziecko po pojedynku samodzielnie odsłuchuje i wybiera nagrodę, dodaje ją do talii i wybiera kolejną krainę. Zmierz czas pojedynku bez pokazywania zegara w grze.

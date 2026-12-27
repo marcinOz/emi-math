@@ -1,3 +1,5 @@
+import { listenButton, muteButton } from "./listen-ui.ts";
+import { hasCardVoice } from "./voice-registry.ts";
 import { cardArt, spellAtlasSize } from "./art.ts";
 import type { CardId } from "./engine.ts";
 import { FIRST_REALMS, SECOND_REALMS } from "./campaign.ts";
@@ -94,23 +96,24 @@ export function renderRewardChoice(input: {
   const title = input.rewardName
     ? `${safe(input.rewardName)} ma dla Ciebie prezent`
     : "Prezent dla Ciebie";
+  const listening = (item: DisplayCardView) => hasCardVoice(item.id as CardId) ? listenButton(item.id, `Posłuchaj · ${item.name}`) : "";
   const choices = input.cards
     .map((item, index) =>
       input.revealed.has(index)
-        ? card(
+        ? `<div class="dbv-choice">${card(
             item,
             "data-reward-card",
             false,
             allRevealed,
             `is-revealed ${input.flipping?.has(index) ? "is-flipping" : ""}`,
-          )
+          )}${listening(item)}</div>`
         : `<button class="dbv-reveal-card" type="button" data-reward-reveal="${index}" aria-label="Odkryj kartę ${index + 1}"><img class="dbv-reveal-card__back" src="${safe(base)}dreambound/reward-back.webp" alt=""></button>`,
     )
     .join("");
   const detailView = detail
-    ? `<div class="dbv-reward-detail"><h2>Wybrana karta</h2><div class="dbv-reward-detail__card">${card(detail, "", true, false)}</div><p>Chcesz zabrać tę kartę do kolekcji?</p><div class="dbv-reward__controls"><button class="dbv-back" data-reward-detail-back type="button">← Wróć do porównania</button><button class="dbv-primary" data-reward-confirm type="button">Odbierz tę kartę</button></div></div>`
+    ? `<div class="dbv-reward-detail"><h2>Wybrana karta</h2><div class="dbv-reward-detail__card">${card(detail, "", true, false)}</div>${listening(detail)}<p>Chcesz zabrać tę kartę do kolekcji?</p><div class="dbv-reward__controls"><button class="dbv-back" data-reward-detail-back type="button">← Wróć do porównania</button><button class="dbv-primary" data-reward-confirm type="button">Odbierz tę kartę</button></div></div>`
     : `<h2>${allRevealed ? "Porównaj karty" : "Odkryj karty"}</h2><p class="dbv-copy">${allRevealed ? "Dotknij karty, żeby przyjrzeć się jej z bliska." : "Dotknij karty, żeby ją odwrócić."}</p><div class="dbv-choices">${choices}</div><div class="dbv-reward__controls">${allRevealed ? "" : `<button class="dbv-primary" data-reward-reveal-all type="button">Odkryj wszystkie</button>`}<button class="dbv-back" data-dream="back" type="button">← Odbierz później</button></div>`;
-  return `<section class="dbv-screen dbv-reward" aria-labelledby="dbv-reward-title"><div class="dbv-orbit" aria-hidden="true">✦　✧　✦</div><div class="dbv-panel"><img class="dbv-reward__chest" src="${safe(base)}dreambound/reward-chest.webp" alt=""><h1 id="dbv-reward-title">${title}</h1>${detail ? "" : prize}${detailView}<div class="dbv-feedback" data-reward-error role="status" aria-live="polite">${safe(input.error ?? "")}</div></div></section>`;
+  return `<section class="dbv-screen dbv-reward" aria-labelledby="dbv-reward-title"><div class="dbv-orbit" aria-hidden="true">✦　✧　✦</div><div class="dbv-panel"><img class="dbv-reward__chest" src="${safe(base)}dreambound/reward-chest.webp" alt=""><h1 id="dbv-reward-title">${title}</h1>${input.revealed.size ? `<div class="dbv-audio-tools">${muteButton()}</div>` : ""}${detail ? "" : prize}${detailView}<div class="dbv-feedback" data-reward-error role="status" aria-live="polite">${safe(input.error ?? "")}</div></div></section>`;
 }
 
 export function renderSwapPreview(input: {
@@ -121,7 +124,7 @@ export function renderSwapPreview(input: {
 }): string {
   const outgoing = input.outgoing;
   const current = outgoing.find((item) => item.id === input.selectedId);
-  return `<section class="dbv-screen dbv-swap" aria-labelledby="dbv-swap-title"><div class="dbv-panel"><p class="dbv-kicker">Twoja talia · ${input.deckSize ?? 16} kart</p><h1 id="dbv-swap-title">Zamień kartę w talii</h1><p class="dbv-copy">Wybierz jedną kartę z talii, którą chcesz zastąpić nową. Po zamianie talia nadal będzie miała ${input.deckSize ?? 16} kart.</p><div class="dbv-swap__preview"><div><small>Nowa karta</small>${card(input.incoming, "data-swap-in", true)}</div><span aria-hidden="true">⇄</span><div><small>Wybrana do zamiany</small>${current ? card(current, "data-swap-out", true) : `<div class="dbv-swap__empty">Wybierz kartę poniżej</div>`}</div></div><h2>Wybierz kartę z talii</h2><div class="dbv-swap__choices">${outgoing.map((item) => card(item, "data-swap-out", item.id === input.selectedId)).join("")}</div><div class="dbv-feedback" data-swap-error role="status" aria-live="polite"></div><div class="dbv-actions"><button class="dbv-back" data-swap-cancel type="button">Anuluj zamianę</button><button class="dbv-primary" data-swap-confirm type="button" ${current ? "" : "disabled"}>Potwierdź zamianę</button></div></div></section>`;
+  return `<section class="dbv-screen dbv-swap" aria-labelledby="dbv-swap-title"><div class="dbv-panel"><p class="dbv-kicker">Twoja talia · ${input.deckSize ?? 16} kart</p><h1 id="dbv-swap-title">Zamień kartę w talii</h1><div class="dbv-audio-tools">${muteButton()}</div><p class="dbv-copy">Wybierz jedną kartę z talii, którą chcesz zastąpić nową. Po zamianie talia nadal będzie miała ${input.deckSize ?? 16} kart.</p><div class="dbv-swap__preview"><div><small>Nowa karta</small>${card(input.incoming, "data-swap-in", true)}${hasCardVoice(input.incoming.id as CardId) ? listenButton(input.incoming.id, `Posłuchaj · ${input.incoming.name}`) : ""}</div><span aria-hidden="true">⇄</span><div><small>Wybrana do zamiany</small>${current ? card(current, "data-swap-out", true) : `<div class="dbv-swap__empty">Wybierz kartę poniżej</div>`}</div></div><h2>Wybierz kartę z talii</h2><div class="dbv-swap__choices">${outgoing.map((item) => card(item, "data-swap-out", item.id === input.selectedId)).join("")}</div><div class="dbv-feedback" data-swap-error role="status" aria-live="polite"></div><div class="dbv-actions"><button class="dbv-back" data-swap-cancel type="button">Anuluj zamianę</button><button class="dbv-primary" data-swap-confirm type="button" ${current ? "" : "disabled"}>Potwierdź zamianę</button></div></div></section>`;
 }
 
 const mapIcon: Record<string, string> = {

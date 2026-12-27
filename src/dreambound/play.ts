@@ -1,6 +1,7 @@
 import { FIRST_REALMS } from "./campaign.ts";
 import { cardArt, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
+import { listenButton, muteButton } from "./listen-ui.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import {
   CARDS,
@@ -95,6 +96,21 @@ export function createDreamboundPlay(
   save: (state: State) => Campaign | null,
   exit: () => void,
 ): () => void {
+  const bindListen = () => {
+    root.querySelectorAll<HTMLButtonElement>("[data-toggle-mute]").forEach((button) => {
+      button.onclick = () => {
+        setMuted(!isMuted());
+        button.setAttribute("aria-pressed", String(isMuted()));
+        button.textContent = isMuted() ? "Włącz dźwięk" : "Wycisz dźwięk";
+        root.querySelectorAll<HTMLButtonElement>("[data-listen]").forEach((listen) => {
+          listen.disabled = isMuted();
+        });
+      };
+    });
+    root.querySelectorAll<HTMLButtonElement>("[data-listen]").forEach((button) => {
+      button.onclick = () => speak(button.dataset["listen"] ?? "");
+    });
+  };
   const asset = (name: string) =>
     `url("${import.meta.env.BASE_URL}dreambound/${name}")`;
   root.style.setProperty("--dream-sky", asset("sky.webp"));
@@ -269,6 +285,7 @@ export function createDreamboundPlay(
       ...(view.detailId ? { detailId: view.detailId } : {}),
       ...(view.error ? { error: view.error } : {}),
     });
+    bindListen();
     root
       .querySelectorAll<HTMLButtonElement>("[data-reward-reveal]")
       .forEach((button) => {
@@ -392,6 +409,7 @@ export function createDreamboundPlay(
       deckSize: deck.length,
       ...(selected ? { selectedId: selected } : {}),
     });
+    bindListen();
     root.querySelector<HTMLElement>("[data-swap-error]")!.textContent = error;
     root
       .querySelectorAll<HTMLButtonElement>("[data-swap-out]")
@@ -509,8 +527,9 @@ export function createDreamboundPlay(
     );
     root.innerHTML = shell(
       "Pojedynki",
-      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div>${selectedOpponent !== "mimi" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true">${tacticIcons[selectedOpponent]}</span><div><strong>Taktyka ${names[selectedOpponent]}</strong><p>${tactics[selectedOpponent]}</p></div></aside>` : ""}<div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
+      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div><div class="dream-preview-audio">${listenButton("rounds", "Posłuchaj o rundach")}${muteButton()}</div>${selectedOpponent !== "mimi" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true">${tacticIcons[selectedOpponent]}</span><div><strong>Taktyka ${names[selectedOpponent]}</strong><p>${tactics[selectedOpponent]}</p></div></aside>` : ""}<div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
     );
+    bindListen();
     root.querySelector<HTMLButtonElement>('[data-dream="fight"]')!.onclick =
       () => {
         if (current && current.phase !== "finished")
@@ -649,7 +668,7 @@ export function createDreamboundPlay(
     }
     const modal = root.querySelector<HTMLElement>(".dream-inspect")!;
     modal.hidden = false;
-    modal.innerHTML = `<div class="dream-inspect__panel ${campaign.golden.includes(id) ? "dream-golden" : ""}" role="dialog" aria-modal="true" aria-label="${names[id]}"><button class="dream-inspect__close" aria-label="Zamknij">×</button>${image(id)}<h2>${names[id]}</h2><p>✦ ${CARDS[id].cost} many ${CARDS[id].power !== undefined ? `· ${CARDS[id].power} mocy` : "· Zaklęcie"}</p><p>${effects[id]}</p>${id === "dragon" ? `<div class="dream-dragon-forms">${[4, 8, 9].map((n, i) => `<div>${image(id, n)}<small>${["0–4", "5–9", "10+"][i]} mocy</small></div>`).join("")}</div>` : ""}${!hasCardVoice(id) ? "" : `<button class="dream-inspect__listen">🔊 Posłuchaj</button>`}<button class="dream-inspect__mute">${isMuted() ? "Włącz dźwięk" : "Wycisz dźwięk"}</button></div>`;
+    modal.innerHTML = `<div class="dream-inspect__panel ${campaign.golden.includes(id) ? "dream-golden" : ""}" role="dialog" aria-modal="true" aria-label="${names[id]}"><button class="dream-inspect__close" aria-label="Zamknij">×</button><div class="dream-inspect__artframe">${image(id)}</div><h2>${names[id]}</h2><p>✦ ${CARDS[id].cost} many ${CARDS[id].power !== undefined ? `· ${CARDS[id].power} mocy` : "· Zaklęcie"}</p><p>${effects[id]}</p>${id === "dragon" ? `<div class="dream-dragon-forms">${[4, 8, 9].map((n, i) => `<div>${image(id, n)}<small>${["0–4", "5–9", "10+"][i]} mocy</small></div>`).join("")}</div>` : ""}<div class="dream-inspect__audio">${!hasCardVoice(id) ? "" : listenButton(id, "Posłuchaj")}<button class="dream-inspect__mute" data-toggle-mute aria-pressed="${isMuted()}">${isMuted() ? "Włącz dźwięk" : "Wycisz dźwięk"}</button></div></div>`;
     const close = () => {
       stopVoice();
       modal.hidden = true;
@@ -659,17 +678,7 @@ export function createDreamboundPlay(
     modal.onclick = (e) => {
       if (e.target === modal) close();
     };
-    modal
-      .querySelector<HTMLButtonElement>(".dream-inspect__listen")
-      ?.addEventListener("click", () => speak(id));
-    modal.querySelector<HTMLButtonElement>(".dream-inspect__mute")!.onclick = (
-      e,
-    ) => {
-      setMuted(!isMuted());
-      (e.currentTarget as HTMLButtonElement).textContent = isMuted()
-        ? "Włącz dźwięk"
-        : "Wycisz dźwięk";
-    };
+    bindListen();
   }
   menu();
   return () => {

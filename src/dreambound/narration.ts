@@ -1,7 +1,9 @@
 import { lessons } from "./lessons";
-import type { CardId } from "./engine";
+import { CARDS, type CardId } from "./engine";
+import { newLines } from "./card-lines.ts";
 
-const descriptions: Partial<Record<CardId, string>> = {
+const descriptions = {
+  ...newLines,
   bee: "Pszczoła. Kosztuje jeden kryształek many. Ma jeden punkt mocy.",
   chicken:
     "Kurczak. Kosztuje jeden kryształek i ma jeden punkt mocy. Po każdym liczeniu punktów jego moc rośnie o jeden.",
@@ -15,16 +17,13 @@ const descriptions: Partial<Record<CardId, string>> = {
   bear: "Niedźwiedź. Kosztuje cztery kryształki many i ma aż sześć punktów mocy!",
   apple:
     "Jabłko. Za jeden kryształek many dodaje dwa punkty mocy twojemu przyjacielowi.",
-  snowflake:
-    "Śnieżynka. Za dwa kryształki odbiera dwa punkty mocy stworzeniu Mimi. Gdy moc spada do zera, stworzenie znika.",
   cake: "Tort. Kosztuje dwa kryształki. Rozdaj cztery punkty mocy. Możesz kilka razy dotknąć tego samego przyjaciela.",
   mirror:
     "Lustro. Kosztuje trzy kryształki. Dodaje przyjacielowi tyle mocy, ile miał na początku.",
-};
+} satisfies Record<CardId | "moon", string>;
 export const lines: Record<string, string> = {
   ...descriptions,
   ...{
-    moon: "Księżyc. Tu porównujemy sumę mocy twoich przyjaciół z mocą drużyny Mimi.",
     star: "Gwiazda. Po każdej stronie mogą tu stać trzy stworzenia. Dodaj ich moc.",
     sun: "Słońce. Wyższa suma mocy wygrywa. Przy remisie nikt nie dostaje punktu.",
     rounds:
@@ -35,9 +34,22 @@ export const lines: Record<string, string> = {
   ),
 };
 
-// A gesture can replace a cue immediately. Never leave a second player speaking.
+// A gesture replaces the current cue; sequence callbacks cannot revive an old cue.
 const voice = new Audio();
 let muted = false;
+let active: string | null = null;
+let generation = 0;
+function updateButtons() {
+  document.querySelectorAll<HTMLElement>("[data-listen]").forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset["listen"] === active),
+    );
+  });
+}
+export function isSpeaking(id: string) {
+  return active === id;
+}
 export function isMuted() {
   return muted;
 }
@@ -46,29 +58,47 @@ export function setMuted(value: boolean) {
   if (value) stopVoice();
 }
 export function stopVoice() {
+  generation++;
+  active = null;
   voice.onended = voice.onerror = null;
   voice.pause();
   voice.removeAttribute("src");
   voice.load();
+  updateButtons();
 }
 export function speak(id: string) {
+  if (Object.hasOwn(CARDS, id) && active === id) {
+    stopVoice();
+    return;
+  }
   speakSequence(id);
 }
 
 export function speakSequence(...ids: string[]) {
+  stopVoice();
   if (muted) return;
   const clips = ids.filter((id) => Object.hasOwn(lines, id));
+  const current = generation;
   function next() {
+    if (current !== generation) return;
     const id = clips.shift();
     if (!id || muted) {
+      active = null;
       voice.onended = voice.onerror = null;
+      updateButtons();
       return;
     }
-    voice.onended = voice.onerror = next;
+    active = id;
+    updateButtons();
+    let completed = false;
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      next();
+    };
+    voice.onended = voice.onerror = finish;
     voice.src = import.meta.env.BASE_URL + "dreambound/pl/" + id + ".mp3";
-    void voice.play().catch(() => {
-      /* The caption stays usable without playback. */
-    });
+    void voice.play().catch(finish);
   }
   next();
 }

@@ -1,5 +1,6 @@
 import { cardArt as cardArtUrl, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION } from "./catalog.ts";
+import { listenButton, listenIconButton } from "./listen-ui.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
 import "./score-recap.css";
@@ -86,7 +87,7 @@ export function mountBoard(
 ): () => void {
   let state = initial;
   const opponentName = () => names[state.opponent ?? "mimi"];
-  const speak = (id: string) => { if ((state.opponent ?? "mimi") === "mimi" || !["snowflake", "moon"].includes(id)) rawSpeak(id); };
+  const speak = rawSpeak;
   const effect = (id: CardId) => effects[id].replaceAll("Mimi", opponentName());
   let selected: number | null = null;
   let cakeTargets: Target[] = [];
@@ -354,7 +355,7 @@ export function mountBoard(
           ]!.reduce((n, c) => n + c.power, 0);
           const lead =
             sum === otherSum ? "remis" : sum > otherSum ? "przewaga" : "za";
-          return `<div class="db-source${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? " db-source--honey" : ""}" ${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? `role="group" aria-label="${laneNames[l] || "Źródło"}: grupa Bubu, ${lane.length} stworzenia"` : ""} data-testid="lane-${p}-${l}"><div class="db-sourcehead"><span class="icon">${laneIcons[l] || "✧"}</span><span class="label">${laneNames[l] || "Źródło"}</span><b class="power" aria-label="Moc na źródle: ${sum}">MOC ${sum}</b><span class="db-lanelead ${lead}" aria-label="${lead === "remis" ? `Remis między Emi i ${opponentName()}` : lead === "przewaga" ? `Przewaga ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}` : `Mniejsza moc ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}`}">${lead === "remis" ? "=" : lead === "przewaga" ? "↑" : "↓"}</span><button type="button" class="db-listena" ${l === 0 && (state.opponent ?? "mimi") !== "mimi" ? "hidden" : ""} data-listen-lane="${l}" aria-label="Słuchaj o ${laneNames[l] || "źródle"}">🔊</button></div><div class="db-sockets">${Array.from(
+          return `<div class="db-source${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? " db-source--honey" : ""}" ${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? `role="group" aria-label="${laneNames[l] || "Źródło"}: grupa Bubu, ${lane.length} stworzenia"` : ""} data-testid="lane-${p}-${l}"><div class="db-sourcehead"><span class="icon">${laneIcons[l] || "✧"}</span><span class="label">${laneNames[l] || "Źródło"}</span><b class="power" aria-label="Moc na źródle: ${sum}">MOC ${sum}</b><span class="db-lanelead ${lead}" aria-label="${lead === "remis" ? `Remis między Emi i ${opponentName()}` : lead === "przewaga" ? `Przewaga ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}` : `Mniejsza moc ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}`}">${lead === "remis" ? "=" : lead === "przewaga" ? "↑" : "↓"}</span>${listenIconButton(["moon", "star", "sun"][l] || "moon", `Słuchaj o źródle ${laneNames[l] || ""}`, `data-listen-lane="${l}"`)}</div><div class="db-sockets">${Array.from(
             { length: 3 },
             (_, i) => {
               const c = lane[i];
@@ -537,7 +538,7 @@ export function mountBoard(
       modal(
         `${names[card]} · koszt ${CARDS[card].cost}`,
         `<div class="db-inspect-card ${golden.includes(card) ? "db-golden" : ""}"><span class="db-inspect-art" style="${cardArt(card, spell, position)}"></span><p>${effect(card)}</p></div>`,
-        (!hasCardVoice(card) || (card === "snowflake" && (state.opponent ?? "mimi") !== "mimi")) ? "" : `<button class="db-action secondary" data-listen="${card}">🔊 Posłuchaj</button>`,
+        !hasCardVoice(card) ? "" : listenButton(card),
       );
       return;
     }
@@ -606,7 +607,7 @@ export function mountBoard(
         modal(
           `${names[c.card]} · siła ${c.power}`,
           `<p>${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]} na źródle ${laneNames[lane] || "Snu"}. ${effect(c.card)} ${c.shield ? "Tarcza jest aktywna." : ""} ${ability(c.card) === "move" && !c.moved ? "Stworzenie może jeszcze przeskoczyć do sąsiedniego źródła." : ""}</p>`,
-          (hasCardVoice(c.card) ? `<button class="db-action secondary" data-listen="${c.card}">🔊 Posłuchaj</button>` : "") +
+          (hasCardVoice(c.card) ? listenButton(c.card) : "") +
             (p === "emi"
               ? `<button class="db-action secondary" data-modal-retreat>Wycofaj stworzenie</button>${ability(c.card) === "move" && !c.moved ? '<button class="db-action" data-modal-move>Przesuń stworzenie</button>' : ""}`
               : ""),
