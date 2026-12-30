@@ -1,0 +1,74 @@
+/* Small engraved action symbols complement the illustrated cards and islands. */
+:is(.dream-menu, .dream-home, .dbv-screen, .db-board-app) button:is(
+  [data-dream="retry"], [data-dream="confirm"], [data-dream="cancel"],
+  [data-dream="save"], [data-dream="reset"], [data-dream="next-reward"],
+  [data-swap-incoming], [data-reward-confirm], [data-reward-reveal-all],
+  [data-swap-cancel], [data-swap-confirm], [data-toggle-mute],
+  [data-testid="exit"], [data-testid="end-turn"], [data-testid="rules"],
+  [data-testid="score-recap-continue"], [data-close-modal], [data-menu-exit],
+  [data-score-next], [data-result-exit], [data-modal-retreat], [data-modal-move],
+  [data-to-lane], [data-tutorial-next], [data-tutorial-skip], [data-tutorial-replay]
+)::before {
+  content: "";
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: .45em;
+  vertical-align: -.2em;
+  background-color: currentColor;
+  opacity: .9;
+  -webkit-mask: var(--db-action-icon) center / contain no-repeat;
+  mask: var(--db-action-icon) center / contain no-repeat;
+}
+:is(.dream-menu, .dream-home, .dbv-screen, .db-board-app) {
+  --db-icon-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M14 6l6 6-6 6'/%3E%3C/svg%3E");
+  --db-icon-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12H5m5-6-6 6 6 6'/%3E%3C/svg%3E");
+  --db-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12 3 3 5-6'/%3E%3C/svg%3E");
+  --db-icon-swap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4'/%3E%3C/svg%3E");
+  --db-icon-sparkle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3c.8 5 3 7.2 8 8-5 .8-7.2 3-8 8-.8-5-3-7.2-8-8 5-.8 7.2-3 8-8ZM19 16v4m-2-2h4'/%3E%3C/svg%3E");
+  --db-icon-sound: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9H4Zm12-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14'/%3E%3C/svg%3E");
+  --db-icon-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9H4Zm12 1 5 5m0-5-5 5'/%3E%3C/svg%3E");
+  --db-icon-book: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6c-2-2-5-2-9-1v13c4-1 7-1 9 1m0-13c2-2 5-2 9-1v13c-4-1-7-1-9 1m0-13v13'/%3E%3C/svg%3E");
+  --db-icon-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
+}
+:is([data-testid="end-turn"], [data-testid="score-recap-continue"], [data-score-next], [data-result-exit], [data-tutorial-next], [data-tutorial-skip], [data-to-lane]) { --db-action-icon: var(--db-icon-arrow); }
+:is([data-close-modal], [data-menu-exit], [data-modal-retreat], [data-swap-cancel], [data-dream="cancel"]) { --db-action-icon: var(--db-icon-back); }
+:is([data-dream="confirm"], [data-dream="save"], [data-reward-confirm], [data-swap-confirm]) { --db-action-icon: var(--db-icon-check); }
+:is([data-dream="retry"], [data-dream="reset"], [data-swap-incoming], [data-modal-move]) { --db-action-icon: var(--db-icon-swap); }
+:is([data-dream="next-reward"], [data-reward-reveal-all]) { --db-action-icon: var(--db-icon-sparkle); }
+[data-toggle-mute] { --db-action-icon: var(--db-icon-sound); }
+[data-toggle-mute][aria-pressed="true"] { --db-action-icon: var(--db-icon-muted); }
+[data-testid="rules"] { --db-action-icon: var(--db-icon-book); }
+[data-testid="exit"] { --db-action-icon: var(--db-icon-menu); }
+.dbv-screen button[data-dream="reward"]::before,
+.dbv-screen button.dbv-primary[data-dream="back"]::before,
+.dbv-result button.dbv-back[data-dream="back"]::before {
+  content: "";
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: .45em;
+  vertical-align: -.2em;
+  background: currentColor;
+  -webkit-mask: var(--db-icon-sparkle) center / contain no-repeat;
+  mask: var(--db-icon-sparkle) center / contain no-repeat;
+}
+.dbv-screen button.dbv-primary[data-dream="back"]::before,
+.dbv-result button.dbv-back[data-dream="back"]::before {
+  -webkit-mask-image: var(--db-icon-back);
+  mask-image: var(--db-icon-back);
+}
+
+[data-tutorial-replay] { --db-action-icon: var(--db-icon-sound); }
+
+/* In the three-column reward layout the card already names the speaker. */
+@media (max-width: 650px) {
+  .dbv-reward .dbv-choice > button.db-listen {
+    width: 56px;
+    min-width: 56px;
+    padding: 6px;
+  }
+  .dbv-reward .dbv-choice > .db-listen .db-listen__label {
+    display: none;
+  }
+}

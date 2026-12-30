@@ -21,6 +21,7 @@ import { effects } from "./guidance.ts";
 import { speak, stopVoice, setMuted, isMuted } from "./narration.ts";
 import { mountBoard } from "./board.ts";
 import "./play.css";
+import "./button-icons.css";
 import {
   renderRewardChoice,
   renderRewardNotice,

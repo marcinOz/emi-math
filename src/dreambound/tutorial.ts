@@ -89,7 +89,7 @@ export function createTutorialGuide(
     const panel = document.createElement("aside");
     panel.className = "db-tutorial";
     panel.setAttribute("aria-live", "polite");
-    panel.innerHTML = `<span class="db-tutorial-hand" aria-hidden="true">☝</span><div><b>Trening · ${Math.min(getState().round, 9)} / 9</b><p></p><div class="db-tutorial-actions">${s.wait ? "" : '<button type="button" data-tutorial-next>Dalej</button>'}<button type="button" data-tutorial-replay aria-label="Powtórz wskazówkę">🔊 Powtórz</button><button type="button" data-tutorial-skip>Pomiń wskazówki</button></div></div>`;
+    panel.innerHTML = `<span class="db-tutorial-hand" aria-hidden="true">☝</span><div><b>Trening · ${Math.min(getState().round, 9)} / 9</b><p></p><div class="db-tutorial-actions">${s.wait ? "" : '<button type="button" data-tutorial-next>Dalej</button>'}<button type="button" data-tutorial-replay aria-label="Powtórz wskazówkę">Powtórz</button><button type="button" data-tutorial-skip>Pomiń wskazówki</button></div></div>`;
     panel.querySelector("p")!.textContent = lessons[s.id] || "";
     panel
       .querySelector("[data-tutorial-next]")

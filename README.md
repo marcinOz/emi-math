@@ -15,7 +15,7 @@ Cztery autorskie światy 3D, w których matematyka jest częścią zabawy: pakow
 
 ## Jak grać
 
-Kod źródłowy zawiera nową Restaurację Emi. [Publiczna gra na GitHub Pages](https://marcinoz.github.io/emi-math/) korzysta z poprzedniego, oddzielnie opublikowanego buildu i może nadal pokazywać dawną kuchnię. Lokalny build nie publikuje zmian.
+Kod źródłowy zawiera Restaurację Emi i Dreambound. Docelowym miejscem publikacji jest Firebase Hosting. Lokalny build nie publikuje zmian.
 
 1. Otwórz grę na urządzeniu z WebGL 2. Wybierz lub utwórz zapis, dostosuj wygląd Emi i przejdź z wyspy do kuchni.
 2. Dotknij pandy, a potem kasy. Panda zamawia dwa bao mango i jedno jagodowe. Menu pokazuje ceny 2, 3 i 5 monet. Dodawaj monety w kasie i sprawdź cenę. Pomyłkę można poprawić.
@@ -50,13 +50,11 @@ Otwórz adres podany przez Vite, zwykle `http://localhost:5173/`. Tryb dev nie r
 | [Projekt restauracji](docs/restaurant-design.md)          | Pętla obsługi gościa i zasady zabawy.                                                    |
 | [Kontrakt restauracji](docs/restaurant-architecture.md)   | Stan, akcje, spójność przedmiotów i zapisu.                                              |
 | [Architektura i rozszerzanie misji](docs/architektura.md) | TypeScript, reguły restauracji, zapis, Three.js i zasoby.                                |
-| [Budowanie i wydawanie](docs/wydania.md)                  | Odtworzenie pakietów, wydanie na GitHub Pages, wycofanie wersji i plan Firebase Hosting. |
+| [Budowanie i wydawanie](docs/wydania.md)                  | Budowanie, publikacja na Firebase Hosting i sprawdzenie wdrożenia. |
 | [Prywatność](docs/prywatnosc.md)                          | Co gra robi dziś i zasady ewentualnego lokalnego zapisu.                                 |
 
 ## Co zawiera to repozytorium
 
-Repozytorium zawiera **źródła, dokumentację i osobny statyczny build GitHub Pages**. Build w korzeniu przedstawia poprzednią wersję kuchni, dopóki nowa wersja nie zostanie przygotowana i opublikowana. [Kod i szablon wejściowy Vite](src/) oraz [zasoby źródłowe](public/) są oddzielone od gotowej gry. Główny `index.html`, `assets/`, `voice/`, `sw.js` i pozostałe pliki wydania w korzeniu obsługują publiczną grę. Lokalna kompilacja zapisuje wynik wyłącznie do ignorowanych `dist/` lub `dist-pages/`; nie podmienia wdrożenia.
+Repozytorium zawiera **źródła, dokumentację i starsze pliki statycznego wydania**. [Kod i szablon wejściowy Vite](src/) oraz [zasoby źródłowe](public/) służą do przygotowania bieżącej aplikacji. Lokalny build zapisuje wynik do ignorowanego katalogu `dist/`; pliki w korzeniu nie są źródłem wdrożenia Firebase.
 
-Do pracy ze źródłami służą [testy](tests/), [narzędzia](tools/), `package.json`, blokada zależności i konfiguracje TypeScript oraz Vite. [Instrukcja wydawania](docs/wydania.md#github-pages-bieżący-sposób-publikacji) wyjaśnia, kiedy i jak podmienić pliki opublikowanego buildu.
-
-Źródła zawierają nową restaurację. Pozostałe krainy i rozwinięcia restauracji są planem. Gra zapisuje lokalnie wygląd, pamiątki, ukończenia i saldo. [Licencje dołączonych bibliotek i fontów](licenses.txt).
+Po wypchnięciu na `main` workflow GitHub Actions buduje aplikację i wdraża `dist/` na Firebase Hosting. GitHub Pages jest wyłączony. [Instrukcja wydawania](docs/wydania.md) opisuje wymaganą konfigurację i weryfikację wdrożenia.
