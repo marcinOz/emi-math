@@ -253,15 +253,15 @@ const mapNode = (
       ? "Zbierz 4 pieczęcie z 6"
       : "Pokonaj dwoje z pierwszej trójki: Bubu, Piko, Yuki";
   const state = opponent.defeated
-    ? "✓ Zdobyta"
+    ? "Wygrana"
     : opponent.open
       ? "✦ Otwarta"
       : "🔒 Zamknięta";
   const action = opponent.open ? "data-map-start" : "data-map-locked";
   const label = opponent.open
-    ? `${opponent.defeated ? "Rewanż z" : "Pojedynek z"} ${opponent.name}, ${opponent.region}`
+    ? `${opponent.defeated ? "Wygrana. Rewanż z" : "Pojedynek z"} ${opponent.name}, ${opponent.region}`
     : `${opponent.name}, zamknięta kraina. ${condition}`;
-  return `<div class="dbv-map__place ${opponent.open ? "is-open" : "is-locked"} ${opponent.defeated ? "is-defeated" : ""}" style="--x:${x}%;--y:${y}%;--tx:${tx}%;--ty:${ty}%"><button class="dbv-map__location" type="button" ${action}="${safe(opponent.id)}" aria-label="${safe(label)}"><img class="dbv-map__island" src="${safe(baseUrl)}dreambound/island-${safe(opponent.id)}.webp" alt="" draggable="false"><span class="dbv-map__label">${portrait}<span class="dbv-map__copy"><b>${safe(opponent.name)}</b><small>${safe(opponent.region)}</small><span class="dbv-map__state">${safe(state)}</span></span></span></button></div>`;
+  return `<div class="dbv-map__place ${opponent.open ? "is-open" : "is-locked"} ${opponent.defeated ? "is-defeated" : ""}" style="--x:${x}%;--y:${y}%;--tx:${tx}%;--ty:${ty}%"><button class="dbv-map__location" type="button" ${action}="${safe(opponent.id)}" aria-label="${safe(label)}"><img class="dbv-map__island" src="${safe(baseUrl)}dreambound/island-${safe(opponent.id)}.webp" alt="" draggable="false"><span class="dbv-map__label">${portrait}${opponent.defeated ? `<img class="dbv-map__victory" src="${safe(baseUrl)}dreambound/victory-medal.webp" alt="" aria-hidden="true">` : ""}<span class="dbv-map__copy"><b>${safe(opponent.name)}</b><small>${safe(opponent.region)}</small><span class="dbv-map__state">${safe(state)}</span></span></span></button></div>`;
 };
 
 export function renderMimiMap(input: {

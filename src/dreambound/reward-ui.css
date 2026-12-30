@@ -1204,3 +1204,25 @@
   vertical-align: middle;
   background: url('./spell-emblem.webp') center / contain no-repeat;
 }
+
+/* A victory medal sits on the portrait without covering the island or its name. */
+.dbv-map__victory {
+  position: absolute;
+  z-index: 1;
+  left: -7px;
+  top: -13px;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #24172bcc);
+  pointer-events: none;
+}
+.is-defeated .dbv-map__label {
+  border-color: #ffda83;
+  background: linear-gradient(110deg, #55402dea, #29213fee 65%);
+  box-shadow: 0 0 14px #f7c75a88, 0 4px 15px #10102399;
+}
+.is-defeated .dbv-map__state { color: #ffe29a; font-weight: 900; }
+@media (orientation: portrait), (max-width: 650px) {
+  .dbv-map__victory { left: -6px; top: -12px; width: 30px; height: 30px; }
+}
