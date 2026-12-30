@@ -103,10 +103,9 @@ try {
           assert.equal(await page.locator('.dbv-reward-detail .dbv-card.is-gold').count(), 1);
           await snap('reward-detail');
           await page.locator('[data-reward-confirm]').tap();
-          await page.locator('[data-swap-incoming=bubu]').tap();
-          assert.equal(await page.locator('[data-swap-in].is-gold').count(), 1);
-          assert.ok(await page.locator('.dbv-swap__choices .is-gold').count() > 0);
-          await snap('swap');
+          assert.equal(await page.locator('[data-inspect=bubu]').count(), 1);
+          assert.ok(await page.locator('.dream-collection .dream-golden').count() > 0);
+          await snap('deck');
         }
       } finally { await context.close(); }
     }

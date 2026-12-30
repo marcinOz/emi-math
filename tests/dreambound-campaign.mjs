@@ -43,19 +43,41 @@ const chosen = await page
   .getAttribute("data-reward-card");
 await page.locator("[data-reward-card]").first().click();
 await page.locator("[data-reward-confirm]").click();
-await page.locator(`[data-swap-incoming="${chosen}"]`).click();
-await page.locator("[data-swap-out=bee]").last().click();
-await page.locator("[data-swap-confirm]").click();
+assert.equal(await page.locator('.dream-deck-list').count(), 1);
+const rewardDeckTitle = await page.locator('.dream-menu h1').innerText();
+const rewardDeckListTitle = await page.locator('.dream-deck-list h2').innerText();
+await page.locator('[data-remove="bee"]').click();
+await page.locator(`[data-add="${chosen}"]`).click();
+await page.locator('[data-dream="save"]').click();
 await page.reload();
 assert.equal(await page.locator("[data-dream=reward]").count(), 0);
 await page.locator("[data-dream=atlas]").click();
 assert.match(await page.locator("body").innerText(), /14\/48/);
 await page.locator("[data-dream=back]").last().click();
 await page.locator("[data-dream=deck]").click();
+assert.equal(await page.locator(".dream-menu h1").innerText(), rewardDeckTitle);
+assert.equal(await page.locator(".dream-deck-list h2").innerText(), rewardDeckListTitle);
+assert.match(await page.locator("[data-inspect=bee]").innerText(), /1\/2/);
 assert.match(
   await page.locator(`[data-inspect="${chosen}"]`).innerText(),
   /1\/2/,
 );
+await page.locator('[data-dream="back"]').last().click();
+await page.locator('[data-dream="duels"]').click();
+await page.locator('[data-map-start]').first().click();
+await page.locator('[data-dream="fight"]').click();
+await page.locator('[data-testid="phase"]').waitFor();
+const duelCards = await page.evaluate(() => {
+  const book = JSON.parse(localStorage.getItem("kuchnia-bao:slots"));
+  const slot = book.slots[book.activeSlot];
+  return {
+    saved: slot.dreamboundDeck,
+    actual: [...slot.dreambound.players.emi.deck, ...slot.dreambound.players.emi.hand],
+  };
+});
+assert.deepEqual([...duelCards.actual].sort(), [...duelCards.saved].sort());
+assert.equal(duelCards.actual.filter((id) => id === chosen).length, 1);
+assert.equal(duelCards.actual.filter((id) => id === "bee").length, 1);
 assert.deepEqual(errors, []);
 console.log(
   "Campaign reload, choice, 14/48, no double reward and deck swap passed",

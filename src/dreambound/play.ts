@@ -25,7 +25,6 @@ import {
   renderRewardChoice,
   renderRewardNotice,
   renderMimiMap,
-  renderSwapPreview,
   type DisplayCardView,
 } from "./reward-ui.ts";
 import {
@@ -411,11 +410,11 @@ export function createDreamboundPlay(
         if (next !== campaign && saveCampaign(next)) {
           campaign = next;
           rewardView = null;
-          rewardCollected(
-            id,
-            pending.signature ? pending.opponent : null,
-            Boolean(pending.gold),
-          );
+          draft = [...deck];
+          type = "all";
+          mana = "all";
+          deckError = false;
+          collection(true);
         } else {
           view.error = "Nie udało się zapisać prezentu. Spróbuj ponownie.";
           reward(new Set(), "[data-reward-confirm]");
@@ -425,77 +424,6 @@ export function createDreamboundPlay(
       .querySelector<HTMLButtonElement>('[data-dream="back"]')
       ?.addEventListener("click", menu);
     if (focusSelector) root.querySelector<HTMLElement>(focusSelector)?.focus();
-  }
-  function rewardCollected(
-    id: CardId,
-    opponent: OpponentId | null,
-    gold: boolean,
-  ) {
-    clear();
-    const candidates = [
-      ...new Set([
-        ...(!gold || !deck.includes(id) ? [id] : []),
-        ...(opponent && campaign.owned.includes(opponent) ? [opponent] : []),
-      ]),
-    ];
-    root.innerHTML = shell(
-      "Prezent jest Twój!",
-      `<p>${gold ? "Złota karta jest w kolekcji." : "Karta jest w kolekcji."} ${candidates.length ? "Możesz teraz zamienić jedną kartę w talii." : "Twoja talia już zawiera tę kartę."}</p><div class="dream-menu__actions">${candidates.map((card) => `<button data-swap-incoming="${card}">Zamień w talii: ${names[card]}</button>`).join("")}${campaign.pending.length ? '<button data-dream="next-reward">Odbierz kolejny prezent</button>' : ""}<button data-dream="back">← Wróć do menu</button></div>`,
-    );
-    root.querySelector<HTMLButtonElement>('[data-dream="next-reward"]')?.addEventListener("click", () => reward());
-    root
-      .querySelectorAll<HTMLButtonElement>("[data-swap-incoming]")
-      .forEach(
-        (button) =>
-          (button.onclick = () =>
-            swap(button.dataset["swapIncoming"] as CardId)),
-      );
-    root.querySelector<HTMLButtonElement>('[data-dream="back"]')!.onclick =
-      menu;
-  }
-  function swap(incoming: CardId, selected?: CardId, error = "") {
-    clear();
-    const outgoing = [...new Set(deck)].filter((id) => {
-      if (id === incoming) return false;
-      const candidate = [...deck];
-      candidate[candidate.indexOf(id)] = incoming;
-      return isValidDeck(candidate);
-    });
-    root.innerHTML = renderSwapPreview({
-      incoming: viewCard(incoming, campaign.golden.includes(incoming)),
-      outgoing: outgoing.map((id) =>
-        viewCard(id, campaign.golden.includes(id)),
-      ),
-      deckSize: deck.length,
-      ...(selected ? { selectedId: selected } : {}),
-    });
-    bindListen();
-    root.querySelector<HTMLElement>("[data-swap-error]")!.textContent = error;
-    root
-      .querySelectorAll<HTMLButtonElement>("[data-swap-out]")
-      .forEach(
-        (button) =>
-          (button.onclick = () =>
-            swap(incoming, button.dataset["swapOut"] as CardId)),
-      );
-    root.querySelector<HTMLButtonElement>("[data-swap-cancel]")!.onclick = menu;
-    root.querySelector<HTMLButtonElement>("[data-swap-confirm]")!.onclick =
-      () => {
-        if (!selected || !campaign.owned.includes(incoming)) return;
-        const next = [...deck];
-        next[next.indexOf(selected)] = incoming;
-        const problems = deckProblems(next);
-        if (problems.length)
-          return swap(incoming, selected, problems.join(" "));
-        if (!saveDeck(next))
-          return swap(
-            incoming,
-            selected,
-            "Nie udało się zapisać talii. Spróbuj ponownie.",
-          );
-        deck = next;
-        menu();
-      };
   }
   function map() {
     clear();

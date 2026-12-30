@@ -140,9 +140,9 @@ try {
       assert.equal(await page.locator("[data-reward-card]").count(), 3);
       await page.locator("[data-reward-card]").first().click();
       await page.locator("[data-reward-confirm]").click();
-      await page.locator(`[data-swap-incoming="${chosen}"]`).tap();
-      await page.locator("[data-swap-out]").first().tap();
-      await page.locator("[data-swap-confirm]").tap();
+      await page.locator('[data-remove="bee"]').tap();
+      await page.locator(`[data-add="${chosen}"]`).tap();
+      await page.locator('[data-dream="save"]').tap();
       await page.reload();
       const progress = await page.evaluate(() => {
         const b = JSON.parse(localStorage.getItem("kuchnia-bao:slots"));
