@@ -14,8 +14,8 @@ try {
   await page.locator('[data-dream="fight"]').tap();
   const table = page.locator(".db-board");
   const art = await table.evaluate(el => getComputedStyle(el).backgroundImage.match(/url\("(.*?)"\)/)?.[1]);
-  assert(art?.includes("observatory-table"), "The first opponent should use the observatory");
-  assert((await page.request.get(art)).ok(), "The observatory painting should load");
+  assert(art?.includes("board-mimi"), "The first opponent should use the candy hills");
+  assert((await page.request.get(art)).ok(), "The island painting should load");
   const toggle = page.getByTestId("fullscreen");
   await toggle.tap();
   await page.waitForFunction(() => document.fullscreenElement?.id === "dreambound" && document.querySelector(".db-fullscreen")?.getAttribute("aria-pressed") === "true");
@@ -32,13 +32,14 @@ try {
   assert.equal(await page.getByTestId("card-0").getAttribute("aria-pressed"), "true");
   await toggle.tap();
   await page.getByTestId("exit").tap();
+  await page.locator("[data-menu-exit]").tap();
   await page.locator('[data-dream="resume"]').waitFor();
   assert.equal(await page.evaluate(() => document.fullscreenElement?.id), "dreambound", "Menu should preserve fullscreen");
   await page.locator('[data-dream="resume"]').tap();
   assert.equal(await page.getByTestId("fullscreen").getAttribute("aria-pressed"), "true");
   await page.getByTestId("fullscreen").tap();
   await page.waitForFunction(() => !document.fullscreenElement);
-  console.log("The observatory painting, fullscreen controls, rotation and card selection passed.");
+  console.log("The island painting, fullscreen controls, rotation and card selection passed.");
 } finally {
   await browser.close();
 }

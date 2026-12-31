@@ -1247,3 +1247,42 @@
     display: none;
   }
 }
+
+/* The second chapter has ten places and two independent branches. */
+.dbv-map--night .dbv-map__canvas { min-width: 1200px; min-height: 440px; }
+.dbv-map--night .dbv-map__panel { overflow-x: auto; }
+.dbv-map--night .dbv-map__place { width: 11%; height: 34%; }
+.dbv-map--night .dbv-map__copy > b { font-size: clamp(13px, 1.15vw, 17px); }
+.dbv-map--night .dbv-map__copy small, .dbv-map--night .dbv-map__state { font-size: 10px; }
+.dbv-map--night .dbv-map__portrait { width: 34px; height: 34px; }
+.dbv-night-locked { display: grid; min-height: 55dvh; place-content: center; padding: 2rem; color: #fff5dc; text-align: center; text-shadow: 0 2px 6px #17132d; }
+.dbv-night-locked span { font-size: 5rem; }
+.dbv-night-locked h2 { font-size: 2rem; }
+.dbv-night-locked p { max-width: 30rem; font-size: 1.2rem; }
+.dbv-map__chapter-button { min-height: 48px; border: 1px solid #e8cc92; border-radius: 24px; padding: 8px 18px; color: #fff5dc; background: #28233edb; font: inherit; font-weight: 800; cursor: pointer; }
+.dbv-map__chapter-button:focus-visible { outline: 3px solid #fff0ae; outline-offset: 3px; }
+@media (orientation: portrait) {
+  .dbv-map--night .dbv-map__canvas { min-width: 0; height: 1250px; min-height: 1250px; }
+  .dbv-map--night .dbv-map__place { width: 44%; height: 9%; }
+  .dbv-map--night .dbv-map__copy > b { font-size: 14px; }
+}
+.dbv-map.dbv-map--night {
+  background: #101638 var(--map-sky) center / cover fixed;
+}
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1280px) {
+  .dbv-map--night .dbv-map__canvas { min-width: 0; }
+  .dbv-map--night .dbv-map__label {
+    left: 0; right: 0; padding: 5px 2px; border-radius: 17px;
+    justify-content: center; text-align: center;
+  }
+  .dbv-map--night .dbv-map__portrait { display: none; }
+  .dbv-map--night .dbv-map__copy > b { font-size: clamp(11px,1.3vw,15px); }
+}
+@media (orientation: portrait), (max-width: 650px) {
+  .dbv-map--night .dbv-map__canvas { min-width: 0; min-height: 800px; height: calc(100dvh - 170px); }
+  .dbv-map--night .dbv-map__place { width: 46%; height: 10%; }
+  .dbv-map--night .dbv-map__island { inset: 0 auto 0 0; width: 35%; height: 100%; }
+  .dbv-map--night .dbv-map__label { left: 32%; top: 50%; bottom: auto; transform: translateY(-50%); border-radius: 18px; }
+  .dbv-map--night .dbv-map__portrait { display:none; }
+  .dbv-map--night .dbv-map__copy { margin: auto; text-align: center; }
+}

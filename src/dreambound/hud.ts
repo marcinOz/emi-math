@@ -1,5 +1,5 @@
 import { listenIconButton } from "./listen-ui.ts";
-import { EXPANSION } from "./catalog";
+import { EXPANSION, NIGHT_CARDS } from "./catalog";
 import { manaStatus, type State } from "./engine";
 
 const esc = (value: string) =>
@@ -25,7 +25,7 @@ export function topHud(state: State): string {
   return `<span class="db-pill db-phase-pill" data-testid="phase">${phaseLabel(state)}</span><span class="db-pill db-round-pill" data-testid="round"><small>RUNDA</small><b>${round}</b>${state.phase === "tiebreak" ? '<small class="db-overtime">+1 DOGRYWKA</small>' : ""}</span>`;
 }
 
-const opponentName = (state: State) => state.opponent && state.opponent !== "mimi" ? EXPANSION[state.opponent].name : "Mimi";
+const opponentName = (state: State) => state.opponent && state.opponent !== "mimi" ? { ...EXPANSION, ...NIGHT_CARDS }[state.opponent].name : "Mimi";
 
 export function middleHud(state: State): string {
   const active =

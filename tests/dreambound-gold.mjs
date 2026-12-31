@@ -9,7 +9,7 @@ import { newCampaign } from '../src/dreambound/campaign.ts';
 const output = fileURLToPath(new URL('../../D41-review/', import.meta.url));
 await mkdir(output, { recursive: true });
 const ids = Object.keys(CARDS);
-assert.equal(ids.length, 48);
+assert.equal(ids.length, 78);
 const baseline = new Map();
 const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
 try {
@@ -44,7 +44,7 @@ try {
         }, { state, campaign });
         await page.reload();
         await page.locator('[data-dream=atlas]').tap();
-        assert.equal(await page.locator('.dream-collection__card.dream-golden').count(), gold ? 48 : 0);
+        assert.equal(await page.locator('.dream-collection__card.dream-golden').count(), gold ? 78 : 0);
         await snap('atlas');
         for (const id of ids) {
           await page.locator(`[data-inspect="${id}"]`).tap();
@@ -61,7 +61,7 @@ try {
         }
         await page.locator('[data-dream=back]').last().tap();
         await page.locator('[data-dream=deck]').tap();
-        assert.equal(await page.locator('.dream-collection__card.dream-golden').count(), gold ? 48 : 0);
+        assert.equal(await page.locator('.dream-collection__card.dream-golden').count(), gold ? 78 : 0);
         await snap('deck');
         await page.locator('[data-inspect=bubu]').tap();
         assert.equal(await page.locator('.dream-inspect__panel.dream-golden').count(), gold ? 1 : 0);
@@ -110,5 +110,5 @@ try {
       } finally { await context.close(); }
     }
   }
-  console.log('Gold regression passed for 48 cards in both orientations.');
+  console.log('Gold regression passed for 78 cards in both orientations.');
 } finally { await browser.close(); }

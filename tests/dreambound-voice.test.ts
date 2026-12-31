@@ -23,8 +23,8 @@ test("every voiced lesson, card and source has a bundled Polish recording", () =
   }
 });
 
-test("all 48 cards have a registered recording and new text is nonempty", () => {
-  assert.equal(Object.keys(CARDS).length, 48);
+test("all 78 cards have a registered recording and new text is nonempty", () => {
+  assert.equal(Object.keys(CARDS).length, 78);
   for (const id of Object.keys(CARDS) as (keyof typeof CARDS)[]) {
     assert.equal(hasCardVoice(id), true, id);
   }

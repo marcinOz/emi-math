@@ -1,9 +1,11 @@
+import { nightLines, nightCues } from "./night-lines.ts";
 import { lessons } from "./lessons";
 import { CARDS, type CardId } from "./engine";
 import { newLines } from "./card-lines.ts";
 
 const descriptions = {
   ...newLines,
+  ...nightLines,
   bee: "Pszczoła. Kosztuje jeden kryształek many. Ma jeden punkt mocy.",
   chicken:
     "Kurczak. Kosztuje jeden kryształek i ma jeden punkt mocy. Po każdym liczeniu punktów jego moc rośnie o jeden.",
@@ -23,6 +25,7 @@ const descriptions = {
 } satisfies Record<CardId | "moon", string>;
 export const lines: Record<string, string> = {
   ...descriptions,
+  ...nightCues,
   ...{
     star: "Gwiazda. Po każdej stronie mogą tu stać trzy stworzenia. Dodaj ich moc.",
     sun: "Słońce. Wyższa suma mocy wygrywa. Przy remisie nikt nie dostaje punktu.",

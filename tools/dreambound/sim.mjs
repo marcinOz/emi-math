@@ -288,58 +288,75 @@ export async function campaignBatch(n = 30) {
     cooperation: STARTER_DECK.map((id, i) =>
       i === 6 ? "mimi" : i === 7 ? "bubu" : id,
     ),
-    magic: STARTER_DECK.map((id, i) =>
-      i === 4 ? "starlight" : i === 5 ? "aura" : id,
+    movement: STARTER_DECK.map((id, i) =>
+      i === 4 ? "piko" : i === 5 ? "cloud" : id,
+    ),
+    sparks: STARTER_DECK.map((id, i) =>
+      i === 0 || i === 12 ? "swietlik" : i === 1 || i === 3 ? "cma" : id,
     ),
   };
   const report = [];
   for (const opponent of OPPONENT_IDS)
-    for (const [deckName, deck] of Object.entries(variants)) {
-      const row = {
-        opponent,
-        deck: deckName,
-        games: n,
-        win: 0,
-        loss: 0,
-        shared: 0,
-        actions: 0,
-        turns: 0,
-        noPlayTurns: 0,
-        minMargin: Infinity,
-        maxMargin: -Infinity,
-      };
-      for (let seed = 1; seed <= n; seed++) {
-        let state = createDuel(seed, deck, opponent),
-          steps = 0,
-          actionsThisTurn = 0;
-        while (state.phase !== "finished" && steps++ < 500) {
-          const choices = legalActions(state, state.currentPlayer);
-          const action = chooseAiAction(state, (seed * 997 + steps) >>> 0);
-          if (!action) throw new Error("No action");
-          if (action.type === "end") {
-            row.turns++;
-            if (!actionsThisTurn) row.noPlayTurns++;
+    for (const difficulty of ["easy", "medium", "high"])
+      for (const [deckName, deck] of Object.entries(variants)) {
+        const row = {
+          opponent,
+          difficulty,
+          deck: deckName,
+          games: n,
+          win: 0,
+          loss: 0,
+          shared: 0,
+          actions: 0,
+          turns: 0,
+          noPlayTurns: 0,
+          sparksConsumed: 0,
+          minMargin: Infinity,
+          maxMargin: -Infinity,
+        };
+        for (let seed = 1; seed <= n; seed++) {
+          let state = createDuel(seed, deck, opponent, difficulty),
+            steps = 0,
             actionsThisTurn = 0;
-          } else if (action.type === "play" || action.type === "move")
-            actionsThisTurn++;
-          row.actions++;
-          state = reduceDuel(state, action).state;
+          while (state.phase !== "finished" && steps++ < 500) {
+            const choices = legalActions(state, state.currentPlayer);
+            const view =
+              state.currentPlayer === "emi"
+                ? { ...state, difficulty: "high" }
+                : state;
+            const action = chooseAiAction(view, (seed * 997 + steps) >>> 0);
+            if (!action) throw new Error("No action");
+            if (action.type === "end") {
+              row.turns++;
+              if (!actionsThisTurn) row.noPlayTurns++;
+              actionsThisTurn = 0;
+            } else if (action.type === "play" || action.type === "move")
+              actionsThisTurn++;
+            row.actions++;
+            const beforeSparks =
+              state.sparks?.[state.currentPlayer]?.filter(Boolean).length ?? 0;
+            const after = reduceDuel(state, action).state;
+            const afterSparks =
+              after.sparks?.[state.currentPlayer]?.filter(Boolean).length ?? 0;
+            if (action.type === "play" && afterSparks < beforeSparks)
+              row.sparksConsumed++;
+            state = after;
+          }
+          if (state.phase !== "finished")
+            throw new Error(`Non-terminating ${opponent} ${seed}`);
+          row[
+            state.winner === "emi"
+              ? "win"
+              : state.winner === "mimi"
+                ? "loss"
+                : "shared"
+          ]++;
+          const margin = state.scores.emi - state.scores.mimi;
+          row.minMargin = Math.min(row.minMargin, margin);
+          row.maxMargin = Math.max(row.maxMargin, margin);
         }
-        if (state.phase !== "finished")
-          throw new Error(`Non-terminating ${opponent} ${seed}`);
-        row[
-          state.winner === "emi"
-            ? "win"
-            : state.winner === "mimi"
-              ? "loss"
-              : "shared"
-        ]++;
-        const margin = state.scores.emi - state.scores.mimi;
-        row.minMargin = Math.min(row.minMargin, margin);
-        row.maxMargin = Math.max(row.maxMargin, margin);
+        report.push(row);
       }
-      report.push(row);
-    }
   return report;
 }
 if (

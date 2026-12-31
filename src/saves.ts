@@ -7,6 +7,8 @@ import {
 import {
   parseDuel,
   isValidDeck,
+  CARDS,
+  OPPONENT_IDS,
   type CardId,
   type State as DuelState,
 } from "./dreambound/engine.ts";
@@ -14,6 +16,8 @@ import { emptySave, parseSave, serializeSave, type Save } from "./festival.ts";
 
 export const LEGACY_STORE = "kuchnia-bao:progress";
 export const SLOTS_STORE = "kuchnia-bao:slots";
+export const DREAMBOUND_MIGRATION_BACKUP =
+  "kuchnia-bao:slots:before-dreambound-v2";
 export const SLOT_COUNT = 3;
 export const SLOT_INDEXES = [0, 1, 2] as const;
 
@@ -206,7 +210,11 @@ export function parseBook(raw: string | null): SaveBook | null {
     const parsed = JSON.parse(raw) as Partial<SaveBook> & {
       slots?: unknown;
     };
-    if (!Array.isArray(parsed.slots) || parsed.slots.length !== SLOT_COUNT)
+    if (
+      parsed.version !== 2 ||
+      !Array.isArray(parsed.slots) ||
+      parsed.slots.length !== SLOT_COUNT
+    )
       return null;
     const slots = SLOT_INDEXES.map((slot) =>
       parseSlot(parsed.slots?.[slot]),
@@ -276,6 +284,74 @@ function writeLegacyMirror(storage: SaveStorage, save: Save) {
   storage.setItem(LEGACY_STORE, serializeSave(save));
 }
 
+/**
+ * Refuse to replace an unreadable or newer save. Keep the original serialized
+ * book before upgrading a v1 campaign, including the active duel and pending
+ * rewards. A failed backup or validation leaves the original untouched.
+ */
+function checkStoredBook(raw: string): { migrate: boolean } {
+  const book = JSON.parse(raw) as SaveBook;
+  if (
+    book.version !== 2 ||
+    !Array.isArray(book.slots) ||
+    book.slots.length !== SLOT_COUNT
+  )
+    throw new Error("Nieobsługiwana wersja zapisu.");
+  let migrate = false;
+  for (const slot of book.slots) {
+    if (!slot) continue;
+    if (slot.dreambound && !parseDuel(slot.dreambound))
+      throw new Error("Nie można odczytać zapisanego pojedynku.");
+    if (slot.dreamboundDeck && !isValidDeck(slot.dreamboundDeck))
+      throw new Error("Nie można odczytać zapisanej talii.");
+    const campaign = slot.dreamboundCampaign as unknown as
+      | {
+          version?: unknown;
+          owned?: unknown[];
+          golden?: unknown[];
+          newCards?: unknown[];
+          defeated?: unknown[];
+          pending?: { cards?: unknown[]; opponent?: unknown }[];
+        }
+      | undefined;
+    if (!campaign) continue;
+    if (campaign.version !== 1 && campaign.version !== 2)
+      throw new Error("Nieobsługiwana wersja kampanii.");
+    migrate ||= campaign.version === 1;
+    const validCard = (id: unknown) =>
+      typeof id === "string" && Object.hasOwn(CARDS, id);
+    const validOpponent = (id: unknown) =>
+      OPPONENT_IDS.includes(id as (typeof OPPONENT_IDS)[number]);
+    for (const list of [campaign.owned, campaign.golden, campaign.newCards]) {
+      if (
+        list !== undefined &&
+        (!Array.isArray(list) || !list.every(validCard))
+      )
+        throw new Error("Nieznane karty w zapisie.");
+    }
+    if (
+      campaign.defeated &&
+      (!Array.isArray(campaign.defeated) ||
+        !campaign.defeated.every(validOpponent))
+    )
+      throw new Error("Nieznani rywale w zapisie.");
+    if (
+      campaign.pending &&
+      (!Array.isArray(campaign.pending) ||
+        campaign.pending.some(
+          (reward) =>
+            !reward ||
+            (reward.cards !== undefined &&
+              (!Array.isArray(reward.cards) ||
+                !reward.cards.every(validCard))) ||
+            (reward.opponent != null && !validOpponent(reward.opponent)),
+        ))
+    )
+      throw new Error("Nieznana nagroda w zapisie.");
+  }
+  return { migrate };
+}
+
 let lastWriteOk = true;
 export function lastWriteSucceeded(): boolean {
   return lastWriteOk;
@@ -291,12 +367,32 @@ export function writeBook(
     return;
   }
   try {
-    store.setItem(SLOTS_STORE, serializeBook(book));
+    const previous = store.getItem(SLOTS_STORE);
+    if (previous !== null) {
+      const { migrate } = checkStoredBook(previous);
+      if (migrate && store.getItem(DREAMBOUND_MIGRATION_BACKUP) === null) {
+        store.setItem(DREAMBOUND_MIGRATION_BACKUP, previous);
+        if (store.getItem(DREAMBOUND_MIGRATION_BACKUP) !== previous)
+          throw new Error("Nie udało się zachować kopii zapisu.");
+      }
+    }
+    const serialized = serializeBook(book);
+    if (!parseBook(serialized)) throw new Error("Nieprawidłowy zapis.");
+    checkStoredBook(serialized);
+    store.setItem(SLOTS_STORE, serialized);
+    if (store.getItem(SLOTS_STORE) !== serialized)
+      throw new Error("Nie udało się potwierdzić zapisu.");
     lastWriteOk = store !== fallbackStorage;
     const active =
       (book.activeSlot !== null ? book.slots[book.activeSlot] : null) ??
       (book.lastPlayedSlot !== null ? book.slots[book.lastPlayedSlot] : null);
-    writeLegacyMirror(store, fromSlotRecord(active));
+    // The slot book is authoritative. A failed compatibility mirror must not
+    // report the verified slot write as failed.
+    try {
+      writeLegacyMirror(store, fromSlotRecord(active));
+    } catch {
+      /* The next successful write can refresh the mirror. */
+    }
   } catch {
     lastWriteOk = false;
     /* Missing storage never blocks play. */
@@ -310,8 +406,11 @@ export function loadBook(
   const store = resolveStorage(storage);
   if (!store) return emptyBook();
   try {
-    const existing = parseBook(store.getItem(SLOTS_STORE));
+    const raw = store.getItem(SLOTS_STORE);
+    const existing = parseBook(raw);
     if (existing) return existing;
+    // Preserve an unreadable book for recovery.
+    if (raw !== null) return emptyBook();
     const migrated = migrateLegacy(store, now);
     writeBook(migrated, store);
     return migrated;

@@ -52,7 +52,7 @@ await page.locator('[data-dream="save"]').click();
 await page.reload();
 assert.equal(await page.locator("[data-dream=reward]").count(), 0);
 await page.locator("[data-dream=atlas]").click();
-assert.match(await page.locator("body").innerText(), /14\/48/);
+assert.match(await page.locator("body").innerText(), /14\/78/);
 await page.locator("[data-dream=back]").last().click();
 await page.locator("[data-dream=deck]").click();
 assert.equal(await page.locator(".dream-menu h1").innerText(), rewardDeckTitle);
@@ -80,6 +80,6 @@ assert.equal(duelCards.actual.filter((id) => id === chosen).length, 1);
 assert.equal(duelCards.actual.filter((id) => id === "bee").length, 1);
 assert.deepEqual(errors, []);
 console.log(
-  "Campaign reload, choice, 14/48, no double reward and deck swap passed",
+  "Campaign reload, choice, 14/78, no double reward and deck swap passed",
 );
 await browser.close();

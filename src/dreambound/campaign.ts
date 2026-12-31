@@ -2,14 +2,42 @@ import {
   CARDS,
   STARTER_DECK,
   OPPONENT_IDS,
+  NIGHT_IDS,
   type CardId,
   type OpponentId,
   type State,
 } from "./engine.ts";
-import { EXPANSION } from "./catalog.ts";
+import { EXPANSION, NIGHT_CARDS, type NightId } from "./catalog.ts";
 
 export const STARTER_PATTERNS = [...new Set(STARTER_DECK)];
 export const FIRST_CHOICES: CardId[] = ["cupcake", "kitten", "butterfly"];
+export const NIGHT_REALMS = NIGHT_IDS;
+export type NightOpponent = (typeof NIGHT_REALMS)[number];
+export const NIGHT_REWARDS = Object.fromEntries(
+  NIGHT_REALMS.map((id) => [
+    id,
+    Object.keys(NIGHT_CARDS).filter(
+      (card) => NIGHT_CARDS[card as NightId].source === id,
+    ),
+  ]),
+) as Record<NightOpponent, CardId[]>;
+export const NIGHT_PATTERNS = Object.keys(NIGHT_CARDS) as CardId[];
+export function isNight(id: string | null | undefined): id is NightOpponent {
+  return NIGHT_REALMS.includes(id as NightOpponent);
+}
+export function chapterOf(id: OpponentId): 1 | 2 {
+  return isNight(id) ? 2 : 1;
+}
+export function islandCardCount(c: Campaign, id: OpponentId): number {
+  return isNight(id)
+    ? NIGHT_REWARDS[id].filter((card) => c.owned.includes(card)).length
+    : [
+        ...new Set([
+          id as CardId,
+          ...REGULAR_PATTERNS.filter((card) => regionOf(card) === id),
+        ]),
+      ].filter((card) => c.owned.includes(card)).length;
+}
 export const SIGNATURES: CardId[] = [...OPPONENT_IDS];
 export const REGULAR_PATTERNS: CardId[] = [
   ...FIRST_CHOICES,
@@ -24,9 +52,10 @@ export interface Reward {
   cards?: CardId[];
   gold?: boolean;
   signature?: boolean;
+  nightBonus?: boolean;
 }
 export interface Campaign {
-  version: 1;
+  version: 2;
   owned: CardId[];
   golden: CardId[];
   newCards: CardId[];
@@ -37,7 +66,7 @@ export interface Campaign {
 }
 export function newCampaign(): Campaign {
   return {
-    version: 1,
+    version: 2,
     owned: [...STARTER_PATTERNS],
     golden: [],
     newCards: [],
@@ -59,6 +88,29 @@ export function sealCount(c: Campaign): number {
   ).length;
 }
 export function missingSeals(c: Campaign, id: OpponentId): number {
+  if (isNight(id)) {
+    const has = (x: NightOpponent) => c.defeated.includes(x as OpponentId);
+    switch (id) {
+      case "rudek":
+        return c.defeated.includes("luna") ? 0 : 1;
+      case "salamandra":
+        return has("rudek") ? 0 : 1;
+      case "lunetka":
+        return has("salamandra") ? 0 : 1;
+      case "wydra":
+      case "rosiczka":
+        return has("lunetka") ? 0 : 1;
+      case "borsuk":
+        return has("wydra") || has("rosiczka") ? 0 : 1;
+      case "kruk":
+      case "labedz":
+        return has("borsuk") ? 0 : 1;
+      case "rys":
+        return has("kruk") || has("labedz") ? 0 : 1;
+      case "strazniczka":
+        return has("rys") ? 0 : 1;
+    }
+  }
   if (id === "mimi") return 0;
   if (FIRST_REALMS.includes(id)) return c.defeated.includes("mimi") ? 0 : 1;
   if (SECOND_REALMS.includes(id))
@@ -71,7 +123,25 @@ export function missingSeals(c: Campaign, id: OpponentId): number {
 export function isOpen(c: Campaign, id: OpponentId): boolean {
   return missingSeals(c, id) === 0;
 }
+export function nightUnlockHint(c: Campaign, id: OpponentId): string {
+  if (!isNight(id) || isOpen(c, id)) return "";
+  const requirements: Record<NightOpponent, string> = {
+    rudek: "Pokonaj Lunę.",
+    salamandra: "Pokonaj Rudka.",
+    lunetka: "Pokonaj Salamandrę.",
+    wydra: "Pokonaj Lunetkę.",
+    rosiczka: "Pokonaj Lunetkę.",
+    borsuk: "Pokonaj Wydrę lub Rosiczkę.",
+    kruk: "Pokonaj Borsuka.",
+    labedz: "Pokonaj Borsuka.",
+    rys: "Pokonaj Kruka lub Łabędzia.",
+    strazniczka: "Pokonaj Rysia.",
+  };
+  return requirements[id];
+}
 export function regionOf(id: CardId): OpponentId | null {
+  if (Object.hasOwn(NIGHT_CARDS, id))
+    return NIGHT_CARDS[id as NightId].source as OpponentId;
   if (FIRST_CHOICES.includes(id)) return "mimi";
   return Object.hasOwn(EXPANSION, id)
     ? EXPANSION[id as keyof typeof EXPANSION].source
@@ -91,6 +161,56 @@ function shuffled<T>(items: T[], seed: number): T[] {
 export function materialize(c: Campaign): Campaign {
   if (!c.pending.length || c.pending[0]!.cards?.length) return c;
   const head = c.pending[0]!;
+  if (head.nightBonus) {
+    const cards = shuffled(
+      NIGHT_PATTERNS.filter(
+        (id) => c.owned.includes(id) && !c.golden.includes(id),
+      ),
+      head.seed,
+    ).slice(0, 3);
+    if (!cards.length)
+      return materialize({ ...c, pending: c.pending.slice(1) });
+    return {
+      ...c,
+      pending: [{ ...head, cards, gold: true }, ...c.pending.slice(1)],
+    };
+  }
+  if (isNight(head.opponent)) {
+    // The signature is granted immediately. The first reward selects a partner;
+    // a won rematch grants the one remaining partner automatically.
+    const partners = NIGHT_REWARDS[head.opponent].filter(
+      (id) => !c.owned.includes(id),
+    );
+    if (partners.length === 1) {
+      const card = partners[0]!;
+      return materialize({
+        ...c,
+        owned: [...c.owned, card],
+        newCards: [...new Set([...c.newCards, card])],
+        pending: c.pending.slice(1),
+      });
+    }
+    if (partners.length > 1)
+      return {
+        ...c,
+        pending: [
+          { ...head, cards: partners.slice(0, 2), gold: false },
+          ...c.pending.slice(1),
+        ],
+      };
+    const goldCards = NIGHT_REWARDS[head.opponent].filter(
+      (id) => !c.golden.includes(id),
+    );
+    if (goldCards.length)
+      return {
+        ...c,
+        pending: [
+          { ...head, cards: goldCards, gold: true },
+          ...c.pending.slice(1),
+        ],
+      };
+    return materialize({ ...c, pending: c.pending.slice(1) });
+  }
   const pool = REGULAR_PATTERNS.filter((id) => !c.owned.includes(id));
   let cards: CardId[],
     gold = false;
@@ -109,7 +229,7 @@ export function materialize(c: Campaign): Campaign {
   } else {
     gold = true;
     cards = shuffled(
-      c.owned.filter((id) => !c.golden.includes(id)),
+      c.owned.filter((id) => !isNight(regionOf(id)) && !c.golden.includes(id)),
       head.seed,
     ).slice(0, 3);
   }
@@ -130,8 +250,10 @@ export function materialize(c: Campaign): Campaign {
   return { ...c, pending: [{ ...head, cards, gold }, ...c.pending.slice(1)] };
 }
 export function parseCampaign(value: unknown): Campaign {
-  if (!value || typeof value !== "object" || (value as Campaign).version !== 1)
-    return newCampaign();
+  if (!value || typeof value !== "object") return newCampaign();
+  const version = (value as { version?: unknown }).version;
+  if (version !== 1 && version !== 2)
+    throw new Error("Nieobsługiwana wersja zapisu DreamBound.");
   const c = value as Campaign;
   const cards = (a: unknown): CardId[] =>
     Array.isArray(a)
@@ -155,12 +277,13 @@ export function parseCampaign(value: unknown): Campaign {
             : null,
           seed: Number.isInteger(p.seed) ? p.seed >>> 0 : 1,
           ...(cards(p.cards).length ? { cards: cards(p.cards) } : {}),
+          ...(p.nightBonus === true ? { nightBonus: true } : {}),
           ...(p.gold === true ? { gold: true } : {}),
           ...(p.signature === true ? { signature: true } : {}),
         }))
     : [];
   return materialize({
-    version: 1,
+    version: 2,
     owned,
     golden: cards(c.golden).filter((id) => owned.includes(id)),
     newCards: cards(c.newCards).filter((id) => owned.includes(id)),
@@ -212,12 +335,22 @@ export function settleDuel(c: Campaign, state: State): Campaign {
       signature: first,
     });
   } else if (state.winner === "shared")
-    next.pending.push({ id: state.duelId, opponent: null, seed: state.rng });
+    next.pending.push({
+      id: state.duelId,
+      opponent: null,
+      seed: state.rng,
+      ...(isNight(opponent) ? { nightBonus: true } : {}),
+    });
   else if (state.winner === "mimi") {
     next.fragment++;
     if (next.fragment >= 2) {
       next.fragment -= 2;
-      next.pending.push({ id: state.duelId, opponent: null, seed: state.rng });
+      next.pending.push({
+        id: state.duelId,
+        opponent: null,
+        seed: state.rng,
+        ...(isNight(opponent) ? { nightBonus: true } : {}),
+      });
     }
   }
   return materialize(next);

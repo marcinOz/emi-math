@@ -86,6 +86,7 @@ export function renderRewardChoice(input: {
   fragmentCount?: number;
   fragmentGain?: number;
   won?: boolean;
+  storyComplete?: boolean;
 }): string {
   const prize =
     input.rewardId && input.rewardName
@@ -124,7 +125,7 @@ export function renderRewardChoice(input: {
     : detail
     ? `<div class="dbv-reward-detail"><h2>Wybrana karta</h2><div class="dbv-reward-detail__card">${card(detail, "", true, false)}</div>${listening(detail)}<p>Chcesz zabrać tę kartę do kolekcji?</p><div class="dbv-reward__controls"><button class="dbv-back" data-reward-detail-back type="button">← Wróć do porównania</button><button class="dbv-primary" data-reward-confirm type="button">Odbierz tę kartę</button></div></div>`
     : `<h2>${allRevealed ? "Porównaj karty" : "Odkryj karty"}</h2><p class="dbv-copy">${allRevealed ? "Dotknij karty, żeby przyjrzeć się jej z bliska." : "Dotknij karty, żeby ją odwrócić."}</p><div class="dbv-choices">${choices}</div><div class="dbv-reward__controls">${allRevealed ? "" : `<button class="dbv-primary" data-reward-reveal-all type="button">Odkryj wszystkie</button>`}<button class="dbv-back" data-dream="back" type="button">← Odbierz później</button></div>`;
-  return `<section class="dbv-screen dbv-reward ${input.entering ? "is-entering" : ""}" aria-labelledby="dbv-reward-title"><div class="dbv-panel"><div class="dbv-reward__header"><div class="dbv-reward__treasure" aria-hidden="true"><span class="dbv-reward__halo"></span><img class="dbv-reward__chest" src="${safe(base)}dreambound/reward-chest.webp" alt=""><span class="dbv-reward__spark">✦</span><span class="dbv-reward__spark">✧</span><span class="dbv-reward__spark">✦</span></div><div><p class="dbv-kicker">Kraina Snów · nagroda</p><h1 id="dbv-reward-title">${title}</h1></div></div>${input.revealed.size ? `<div class="dbv-audio-tools">${muteButton()}</div>` : ""}${detail ? "" : progress + prize}${detailView}<div class="dbv-feedback" data-reward-error role="status" aria-live="polite">${safe(input.error ?? "")}</div></div></section>`;
+  return `<section class="dbv-screen dbv-reward ${input.entering ? "is-entering" : ""}" aria-labelledby="dbv-reward-title"><div class="dbv-panel"><div class="dbv-reward__header"><div class="dbv-reward__treasure" aria-hidden="true"><span class="dbv-reward__halo"></span><img class="dbv-reward__chest" src="${safe(base)}dreambound/reward-chest.webp" alt=""><span class="dbv-reward__spark">✦</span><span class="dbv-reward__spark">✧</span><span class="dbv-reward__spark">✦</span></div><div><p class="dbv-kicker">Kraina Snów · nagroda</p><h1 id="dbv-reward-title">${title}</h1></div></div>${input.revealed.size ? `<div class="dbv-audio-tools">${muteButton()}</div>` : ""}${input.storyComplete ? `<p class="dbv-copy">Latarnia Snów świeci! Możesz wrócić na wszystkie wyspy i odkryć pozostałe karty.</p>` : ""}${detail ? "" : progress + prize}${detailView}<div class="dbv-feedback" data-reward-error role="status" aria-live="polite">${safe(input.error ?? "")}</div></div></section>`;
 }
 
 export function renderRewardNotice(input: {
@@ -265,6 +266,7 @@ const mapNode = (
 };
 
 export function renderMimiMap(input: {
+  nightUnlocked?: boolean;
   opponents: MapOpponentView[];
   seals: number;
   baseUrl?: string;
@@ -278,5 +280,33 @@ export function renderMimiMap(input: {
       : FIRST_REALMS.some(open)
         ? "Zdobądź dwie pieczęcie"
         : "Zacznij od Mimi";
-  return `<section class="dbv-screen dbv-map" aria-labelledby="dbv-map-title" style="--map-sky:url('${safe(input.baseUrl ?? "/")}dreambound/map-sky.webp')"><div class="dbv-map__panel"><header class="dbv-map__head"><div><p class="dbv-kicker">Kraina Snów · mapa przygód</p><h1 id="dbv-map-title">Którą drogą pójdziemy?</h1></div><div class="dbv-map__seal" aria-label="${input.seals} z 6 pieczęci zdobytych"><span>✦</span><b>${input.seals}<small> / 6</small></b><small>pieczęci</small></div></header><div class="dbv-map__canvas"><svg class="dbv-map__trail dbv-map__trail--wide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${constellation(widePoints, false)}"/></svg><svg class="dbv-map__trail dbv-map__trail--tall" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${constellation(tallPoints, true)}"/></svg>${locations.map((item, index) => mapNode(item, index, input.baseUrl ?? "/")).join("")}</div><footer class="dbv-map__footer"><span class="dbv-map__message" data-map-message role="status" aria-live="polite">✧ ${hint}</span><button class="dbv-back" data-dream="back" type="button">← Powrót do menu</button></footer></div></section>`;
+  return `<section class="dbv-screen dbv-map" aria-labelledby="dbv-map-title" style="--map-sky:url('${safe(input.baseUrl ?? "/")}dreambound/map-sky.webp')"><div class="dbv-map__panel"><header class="dbv-map__head"><div><p class="dbv-kicker">Kraina Snów · mapa przygód</p><h1 id="dbv-map-title">Którą drogą pójdziemy?</h1></div><button class="dbv-map__chapter-button" data-map-chapter="two" type="button">${input.nightUnlocked ? "Rozdział II →" : "🔒 Rozdział II"}</button><div class="dbv-map__seal" aria-label="${input.seals} z 6 pieczęci zdobytych"><span>✦</span><b>${input.seals}<small> / 6</small></b><small>pieczęci</small></div></header><div class="dbv-map__canvas"><svg class="dbv-map__trail dbv-map__trail--wide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${constellation(widePoints, false)}"/></svg><svg class="dbv-map__trail dbv-map__trail--tall" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${constellation(tallPoints, true)}"/></svg>${locations.map((item, index) => mapNode(item, index, input.baseUrl ?? "/")).join("")}</div><footer class="dbv-map__footer"><span class="dbv-map__message" data-map-message role="status" aria-live="polite">✧ ${hint}</span><button class="dbv-back" data-dream="back" type="button">← Powrót do menu</button></footer></div></section>`;
+}
+
+/** A separate layout keeps the two branching paths legible on wide and tall screens. */
+export function renderNightMap(input: {
+  opponents: (MapOpponentView & { cards: number; condition: string })[];
+  wins: number;
+  unlocked: boolean;
+  baseUrl?: string;
+}): string {
+  const baseUrl = input.baseUrl ?? "/";
+  const wide = [[7, 50], [19, 50], [31, 50], [43, 26], [43, 74], [55, 50], [67, 26], [67, 74], [79, 50], [92, 50]];
+  const tall = [[50, 6], [50, 18], [50, 30], [25, 43], [75, 43], [50, 56], [25, 69], [75, 69], [50, 81], [50, 94]];
+  const edges = [[0, 1], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 6], [5, 7], [6, 8], [7, 8], [8, 9]];
+  const lines = (points: number[][]) => edges.map(([a, b]) => `M${points[a!]![0]} ${points[a!]![1]} L${points[b!]![0]} ${points[b!]![1]}`).join(" ");
+  const nodes = input.opponents.map((opponent, i) => {
+    const [x, y] = wide[i] ?? [0, 0];
+    const [tx, ty] = tall[i] ?? [0, 0];
+    const complete = opponent.cards === 3;
+    const state = opponent.defeated ? `${complete ? "👑" : "🏮"} ${opponent.cards}/3 kart` : opponent.open ? "✦ Otwarta · 0/3 kart" : "🔒 Zamknięta";
+    const label = opponent.open
+      ? `${opponent.defeated ? "Rewanż z" : "Pojedynek z"} ${opponent.name}, ${opponent.region}. ${opponent.cards} z 3 kart.`
+      : `${opponent.name}, zamknięta wyspa. ${opponent.condition}`;
+    return `<div class="dbv-map__place ${opponent.open ? "is-open" : "is-locked"} ${opponent.defeated ? "is-defeated" : ""}" style="--x:${x}%;--y:${y}%;--tx:${tx}%;--ty:${ty}%"><button class="dbv-map__location" type="button" ${opponent.open ? "data-map-start" : "data-map-locked"}="${safe(opponent.id)}" aria-label="${safe(label)}"><img class="dbv-map__island" src="${safe(baseUrl)}dreambound/island-${safe(opponent.id)}.webp" alt="" draggable="false"><span class="dbv-map__label"><span class="dbv-map__portrait"><img src="${safe(opponent.portraitUrl ?? "")}" alt=""></span><span class="dbv-map__copy"><b>${safe(opponent.name)}</b><small>${safe(opponent.region)}</small><span class="dbv-map__state">${safe(state)}</span></span></span></button></div>`;
+  }).join("");
+  const body = input.unlocked
+    ? `<div class="dbv-map__canvas dbv-map__canvas--night"><svg class="dbv-map__trail dbv-map__trail--wide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${lines(wide)}"/></svg><svg class="dbv-map__trail dbv-map__trail--tall" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${lines(tall)}"/></svg>${nodes}</div>`
+    : `<div class="dbv-night-locked"><span aria-hidden="true">☾</span><h2>Kraina Zapomnianych Snów</h2><p>Pokonaj Lunę w pierwszym rozdziale, aby otworzyć nową przygodę.</p></div>`;
+  return `<section class="dbv-screen dbv-map dbv-map--night" aria-labelledby="dbv-map-title" style="--map-sky:url('${safe(baseUrl)}dreambound/map-night.webp')"><div class="dbv-map__panel"><header class="dbv-map__head"><div><p class="dbv-kicker">Rozdział II · mapa przygód</p><h1 id="dbv-map-title">Kraina Zapomnianych Snów</h1></div><div class="dbv-map__seal" aria-label="${input.wins} z 10 latarni zapalonych"><span>🏮</span><b>${input.wins}<small> / 10</small></b><small>latarni</small></div></header>${body}<footer class="dbv-map__footer"><span class="dbv-map__message" data-map-message role="status" aria-live="polite">✧ Wybierz swoją drogę. Na rozwidleniu wystarczy jedna wygrana.</span><button class="dbv-back" data-map-chapter="one" type="button">← Rozdział I</button><button class="dbv-back" data-dream="back" type="button">Menu</button></footer></div></section>`;
 }

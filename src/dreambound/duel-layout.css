@@ -468,3 +468,30 @@
   .db-board-app .db-scoremark b { width: 22px; height: 22px; }
   .db-board-app .db-scoremark small { display: none; }
 }
+
+/* The old table remains visible while the island artwork loads. */
+.db-board-app[data-opponent] .db-board {
+  background-image: linear-gradient(#080e1a30,#080e1a20), var(--island-table), url('./dream-table.webp');
+  background-size: 100% 100%, 100% 100%, cover;
+  background-position: center;
+}
+.db-board-app .db-sourcehead .icon { position: relative; }
+.db-board-app .db-source.db-lit {
+  border-color: #ffe295;
+  background: radial-gradient(ellipse at top, #ffdb6559, #78532044);
+  box-shadow: inset 0 0 14px #ffe69266;
+}
+.db-board-app .db-lit .power { color: #ffec91; }
+.db-board-app .db-planned { outline: 2px dashed #ceacff; outline-offset: -2px; }
+.db-spark, .db-plan-pin {
+  position: absolute; z-index: 3; top:-5px; right:-8px; border-radius:50%;
+  font: bold 13px/18px sans-serif; width:18px; text-align:center;
+  color:#ffdf75; background:#362043; box-shadow:0 0 6px #ffd450;
+}
+.db-plan-pin { top:auto; bottom:-5px; left:-7px; color:#f3dcff; box-shadow:0 0 5px #ca91ff; }
+.db-board-app .db-intent {
+  margin-right:auto; background:#23193def; border:1px solid #c8a4ff; color:#fff1cc;
+  border-radius:14px; padding:4px 10px; min-height:34px; font-family: inherit; font-size: clamp(11px,1.5vw,16px); font-weight: bold; line-height: 1.1;
+  cursor:pointer;
+}
+.db-top:has(.db-intent) .db-phase-pill { display:none; }

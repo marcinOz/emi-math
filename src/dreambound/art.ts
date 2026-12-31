@@ -1,10 +1,10 @@
-import { EXPANSION } from './catalog.ts';
+import { EXPANSION, NIGHT_CARDS } from './catalog.ts';
 import type { CardId, OpponentId } from './engine.ts';
 
 // Standalone card illustrations override the expansion's original SVGs.
 const EXTRA_CARDS: readonly CardId[] = ['mimi', 'cupcake', 'kitten', 'butterfly'];
 export function cardArt(id: CardId, base: string): string | null {
-  if (Object.hasOwn(EXPANSION, id) || EXTRA_CARDS.includes(id))
+  if (Object.hasOwn(NIGHT_CARDS, id) || Object.hasOwn(EXPANSION, id) || EXTRA_CARDS.includes(id))
     return `${base}dreambound/${id}.webp`;
   return null;
 }

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { preview } from "vite";
 import { chromium } from "playwright";
-import { CARDS } from "../src/dreambound/engine.ts";
+import { NIGHT_CARDS } from "../src/dreambound/catalog.ts";
+import { nightCues } from "../src/dreambound/night-lines.ts";
+import { CARDS, OPPONENT_IDS } from "../src/dreambound/engine.ts";
 const live = process.argv.includes("--live");
 const browser = await chromium.launch({
   channel: "chrome",
@@ -82,8 +84,17 @@ try {
         } finally {
           await audio.close();
         }
-      }, Object.keys(CARDS));
+      }, [...Object.keys(CARDS), ...Object.keys(nightCues)]);
       assert.equal(playable, true, `Offline audio failed for ${playable}`);
+      const art = ["map-night", ...Object.keys(NIGHT_CARDS),
+        ...OPPONENT_IDS.flatMap(id=>["board-"+id,"island-"+id,id+"-portrait"])];
+      await page.evaluate(async ids => {
+        for(const id of ids) {
+          const image = new Image();
+          image.src = new URL("dreambound/"+id+".webp", document.baseURI).href;
+          await image.decode();
+        }
+      },art);
       await page.locator("[data-dream=resume]").click();
       await page.locator("[data-testid=phase]").waitFor();
       const after = await page.evaluate(() => {

@@ -15,7 +15,7 @@ try {
   await page.goto('http://127.0.0.1:47841/');
   await page.evaluate(({legacy, standalone, names, spellSizes}) => {
     document.head.innerHTML = '<style>body{margin:0;padding:24px;background:#171334;color:white;font:16px sans-serif}h1{margin:0 0 20px}.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:14px}.card{background:#302951;border-radius:12px;padding:8px;text-align:center}.art{width:100%;aspect-ratio:1;background-repeat:no-repeat;border-radius:8px}.label{padding:7px 0 2px}</style>';
-    document.body.innerHTML = '<h1>Dreambound — kolekcja 48 kart</h1><div class="grid"></div>';
+    document.body.innerHTML = '<h1>Dreambound — kolekcja 78 kart</h1><div class="grid"></div>';
     const grid = document.querySelector('.grid');
     for (const [index,id] of [...legacy,...standalone].entries()) {
       const art = document.createElement('div'); art.className = 'art';

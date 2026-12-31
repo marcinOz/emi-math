@@ -1,7 +1,8 @@
-import { EXPANSION, ABILITY_TEXT } from "./catalog.ts";
+import { EXPANSION, NIGHT_CARDS, ABILITY_TEXT } from "./catalog.ts";
 import { CARDS, legalActions, type CardId, type State } from "./engine";
 
 export const effects: Record<CardId, string> = {
+  ...Object.fromEntries(Object.entries(NIGHT_CARDS).map(([id, card]) => [id, card.effect])) as Record<keyof typeof NIGHT_CARDS, string>,
   ...(Object.fromEntries(
     Object.entries(EXPANSION).map(([id, card]) => [
       id,

@@ -1,7 +1,7 @@
 import { FIRST_REALMS } from "./campaign.ts";
 import { resultNoticeText, resultReward } from "./reward-flow.ts";
 import { cardArt, opponentArt, spellAtlasSize } from "./art.ts";
-import { EXPANSION } from "./catalog.ts";
+import { EXPANSION, NIGHT_CARDS } from "./catalog.ts";
 import { listenButton, muteButton } from "./listen-ui.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import {
@@ -15,6 +15,7 @@ import {
   type Difficulty,
   type State,
   OPPONENT_IDS,
+  NIGHT_IDS,
   type OpponentId,
 } from "./engine.ts";
 import { effects } from "./guidance.ts";
@@ -26,6 +27,7 @@ import {
   renderRewardChoice,
   renderRewardNotice,
   renderMimiMap,
+  renderNightMap,
   type DisplayCardView,
 } from "./reward-ui.ts";
 import {
@@ -35,6 +37,8 @@ import {
   missingSeals,
   sealCount,
   regionOf,
+  islandCardCount,
+  nightUnlockHint,
   type Campaign,
 } from "./campaign.ts";
 
@@ -51,8 +55,8 @@ const names: Record<CardId, string> = {
   snowflake: "Śnieżynka",
   cake: "Tort",
   ...(Object.fromEntries(
-    Object.entries(EXPANSION).map(([id, card]) => [id, card.name]),
-  ) as Record<keyof typeof EXPANSION, string>),
+    Object.entries({...EXPANSION, ...NIGHT_CARDS}).map(([id, card]) => [id, card.name]),
+  ) as Record<keyof typeof EXPANSION | keyof typeof NIGHT_CARDS, string>),
   mirror: "Lustro",
   mimi: "Mimi",
   cupcake: "Babeczka",
@@ -72,8 +76,8 @@ const art: Record<CardId, number> = {
   apple: 0,
   snowflake: 1,
   cake: 2,
-  ...(Object.fromEntries(Object.keys(EXPANSION).map((id) => [id, 0])) as Record<
-    keyof typeof EXPANSION,
+  ...(Object.fromEntries([...Object.keys(EXPANSION), ...Object.keys(NIGHT_CARDS)].map((id) => [id, 0])) as Record<
+    keyof typeof EXPANSION | keyof typeof NIGHT_CARDS,
     number
   >),
   mirror: 3,
@@ -135,6 +139,7 @@ export function createDreamboundPlay(
     if (saved === "easy" || saved === "medium" || saved === "high") difficulty = saved;
   } catch { /* The choice remains available for this session. */ }
   let training = false;
+  let sparkLesson = false;
   let unsaved = false;
   const persistDuel = (state: State) => {
     const result = save(state);
@@ -156,6 +161,7 @@ export function createDreamboundPlay(
   const start = (tutorial: boolean) => {
     clear();
     training = tutorial;
+    sparkLesson = false;
     beforeResult = null;
     resultContext = null;
     const next = tutorial
@@ -187,7 +193,8 @@ export function createDreamboundPlay(
         }
       },
       () => {
-        if (training || current?.phase !== "finished") return menu();
+        if (training) return sparkLesson ? duels() : menu();
+        if (current?.phase !== "finished") return menu();
         if (unsaved) persistDuel(current);
         if (unsaved || !beforeResult) return menu();
         resultContext = resultReward(beforeResult, campaign, current);
@@ -198,6 +205,7 @@ export function createDreamboundPlay(
         return resultNotice();
       },
       campaign.golden,
+      training && sparkLesson,
     );
   };
   const shell = (title: string, content: string, variant = "") =>
@@ -220,6 +228,16 @@ export function createDreamboundPlay(
     iskierka:
       "Iskierka lubi stworzenia, które rosną po punktowaniu. Sprawdzaj ich moc po każdej ocenie źródeł.",
     luna: "Luna lubi łączyć różne umiejętności. Przyjrzyj się kartom i planuj kilka ruchów naprzód.",
+    rudek: "Rudek zapowie swój ruch. Zastanów się, jak zdobyć przewagę na pozostałych źródłach.",
+    salamandra: "Świetlik zostawia iskrę, którą Ćma może wykorzystać. Kolejność kart ma znaczenie.",
+    lunetka: "Światło przesuwa się po każdym punktowaniu. Stworzenia w świetle dostają wtedy dodatkową moc.",
+    wydra: "Wydra skacze między źródłami i zostawia po sobie iskrę.",
+    rosiczka: "Rosiczka wykorzystuje światło i iskry. Obserwuj źródła po punktowaniu.",
+    borsuk: "Borsuk chroni sojuszników tarczami. Zaplanowane zaklęcie możesz uprzedzić osłoną.",
+    kruk: "Kruk łączy zaklęcia z iskrą. Uważaj na jego zapowiedź.",
+    labedz: "Łabędź przenosi iskrę podczas skoku. Możesz wykorzystać opuszczone źródło.",
+    rys: "Ryś wzmacnia przyjaciół w świetle. Rozważ również walkę o inne źródła.",
+    strazniczka: "Strażniczka łączy iskry, tarcze i światło. Przyjrzyj się jej zamiarom.",
   };
   function menu() {
     clear();
@@ -312,7 +330,7 @@ export function createDreamboundPlay(
     if (!context) return menu();
     if (!current) return menu();
     const { message, completion } = resultNoticeText(context, current);
-    root.innerHTML = renderRewardNotice({ message: [message, completion].filter(Boolean).join(" "), completion: context.exhausted && !context.offer && context.fragmentCount !== 1, hasPending: campaign.pending.length > 0, ...(context.fragmentGain ? { fragmentCount: context.fragmentCount, fragmentGain: context.fragmentGain } : {}) });
+    root.innerHTML = renderRewardNotice({ message: [message, context.automaticCards.length ? `Do kolekcji trafia ${context.automaticCards.map(id => names[id]).join(", ")}.` : completion].filter(Boolean).join(" "), completion: context.exhausted && !context.offer && context.fragmentCount !== 1, hasPending: campaign.pending.length > 0, ...(context.fragmentGain ? { fragmentCount: context.fragmentCount, fragmentGain: context.fragmentGain } : {}) });
     root.querySelector<HTMLButtonElement>('[data-dream="reward"]')?.addEventListener("click", () => reward());
     root.querySelector<HTMLButtonElement>('[data-dream="back"]')!.onclick = menu;
   }
@@ -333,6 +351,7 @@ export function createDreamboundPlay(
         ? { rewardId: pending.opponent, rewardName: names[pending.opponent] }
         : {}),
       cards: cards.map((id) => viewCard(id, Boolean(pending.gold))),
+      storyComplete: pending.opponent === "strazniczka" && Boolean(pending.signature),
       ...(resultContext && pending.id === current?.duelId ? {
         entering: view.revealed.size === 0 && !view.detailId,
         fragmentCount: resultContext.fragmentCount,
@@ -426,6 +445,7 @@ export function createDreamboundPlay(
       ?.addEventListener("click", menu);
     if (focusSelector) root.querySelector<HTMLElement>(focusSelector)?.focus();
   }
+  let mapChapter: "one" | "two" = "one";
   function map() {
     clear();
     const regions = [
@@ -448,10 +468,22 @@ export function createDreamboundPlay(
       "Rosnące stworzenia",
       "Połączone strategie",
     ];
-    root.innerHTML = renderMimiMap({
+    const nightRegions = ["Zatoka Rudka", "Las Świetlików", "Wędrujący Księżyc", "Most Wydry", "Zatopiony Sad", "Twierdza Borsuka", "Pracownia Kruka", "Jezioro Odbić", "Przełęcz Rysia", "Latarnia Snów"];
+    root.innerHTML = mapChapter === "two" ? renderNightMap({
+      unlocked: campaign.defeated.includes("luna"),
+      wins: NIGHT_IDS.filter(id => campaign.defeated.includes(id)).length,
+      baseUrl: import.meta.env.BASE_URL,
+      opponents: NIGHT_IDS.map((id, i) => ({
+        id, name: names[id], region: nightRegions[i]!, open: isOpen(campaign, id),
+        defeated: campaign.defeated.includes(id), missingSeals: missingSeals(campaign, id),
+        rewardName: names[id], description: "", portraitUrl: opponentArt(id, import.meta.env.BASE_URL),
+        cards: islandCardCount(campaign, id), condition: nightUnlockHint(campaign, id),
+      })),
+    }) : renderMimiMap({
+      nightUnlocked: campaign.defeated.includes("luna"),
       seals: sealCount(campaign),
       baseUrl: import.meta.env.BASE_URL,
-      opponents: OPPONENT_IDS.map((id, i) => ({
+      opponents: OPPONENT_IDS.filter(id => !NIGHT_IDS.includes(id as (typeof NIGHT_IDS)[number])).map((id, i) => ({
         id,
         name: names[id],
         region: regions[i]!,
@@ -462,6 +494,9 @@ export function createDreamboundPlay(
         description: styles[i]!,
         portraitUrl: opponentArt(id, import.meta.env.BASE_URL),
       })),
+    });
+    root.querySelectorAll<HTMLButtonElement>("[data-map-chapter]").forEach(button => {
+      button.onclick = () => { mapChapter = button.dataset["mapChapter"] === "two" ? "two" : "one"; map(); };
     });
     root.querySelectorAll<HTMLButtonElement>("[data-map-start]").forEach(
       (button) =>
@@ -477,7 +512,9 @@ export function createDreamboundPlay(
       (button) =>
         (button.onclick = () => {
           const id = button.dataset["mapLocked"] as OpponentId;
-          const text = FIRST_REALMS.includes(id)
+          const text = NIGHT_IDS.includes(id as (typeof NIGHT_IDS)[number])
+            ? nightUnlockHint(campaign, id as (typeof NIGHT_IDS)[number])
+            : FIRST_REALMS.includes(id)
             ? "Najpierw pokonaj Mimi."
             : id === "luna"
               ? `Zbierz 4 pieczęcie z 6. Masz już ${sealCount(campaign)}.`
@@ -499,7 +536,7 @@ export function createDreamboundPlay(
   }
   function duels() {
     clear();
-    const styles: Record<OpponentId, string> = {
+    const styles: Partial<Record<OpponentId, string>> = {
       mimi: "Współpraca",
       bubu: "Grupowanie stworzeń",
       piko: "Ruch",
@@ -508,6 +545,9 @@ export function createDreamboundPlay(
       aura: "Zaklęcia",
       iskierka: "Rosnące stworzenia",
       luna: "Połączone strategie",
+      rudek: "Przewidywanie ruchu", salamandra: "Łączenie iskier", lunetka: "Wędrujące światło",
+      wydra: "Skoki i iskry", rosiczka: "Światło i iskry", borsuk: "Tarcze i iskry",
+      kruk: "Zaklęcia i iskry", labedz: "Przenoszenie iskier", rys: "Światło i skoki", strazniczka: "Wszystkie strategie",
     };
     const remaining = ids.filter(
       (id) =>
@@ -516,7 +556,7 @@ export function createDreamboundPlay(
     );
     root.innerHTML = shell(
       "Pojedynki",
-      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p></div></div><fieldset class="dream-difficulty"><legend>Poziom trudności</legend><p>Dotyczy nowych pojedynków.</p><div>${([["easy", "Łatwy"], ["medium", "Średni"], ["high", "Wysoki"]] as const).map(([value, label]) => `<button type="button" data-difficulty="${value}" aria-pressed="${difficulty === value}">${label}</button>`).join("")}</div></fieldset><div class="dream-preview-audio">${listenButton("rounds", "Posłuchaj o rundach")}${muteButton()}</div>${selectedOpponent !== "mimi" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true">${tacticIcons[selectedOpponent]}</span><div><strong>Taktyka ${names[selectedOpponent]}</strong><p>${tactics[selectedOpponent]}</p></div></aside>` : ""}<div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
+      `<div class="dream-opponent"><div class="dream-opponent__portrait" aria-hidden="true" style="background-image:url('${opponentArt(selectedOpponent, import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div><div><h2>${names[selectedOpponent]}</h2><p>${styles[selectedOpponent]} · 9 rund</p><p>Do zdobycia w tej krainie: ${remaining.length ? remaining.map((id) => names[id]).join(", ") : "wszystkie wzory zdobyte"}</p><p>Twoja talia: ${deck.length} kart</p>${!["lunetka", "rosiczka", "rys", "strazniczka"].includes(selectedOpponent) && deck.some(id => ["lunetka", "spioszek", "promyk", "rosiczka", "kret", "rys", "kozica", "jutrzenka"].includes(id)) ? `<p>Na tej wyspie efekty wymagające światła lub cienia są nieaktywne. Karty nadal można zagrać.</p>` : ""}</div></div>${selectedOpponent === "rudek" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true">✨</span><div><strong>Wypróbuj iskrę</strong><p>Świetlik zostawia iskrę przy źródle. Zagraj tam Ćmę, a zużyje iskrę i dostanie +1 mocy. W ćwiczeniu pożyczysz obie karty.</p><button type="button" data-dream="spark-lesson">Ćwicz ze Świetlikiem i Ćmą</button></div></aside>` : ""}<fieldset class="dream-difficulty"><legend>Poziom trudności</legend><p>Dotyczy nowych pojedynków.</p><div>${([["easy", "Łatwy"], ["medium", "Średni"], ["high", "Wysoki"]] as const).map(([value, label]) => `<button type="button" data-difficulty="${value}" aria-pressed="${difficulty === value}">${label}</button>`).join("")}</div></fieldset><div class="dream-preview-audio">${listenButton("rounds", "Posłuchaj o rundach")}${muteButton()}</div>${selectedOpponent !== "mimi" ? `<aside class="dream-bubu-tip"><span class="dream-bubu-tip__icon" aria-hidden="true">${tacticIcons[selectedOpponent] ?? "✦"}</span><div><strong>Taktyka ${names[selectedOpponent]}</strong><p>${tactics[selectedOpponent] ?? "Zaplanuj swoje ruchy i obserwuj źródła."}</p></div></aside>` : ""}<div class="dream-menu__actions">${unsaved ? "<p>Najpierw ponów zapis poprzedniego pojedynku w menu.</p>" : ""}<button data-dream="fight" ${unsaved ? "disabled" : ""}>⚔ Rozpocznij pojedynek</button><button data-dream="edit">▤ Zmień talię</button><div class="dream-menu__confirm" hidden><p>Rozpocząć nowy pojedynek? Obecny pojedynek zostanie zastąpiony.</p><button data-dream="confirm">Tak, nowy pojedynek</button><button data-dream="cancel">Zachowaj obecny</button></div><button class="dream-menu__back" data-dream="back">← Powrót</button></div>`,
       "dream-menu--opponent",
     );
     root.querySelectorAll<HTMLButtonElement>("[data-difficulty]").forEach((button) => {
@@ -529,6 +569,15 @@ export function createDreamboundPlay(
       };
     });
     bindListen();
+    root.querySelector<HTMLButtonElement>('[data-dream="spark-lesson"]')?.addEventListener("click", () => {
+      clear();
+      training = true;
+      sparkLesson = true;
+      const lesson = createDuel(Math.floor(Math.random() * 0x100000000), deck, "rudek", difficulty);
+      lesson.intent = null;
+      lesson.players.emi.hand = ["swietlik", "cma"];
+      board(lesson);
+    });
     root.querySelector<HTMLButtonElement>('[data-dream="fight"]')!.onclick =
       () => {
         if (current && current.phase !== "finished")
@@ -564,7 +613,7 @@ export function createDreamboundPlay(
     const problems = deckProblems(draft);
     root.innerHTML = shell(
       edit ? "Moja talia" : "Atlas kart",
-      `${deckError ? `<p role="alert">Nie udało się zapisać talii. Sprawdź miejsce na zapis i spróbuj ponownie.</p>` : ""}<p class="dream-menu__subtitle">${edit ? `Ułóż 16 kart · ${draft.length}/16` : `Wzory: ${campaign.owned.length}/48 · Złote: ${campaign.golden.length}/48`}</p><div class="dream-filters"><label>Rodzaj <select data-filter="type"><option value="all">Wszystkie</option><option value="creature">Stworzenia</option><option value="spell">Zaklęcia</option></select></label><label>Mana <select data-filter="mana"><option value="all">Każda</option>${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label></div>${edit ? `<div class="dream-chart" aria-label="Liczba kart według kosztu many">${[1, 2, 3, 4].map((n) => `<span>${n} ✦ <b>${draft.filter((id) => CARDS[id].cost === n).length}</b></span>`).join("")}</div>` : ""}<div class="dream-collection-layout ${edit ? "dream-collection-layout--edit" : ""}"><div class="dream-collection">${visible.map((id) => (!campaign.owned.includes(id) ? `<button class="dream-collection__card dream-locked" data-inspect-locked="${id}" aria-label="Nieodkryta karta, źródło: ${Object.hasOwn(EXPANSION, id) ? names[EXPANSION[id as keyof typeof EXPANSION].source] : names.mimi}">${image(id)}<strong>Nieodkryta</strong><small>Kraina: ${Object.hasOwn(EXPANSION, id) ? names[EXPANSION[id as keyof typeof EXPANSION].source] : names.mimi}</small></button>` : `<article class="dream-collection__card ${campaign.golden.includes(id) ? "dream-golden" : ""}"><button class="dream-collection__inspect" data-inspect="${id}" aria-label="Obejrzyj kartę ${names[id]}">${image(id)}<strong>${names[id]}${campaign.newCards.includes(id) ? " · Nowa" : ""}${campaign.golden.includes(id) ? " ✨ Złota" : ""}</strong><small class="${CARDS[id].power === undefined ? "dream-spell-stat" : ""}">◆ Mana ${CARDS[id].cost} ${CARDS[id].power !== undefined ? `· ★ Moc ${CARDS[id].power}` : "· Zaklęcie"}</small><small>W talii: ${counts(id)}/2</small></button>${edit ? `<div class="dream-collection__controls"><button data-remove="${id}" ${counts(id) === 0 ? "disabled" : ""} aria-label="Usuń ${names[id]}">−</button><button data-add="${id}" ${counts(id) >= 2 || draft.length >= 16 ? "disabled" : ""} aria-label="Dodaj ${names[id]}">+</button></div>` : ""}</article>`)).join("")}</div>${
+      `${deckError ? `<p role="alert">Nie udało się zapisać talii. Sprawdź miejsce na zapis i spróbuj ponownie.</p>` : ""}<p class="dream-menu__subtitle">${edit ? `Ułóż 16 kart · ${draft.length}/16` : `Wzory: ${campaign.owned.length}/${ids.length} · Złote: ${campaign.golden.length}/${ids.length}`}</p><div class="dream-filters"><label>Rodzaj <select data-filter="type"><option value="all">Wszystkie</option><option value="creature">Stworzenia</option><option value="spell">Zaklęcia</option></select></label><label>Mana <select data-filter="mana"><option value="all">Każda</option>${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label></div>${edit ? `<div class="dream-chart" aria-label="Liczba kart według kosztu many">${[1, 2, 3, 4].map((n) => `<span>${n} ✦ <b>${draft.filter((id) => CARDS[id].cost === n).length}</b></span>`).join("")}</div>` : ""}<div class="dream-collection-layout ${edit ? "dream-collection-layout--edit" : ""}"><div class="dream-collection">${visible.map((id) => (!campaign.owned.includes(id) ? `<button class="dream-collection__card dream-locked" data-inspect-locked="${id}" aria-label="Nieodkryta karta, źródło: ${regionOf(id) ? names[regionOf(id)!] : names.mimi}">${image(id)}<strong>Nieodkryta</strong><small>Kraina: ${regionOf(id) ? names[regionOf(id)!] : names.mimi}</small></button>` : `<article class="dream-collection__card ${campaign.golden.includes(id) ? "dream-golden" : ""}"><button class="dream-collection__inspect" data-inspect="${id}" aria-label="Obejrzyj kartę ${names[id]}">${image(id)}<strong>${names[id]}${campaign.newCards.includes(id) ? " · Nowa" : ""}${campaign.golden.includes(id) ? " ✨ Złota" : ""}</strong><small class="${CARDS[id].power === undefined ? "dream-spell-stat" : ""}">◆ Mana ${CARDS[id].cost} ${CARDS[id].power !== undefined ? `· ★ Moc ${CARDS[id].power}` : "· Zaklęcie"}</small><small>W talii: ${counts(id)}/2</small></button>${edit ? `<div class="dream-collection__controls"><button data-remove="${id}" ${counts(id) === 0 ? "disabled" : ""} aria-label="Usuń ${names[id]}">−</button><button data-add="${id}" ${counts(id) >= 2 || draft.length >= 16 ? "disabled" : ""} aria-label="Dodaj ${names[id]}">+</button></div>` : ""}</article>`)).join("")}</div>${
         edit
           ? `<aside class="dream-deck-list"><h2>Twoja talia</h2><p>${draft.length} / 16 kart</p>${ids
               .filter((id) => counts(id))
@@ -667,7 +716,7 @@ export function createDreamboundPlay(
     }
     const modal = root.querySelector<HTMLElement>(".dream-inspect")!;
     modal.hidden = false;
-    modal.innerHTML = `<div class="dream-inspect__panel ${campaign.golden.includes(id) ? "dream-golden" : ""}" role="dialog" aria-modal="true" aria-label="${names[id]}"><button class="dream-inspect__close" aria-label="Zamknij">×</button><div class="dream-inspect__artframe">${image(id)}</div><h2>${names[id]}</h2><p>◆ Mana ${CARDS[id].cost} ${CARDS[id].power !== undefined ? `· ★ Moc ${CARDS[id].power}` : "· Zaklęcie"}</p><p>${effects[id]}</p>${id === "dragon" ? `<div class="dream-dragon-forms">${[4, 8, 9].map((n, i) => `<div>${image(id, n)}<small>${["0–4", "5–9", "10+"][i]} mocy</small></div>`).join("")}</div>` : ""}<div class="dream-inspect__audio">${!hasCardVoice(id) ? "" : listenButton(id, "Posłuchaj")}<button class="dream-inspect__mute" data-toggle-mute aria-pressed="${isMuted()}">${isMuted() ? "Włącz dźwięk" : "Wycisz dźwięk"}</button></div></div>`;
+    modal.innerHTML = `<div class="dream-inspect__panel ${campaign.golden.includes(id) ? "dream-golden" : ""}" role="dialog" aria-modal="true" aria-label="${names[id]}"><button class="dream-inspect__close" aria-label="Zamknij">×</button><div class="dream-inspect__artframe">${image(id)}</div><h2>${names[id]}</h2><p>◆ Mana ${CARDS[id].cost} ${CARDS[id].power !== undefined ? `· ★ Moc ${CARDS[id].power}` : "· Zaklęcie"}</p><p>${effects[id] ?? (NIGHT_CARDS as Partial<Record<CardId, {effect: string}>>)[id]?.effect ?? ""}</p>${id === "dragon" ? `<div class="dream-dragon-forms">${[4, 8, 9].map((n, i) => `<div>${image(id, n)}<small>${["0–4", "5–9", "10+"][i]} mocy</small></div>`).join("")}</div>` : ""}<div class="dream-inspect__audio">${!hasCardVoice(id) ? "" : listenButton(id, "Posłuchaj")}<button class="dream-inspect__mute" data-toggle-mute aria-pressed="${isMuted()}">${isMuted() ? "Włącz dźwięk" : "Wycisz dźwięk"}</button></div></div>`;
     const close = () => {
       stopVoice();
       modal.hidden = true;

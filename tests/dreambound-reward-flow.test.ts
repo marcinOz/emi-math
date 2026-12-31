@@ -25,6 +25,7 @@ test("result flow distinguishes a first fragment, second fragment, and shared re
   const afterFirst = settleDuel(initial, first);
   assert.deepEqual(resultReward(initial, afterFirst, first), {
     settled: true,
+    automaticCards: [],
     offer: false,
     automatic: false,
     firstInQueue: false,
@@ -36,6 +37,7 @@ test("result flow distinguishes a first fragment, second fragment, and shared re
   const afterSecond = settleDuel(afterFirst, second);
   assert.deepEqual(resultReward(afterFirst, afterSecond, second), {
     settled: true,
+    automaticCards: [],
     offer: true,
     automatic: false,
     firstInQueue: true,

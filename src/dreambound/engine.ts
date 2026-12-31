@@ -1,4 +1,22 @@
-import { EXPANSION, type ExpansionId, type Ability } from "./catalog.ts";
+import {
+  EXPANSION,
+  NIGHT_CARDS,
+  type ExpansionId,
+  type NightId,
+  type Ability,
+} from "./catalog.ts";
+export const NIGHT_IDS = [
+  "rudek",
+  "salamandra",
+  "lunetka",
+  "wydra",
+  "rosiczka",
+  "borsuk",
+  "kruk",
+  "labedz",
+  "rys",
+  "strazniczka",
+] as const;
 export const OPPONENT_IDS = [
   "mimi",
   "bubu",
@@ -8,6 +26,7 @@ export const OPPONENT_IDS = [
   "aura",
   "iskierka",
   "luna",
+  ...NIGHT_IDS,
 ] as const;
 export type OpponentId = (typeof OPPONENT_IDS)[number];
 export type Difficulty = "easy" | "medium" | "high";
@@ -29,16 +48,21 @@ export type CardId =
   | "cupcake"
   | "kitten"
   | "butterfly"
-  | ExpansionId;
+  | ExpansionId
+  | NightId;
 export type CreatureId = Exclude<
   CardId,
-  "apple" | "snowflake" | "cake" | "mirror"
+  "apple" | "snowflake" | "cake" | "mirror" | "piorko"
 >;
 export interface Creature {
   card: CreatureId;
   power: number;
   shield: boolean;
   moved: boolean;
+  scored?: boolean;
+  jumpedInto?: boolean;
+  spellUsed?: boolean;
+  instanceId?: number;
 }
 export interface Side {
   deck: CardId[];
@@ -73,6 +97,9 @@ export type Action =
 export interface Snapshot {
   players: Record<Player, Side>;
   energy: number;
+  sparks?: Record<Player, boolean[]>;
+  rng?: number;
+  nextCreatureId?: number;
 }
 export interface State {
   version: 1;
@@ -92,6 +119,14 @@ export interface State {
   duelId?: string;
   opponent?: OpponentId;
   difficulty?: Difficulty;
+  sparks?: Record<Player, boolean[]>;
+  intent?: Action | null;
+  intentCard?: CardId;
+  intentPending?: boolean;
+  intentCreatureId?: number;
+  intentTargetId?: number;
+  intentTargetIds?: number[];
+  nextCreatureId?: number;
 }
 export interface Event {
   type: string;
@@ -119,8 +154,11 @@ export const CARDS: Record<CardId, { cost: number; power?: number }> = {
   kitten: { cost: 2, power: 2 },
   butterfly: { cost: 3, power: 4 },
   ...EXPANSION,
+  ...NIGHT_CARDS,
 };
 export function ability(id: CardId): Ability {
+  if (["lunetka", "wydra", "pliszka", "labedz", "kozica"].includes(id))
+    return "move";
   if (Object.hasOwn(EXPANSION, id)) return EXPANSION[id as ExpansionId].ability;
   if (id === "mimi" || id === "fox") return "boost";
   if (id === "kitten" || id === "panda") return "shield";
@@ -203,6 +241,46 @@ function draw(state: State, player: Player): void {
     side.hand.push(side.deck.shift()!);
 }
 export function opponentDeck(opponent: OpponentId): CardId[] {
+  const chapterCards: Partial<Record<OpponentId, CardId[]>> = {
+    rudek: ["rudek", "rudek", "bee", "chicken", "rabbit", "kitten"],
+    salamandra: [
+      "salamandra",
+      "salamandra",
+      "swietlik",
+      "cma",
+      "latarenka",
+      "jezyk",
+    ],
+    lunetka: ["lunetka", "lunetka", "spioszek", "promyk", "swietlik", "cma"],
+    wydra: ["wydra", "wydra", "pliszka", "bobr", "swietlik", "cma"],
+    rosiczka: ["rosiczka", "rosiczka", "gruszka", "kret", "swietlik", "cma"],
+    borsuk: ["borsuk", "borsuk", "kasztanek", "pancernik", "swietlik", "cma"],
+    kruk: ["kruk", "kruk", "kalamarz", "piorko", "swietlik", "cma"],
+    labedz: ["labedz", "labedz", "wazka", "nenufar", "swietlik", "cma"],
+    rys: ["rys", "rys", "kozica", "swistak", "swietlik", "cma"],
+    strazniczka: [
+      "strazniczka",
+      "strazniczka",
+      "jutrzenka",
+      "senek",
+      "swietlik",
+      "cma",
+    ],
+  };
+  if (chapterCards[opponent])
+    return [
+      ...chapterCards[opponent]!,
+      "bee",
+      "rabbit",
+      "dragon",
+      "panda",
+      "fox",
+      "bear",
+      "apple",
+      "snowflake",
+      "cake",
+      "mirror",
+    ];
   if (opponent === "mimi") return [...STARTER_DECK];
   if (opponent === "luna")
     return [...STARTER_DECK.slice(0, 12), "luna", "cloud", "honeybee", "ember"];
@@ -239,6 +317,10 @@ export function createDuel(
     tutorial: false,
     opponent,
     difficulty,
+    ...((NIGHT_IDS as readonly string[]).includes(opponent)
+      ? { sparks: { emi: [false, false, false], mimi: [false, false, false] } }
+      : {}),
+    intent: null,
   };
   for (const p of PLAYERS) {
     const deck = shuffle(
@@ -260,6 +342,7 @@ export function createDuel(
     for (let i = 0; i < 4; i++) draw(state, p);
   }
   draw(state, "emi");
+  prepareIntent(state);
   return state;
 }
 export function createTutorial(): State {
@@ -300,6 +383,139 @@ function cakeTargets(
     i < start ? [] : cakeTargets(targets, i, [...prefix, target]),
   );
 }
+/** The active light exists only on the four moonlit islands. */
+export function lightLane(state: State): number | null {
+  if (
+    state.phase !== "duel" ||
+    !state.opponent ||
+    !["lunetka", "rosiczka", "rys", "strazniczka"].includes(state.opponent)
+  )
+    return null;
+  const step = Math.min(2, Math.floor((state.round - 1) / 3));
+  return (state.opponent === "rosiczka" ? [0, 2, 0] : [0, 1, 2])[step]!;
+}
+export function lanePower(state: State, player: Player, lane: number): number {
+  const light = lightLane(state);
+  return state.players[player].lanes[lane]!.reduce(
+    (sum, c) =>
+      sum +
+      c.power +
+      (c.card === "jezyk" && state.sparks?.[player]?.[lane] ? 1 : 0) +
+      (c.card === "spioszek" && light !== null && light !== lane ? 1 : 0) +
+      (light === lane ? 1 : 0),
+    0,
+  );
+}
+function sparks(state: State, player: Player): boolean[] {
+  state.sparks ??= { emi: [false, false, false], mimi: [false, false, false] };
+  return state.sparks[player];
+}
+function prepareIntent(state: State): void {
+  if (
+    state.phase !== "duel" ||
+    !state.opponent ||
+    !(NIGHT_IDS as readonly string[]).includes(state.opponent)
+  ) {
+    state.intent = null;
+    return;
+  }
+  state.nextCreatureId ??= 1;
+  for (const p of PLAYERS)
+    for (const c of state.players[p].lanes.flat())
+      c.instanceId ??= state.nextCreatureId++;
+  const preview = clone(state);
+  preview.currentPlayer = "mimi";
+  preview.energy = manaLimit(preview);
+  preview.players.mimi.lanes.flat().forEach((c) => {
+    c.moved = false;
+    c.spellUsed = false;
+  });
+  preview.history = [];
+  preview.intentPending = false;
+  // Rudek teaches a single creature placement before the forest introduces sparks.
+  const creatures =
+    state.opponent === "rudek"
+      ? legalActions(preview, "mimi").filter(
+          (a) =>
+            a.type === "play" &&
+            CARDS[preview.players.mimi.hand[a.cardIndex]!].power !== undefined,
+        )
+      : [];
+  const action = creatures.length
+    ? creatures[(preview.rng + preview.round) % creatures.length]
+    : chooseAiAction(preview, preview.rng);
+  state.intent =
+    action &&
+    action.type !== "end" &&
+    action.type !== "undo" &&
+    action.type !== "retreat"
+      ? action
+      : null;
+  if (state.intent?.type === "play")
+    state.intentCard = preview.players.mimi.hand[state.intent.cardIndex]!;
+  else if (state.intent?.type === "move")
+    state.intentCard =
+      preview.players.mimi.lanes[state.intent.fromLane]![
+        state.intent.index
+      ]!.card;
+  else delete state.intentCard;
+  delete state.intentCreatureId;
+  delete state.intentTargetId;
+  delete state.intentTargetIds;
+  if (state.intent?.type === "play" && state.intent.targets)
+    state.intentTargetIds = state.intent.targets.map(
+      (t) => preview.players[t.player].lanes[t.lane]![t.index]!.instanceId!,
+    );
+  if (state.intent?.type === "move")
+    state.intentCreatureId =
+      preview.players.mimi.lanes[state.intent.fromLane]![
+        state.intent.index
+      ]!.instanceId!;
+  if (
+    state.intent?.type === "play" &&
+    state.intent.target &&
+    state.intent.target.index >= 0
+  ) {
+    const t = state.intent.target;
+    state.intentTargetId =
+      preview.players[t.player].lanes[t.lane]![t.index]!.instanceId!;
+  }
+  state.intentPending = false;
+}
+function intentIsLegal(state: State): boolean {
+  const a = state.intent;
+  if (
+    !a ||
+    !legalActions(state, "mimi").some((candidate) => same(candidate, a))
+  )
+    return false;
+  if (a.type === "play") {
+    if (state.players.mimi.hand[a.cardIndex] !== state.intentCard) return false;
+    if (
+      a.target &&
+      a.target.index >= 0 &&
+      state.players[a.target.player].lanes[a.target.lane]?.[a.target.index]
+        ?.instanceId !== state.intentTargetId
+    )
+      return false;
+    if (
+      a.targets &&
+      a.targets.some(
+        (t, i) =>
+          state.players[t.player].lanes[t.lane]?.[t.index]?.instanceId !==
+          state.intentTargetIds?.[i],
+      )
+    )
+      return false;
+  }
+  if (
+    a.type === "move" &&
+    state.players.mimi.lanes[a.fromLane]?.[a.index]?.instanceId !==
+      state.intentCreatureId
+  )
+    return false;
+  return true;
+}
 export function legalActions(state: State, player: Player): Action[] {
   if (state.phase === "finished" || player !== state.currentPlayer) return [];
   const actions: Action[] = [];
@@ -310,8 +526,38 @@ export function legalActions(state: State, player: Player): Action[] {
     if (CARDS[card].cost > state.energy) return;
     if (CARDS[card].power !== undefined)
       side.lanes.forEach((lane, n) => {
-        if (lane.length < 3)
-          actions.push({ type: "play", player, cardIndex, lane: n });
+        if (lane.length < 3) {
+          const needingFriend = ["promyk", "gruszka", "borsuk"].includes(card);
+          const targets = needingFriend
+            ? friends.filter((t) => t.lane === n)
+            : [];
+          if (targets.length)
+            targets.forEach((target) =>
+              actions.push({
+                type: "play",
+                player,
+                cardIndex,
+                lane: n,
+                target,
+              }),
+            );
+          else if (card === "wazka" && state.sparks?.[player]?.[n]) {
+            const destinations = [n - 1, n + 1].filter(
+              (l) => side.lanes[l] && !state.sparks?.[player]?.[l],
+            );
+            if (destinations.length)
+              destinations.forEach((l) =>
+                actions.push({
+                  type: "play",
+                  player,
+                  cardIndex,
+                  lane: n,
+                  target: { player, lane: l, index: -1 },
+                }),
+              );
+            else actions.push({ type: "play", player, cardIndex, lane: n });
+          } else actions.push({ type: "play", player, cardIndex, lane: n });
+        }
       });
     else if (card === "cake")
       for (const targets of cakeTargets(friends))
@@ -323,7 +569,11 @@ export function legalActions(state: State, player: Player): Action[] {
           targets,
         });
     else
-      for (const target of card === "snowflake" ? enemies : friends)
+      for (const target of card === "snowflake"
+        ? enemies
+        : card === "piorko"
+          ? friends.filter((t) => !side.lanes[t.lane]![t.index]!.shield)
+          : friends)
         actions.push({
           type: "play",
           player,
@@ -336,8 +586,19 @@ export function legalActions(state: State, player: Player): Action[] {
     lane.forEach((creature, index) => {
       actions.push({ type: "retreat", player, lane: l, index });
       if (ability(creature.card) === "move" && !creature.moved)
-        for (const toLane of [l - 1, l + 1])
-          if (side.lanes[toLane] && side.lanes[toLane]!.length < 3)
+        for (const toLane of creature.card === "lunetka"
+          ? [0, 1, 2]
+          : [l - 1, l + 1])
+          if (
+            toLane !== l &&
+            side.lanes[toLane] &&
+            side.lanes[toLane]!.length < 3 &&
+            (creature.card !== "lunetka" || lightLane(state) === toLane) &&
+            (creature.card !== "pliszka" ||
+              !!state.sparks?.[player]?.[toLane]) &&
+            (creature.card !== "kozica" ||
+              (lightLane(state) !== null && lightLane(state) !== toLane))
+          )
             actions.push({ type: "move", player, fromLane: l, index, toLane });
     }),
   );
@@ -419,16 +680,21 @@ function startTurn(state: State, player: Player): void {
   state.history = [];
   state.players[player].lanes.flat().forEach((c) => {
     c.moved = false;
+    c.spellUsed = false;
   });
   state.energy = manaLimit(state);
   rememberMana(state, player);
   if (state.phase === "duel") draw(state, player);
+  if (player === "emi") prepareIntent(state);
 }
 function score(state: State, points: number, events: Event[]): void {
+  const light = lightLane(state);
+  const sparksBefore = {
+    emi: [...sparks(state, "emi")],
+    mimi: [...sparks(state, "mimi")],
+  };
   for (let lane = 0; lane < state.players.emi.lanes.length; lane++) {
-    const sums = PLAYERS.map((p) =>
-      state.players[p].lanes[lane]!.reduce((n, c) => n + c.power, 0),
-    );
+    const sums = PLAYERS.map((p) => lanePower(state, p, lane));
     if (sums[0] !== sums[1]) {
       const p = sums[0]! > sums[1]! ? "emi" : "mimi";
       state.scores[p] += points;
@@ -436,8 +702,17 @@ function score(state: State, points: number, events: Event[]): void {
     }
   }
   for (const p of PLAYERS)
-    for (const c of state.players[p].lanes.flat())
-      if (ability(c.card) === "grow") c.power++;
+    for (const [lane, creatures] of state.players[p].lanes.entries())
+      for (const c of creatures) {
+        if (ability(c.card) === "grow") c.power++;
+        if (c.card === "latarenka" && !c.scored) sparks(state, p)[lane] = true;
+        if (c.card === "rosiczka" && lane === light)
+          sparks(state, p)[lane] = true;
+        if (c.card === "kret" && light !== null && lane !== light) c.power++;
+        if (c.card === "senek" && !c.scored)
+          c.power += sparksBefore[p].filter(Boolean).length;
+        c.scored = true;
+      }
 }
 function finish(state: State): void {
   state.phase = "finished";
@@ -452,6 +727,9 @@ function tiebreak(state: State): void {
   state.phase = "tiebreak";
   state.turnsThisRound = 0;
   state.initiative = "emi";
+  state.sparks = { emi: [false], mimi: [false] };
+  state.intent = null;
+  state.intentPending = false;
   state.mana = { emi: { amount: 0, max: 5 }, mimi: { amount: 0, max: 5 } };
   for (const p of PLAYERS)
     state.players[p] = {
@@ -473,10 +751,21 @@ export function reduceDuel(
   const events: Event[] = [];
   const p = action.player;
   const side = next.players[p];
+  if (p === "mimi" && next.intentPending) {
+    const announced = next.intent;
+    if (announced && !intentIsLegal(state))
+      events.push({ type: "intent-blocked", message: "Plan udaremniony" });
+    next.intentPending = false;
+    next.intent = null;
+  }
   if (action.type === "undo") {
     const snapshot = next.history.pop()!;
     next.players = snapshot.players;
     next.energy = snapshot.energy;
+    if (snapshot.sparks) next.sparks = snapshot.sparks;
+    if (snapshot.rng !== undefined) next.rng = snapshot.rng;
+    if (snapshot.nextCreatureId !== undefined)
+      next.nextCreatureId = snapshot.nextCreatureId;
     rememberMana(next, p);
     events.push({ type: "undo", player: p });
   } else if (action.type === "end") {
@@ -484,8 +773,10 @@ export function reduceDuel(
     rememberMana(next, p);
     next.history = [];
     next.turnsThisRound++;
-    if (next.turnsThisRound === 1) startTurn(next, other(next.initiative));
-    else if (next.phase === "tiebreak") {
+    if (next.turnsThisRound === 1) {
+      startTurn(next, other(next.initiative));
+      if (p === "emi" && next.intent) next.intentPending = true;
+    } else if (next.phase === "tiebreak") {
       score(next, 1, events);
       finish(next);
     } else {
@@ -507,7 +798,18 @@ export function reduceDuel(
     if (next.phase === "finished")
       events.push({ type: "finish", message: next.winner ?? "" });
   } else {
-    next.history.push({ players: clone(next.players), energy: next.energy });
+    next.history.push({
+      players: clone(next.players),
+      energy: next.energy,
+      sparks: clone(
+        next.sparks ?? {
+          emi: [false, false, false],
+          mimi: [false, false, false],
+        },
+      ),
+      rng: next.rng,
+      nextCreatureId: next.nextCreatureId ?? 1,
+    });
     if (action.type === "retreat") {
       const [c0] = side.lanes[action.lane]!.splice(action.index, 1);
       const c = c0!;
@@ -522,6 +824,20 @@ export function reduceDuel(
       const [c0] = side.lanes[action.fromLane]!.splice(action.index, 1);
       const c = c0!;
       c.moved = true;
+      if (c.card === "wydra") sparks(next, p)[action.fromLane] = true;
+      if (
+        c.card === "labedz" &&
+        sparks(next, p)[action.fromLane] &&
+        !sparks(next, p)[action.toLane]
+      ) {
+        sparks(next, p)[action.fromLane] = false;
+        sparks(next, p)[action.toLane] = true;
+      }
+      for (const friend of side.lanes[action.toLane]!)
+        if (friend.card === "bobr" && !friend.jumpedInto) {
+          friend.power++;
+          friend.jumpedInto = true;
+        }
       side.lanes[action.toLane]!.push(c);
       events.push({
         type: "move",
@@ -543,8 +859,10 @@ export function reduceDuel(
           const enemies = next.players[other(p)].lanes[action.lane]!;
           for (let i = enemies.length - 1; i >= 0; i--) {
             const enemy = enemies[i]!;
-            if (enemy.shield) enemy.shield = false;
-            else if (--enemy.power <= 0) {
+            if (enemy.shield) {
+              enemy.shield = false;
+              if (enemy.card === "kasztanek") enemy.power++;
+            } else if (--enemy.power <= 0) {
               enemies.splice(i, 1);
               next.players[other(p)].discard.push(enemy.card);
               events.push({
@@ -556,14 +874,78 @@ export function reduceDuel(
             }
           }
         }
-        side.lanes[action.lane]!.push({
+        const here = side.lanes[action.lane]!;
+        const wasLosing =
+          lanePower(next, p, action.lane) <
+          lanePower(next, other(p), action.lane);
+        next.nextCreatureId ??= 1;
+        const c: Creature = {
           card: card as CreatureId,
           power: CARDS[card].power!,
           shield: ability(card) === "shield" || ability(card) === "royal",
           moved: false,
-        });
+          instanceId: next.nextCreatureId++,
+        };
+        const friend =
+          action.target && action.target.index >= 0
+            ? here[action.target.index]
+            : undefined;
+        const light = lightLane(next);
+        if (card === "rudek" && wasLosing) c.power++;
+        if (card === "swistak" && !here.length) c.power++;
+        if (card === "promyk" && light === action.lane && friend)
+          friend.power++;
+        if (card === "borsuk" && friend) friend.shield = true;
+        if (card === "rys" && light === action.lane)
+          here.forEach((x) => x.power++);
+        if (card === "swietlik") sparks(next, p)[action.lane] = true;
+        if (card === "jutrzenka" && light !== null)
+          sparks(next, p)[light] = true;
+        if (card === "wazka" && action.target && sparks(next, p)[action.lane])
+          sparks(next, p)[action.target.lane] = true;
+        const hasSpark = sparks(next, p)[action.lane];
+        if (
+          hasSpark &&
+          (card === "cma" ||
+            card === "salamandra" ||
+            card === "pancernik" ||
+            (card === "nenufar" && here.length > 0) ||
+            card === "strazniczka" ||
+            (card === "gruszka" && friend) ||
+            (card === "kalamarz" &&
+              side.deck.length > 0 &&
+              side.hand.length < 7))
+        ) {
+          sparks(next, p)[action.lane] = false;
+          if (card === "cma" || card === "pancernik") c.power++;
+          if (card === "pancernik") c.shield = true;
+          if (card === "gruszka" && friend) friend.power += 2;
+          if (card === "kalamarz") draw(next, p);
+          if (card === "nenufar") here.forEach((x) => x.power++);
+          if (card === "salamandra") {
+            here.forEach((x) => (x.shield = true));
+            c.shield = true;
+          }
+          if (card === "strazniczka") {
+            here.forEach((x) => {
+              x.power++;
+              x.shield = true;
+            });
+            c.power++;
+            c.shield = true;
+          }
+        }
+        here.push(c);
       } else {
         side.discard.push(card);
+        side.lanes.forEach((lane, l) =>
+          lane.forEach((c) => {
+            if (c.card === "kruk" && !c.spellUsed) {
+              sparks(next, p)[l] = true;
+              c.spellUsed = true;
+            }
+          }),
+        );
         side.lanes
           .flat()
           .filter((c) => ability(c.card) === "magic")
@@ -574,11 +956,14 @@ export function reduceDuel(
         else {
           const t = action.target!;
           const c = next.players[t.player].lanes[t.lane]![t.index]!;
+          if (card === "piorko") c.shield = true;
           if (card === "apple") c.power += 2;
           if (card === "mirror") c.power += CARDS[c.card].power!;
           if (card === "snowflake") {
-            if (c.shield) c.shield = false;
-            else {
+            if (c.shield) {
+              c.shield = false;
+              if (c.card === "kasztanek") c.power++;
+            } else {
               c.power -= 2;
               if (c.power <= 0) {
                 next.players[t.player].lanes[t.lane]!.splice(t.index, 1);
@@ -601,27 +986,69 @@ export function reduceDuel(
 export function chooseAiAction(state: State, seed: number): Action | null {
   const actions = legalActions(state, state.currentPlayer);
   if (!actions.length) return null;
+  if (
+    state.currentPlayer === "mimi" &&
+    state.intentPending &&
+    state.intent &&
+    intentIsLegal(state)
+  ) {
+    const promised = actions.find((a) => same(a, state.intent!));
+    if (promised) return promised;
+  }
   const plays = actions.filter((a) => a.type === "play");
   const usefulMove = actions.find((a) => {
     if (a.type !== "move") return false;
     const side = state.players[a.player],
       enemy = state.players[other(a.player)];
     const sum = (p: Side, lane: number) =>
-      p.lanes[lane]!.reduce((n, c) => n + c.power, 0);
-    const power = side.lanes[a.fromLane]![a.index]!.power;
+      lanePower(state, p === state.players.emi ? "emi" : "mimi", lane);
+    const creature = side.lanes[a.fromLane]![a.index]!;
+    const power =
+      creature.power +
+      (lightLane(state) === a.fromLane ? 1 : 0) +
+      (creature.card === "jezyk" && state.sparks?.[a.player]?.[a.fromLane]
+        ? 1
+        : 0) +
+      (creature.card === "spioszek" &&
+      lightLane(state) !== null &&
+      lightLane(state) !== a.fromLane
+        ? 1
+        : 0);
+    const destinationPower =
+      creature.power +
+      (lightLane(state) === a.toLane ? 1 : 0) +
+      (creature.card === "jezyk" && state.sparks?.[a.player]?.[a.toLane]
+        ? 1
+        : 0) +
+      (creature.card === "spioszek" &&
+      lightLane(state) !== null &&
+      lightLane(state) !== a.toLane
+        ? 1
+        : 0);
     const value = (x: number, y: number) => (x > y ? 1 : 0);
     return (
-      value(sum(side, a.toLane) + power, sum(enemy, a.toLane)) +
+      value(sum(side, a.toLane) + destinationPower, sum(enemy, a.toLane)) +
         value(sum(side, a.fromLane) - power, sum(enemy, a.fromLane)) >
       value(sum(side, a.toLane), sum(enemy, a.toLane)) +
         value(sum(side, a.fromLane), sum(enemy, a.fromLane))
     );
   });
-  if (state.difficulty === "easy" && plays.length)
+  if (
+    state.difficulty === "easy" &&
+    plays.length &&
+    (!state.opponent ||
+      !(NIGHT_IDS as readonly string[]).includes(state.opponent))
+  )
     return plays[(seed >>> 0) % plays.length]!;
   // Piko favours a productive jump before playing, but never moves merely
   // for its own sake. Each creature can still move only once per turn.
-  if (state.currentPlayer === "mimi" && state.opponent === "piko" && state.difficulty !== "medium" && usefulMove)
+  if (
+    state.currentPlayer === "mimi" &&
+    ((state.opponent === "piko" && state.difficulty !== "medium") ||
+      (!!state.opponent &&
+        (NIGHT_IDS as readonly string[]).includes(state.opponent))) &&
+    usefulMove
+  )
     return usefulMove;
   if (!plays.length)
     return usefulMove ?? actions.find((a) => a.type === "end") ?? null;
@@ -629,31 +1056,51 @@ export function chooseAiAction(state: State, seed: number): Action | null {
     if (a.type !== "play") return -999;
     const card = state.players[a.player].hand[a.cardIndex]!;
     const lane = a.lane;
-    const mine = state.players[a.player].lanes[lane]!.reduce(
-      (n, c) => n + c.power,
-      0,
-    );
-    const theirs = state.players[other(a.player)].lanes[lane]!.reduce(
-      (n, c) => n + c.power,
-      0,
-    );
+    const mine = lanePower(state, a.player, lane);
+    const theirs = lanePower(state, other(a.player), lane);
     const gain =
-      card === "cake"
-        ? 4
-        : card === "snowflake"
-          ? 2
-          : card === "apple"
+      card === "piorko"
+        ? 1
+        : card === "cake"
+          ? 4
+          : card === "snowflake"
             ? 2
-            : card === "mirror"
-              ? CARDS[
-                  state.players[a.player].lanes[a.target!.lane]![
-                    a.target!.index
-                  ]!.card
-                ].power!
-              : CARDS[card].power!;
+            : card === "apple"
+              ? 2
+              : card === "mirror"
+                ? CARDS[
+                    state.players[a.player].lanes[a.target!.lane]![
+                      a.target!.index
+                    ]!.card
+                  ].power!
+                : CARDS[card].power!;
     return (
       gain * 4 -
       CARDS[card].cost +
+      (card === "swietlik" &&
+      !state.sparks?.[a.player]?.[lane] &&
+      state.players[a.player].hand.some((c) =>
+        ["cma", "salamandra", "pancernik", "nenufar", "strazniczka"].includes(
+          c,
+        ),
+      )
+        ? 5
+        : 0) +
+      ([
+        "cma",
+        "salamandra",
+        "pancernik",
+        "nenufar",
+        "strazniczka",
+        "gruszka",
+        "kalamarz",
+      ].includes(card) && state.sparks?.[a.player]?.[lane]
+        ? 5
+        : 0) +
+      (["promyk", "rys", "jutrzenka"].includes(card) &&
+      lightLane(state) === lane
+        ? 3
+        : 0) +
       (["boost", "boost2", "royal"].includes(ability(card))
         ? state.players[a.player].lanes[lane]!.length *
           (ability(card) === "boost2" ? 6 : 3)
@@ -732,6 +1179,12 @@ export function chooseAiAction(state: State, seed: number): Action | null {
       });
     }
   }
+  if (state.difficulty === "easy") {
+    const ranked = [...candidates].sort((a, b) => rank(b) - rank(a));
+    return ranked[
+      (seed >>> 0) % Math.max(1, Math.ceil((ranked.length * 2) / 3))
+    ]!;
+  }
   if (state.difficulty === "medium") {
     const ranked = [...candidates].sort((a, b) => rank(b) - rank(a));
     return ranked[(seed >>> 0) % Math.ceil(ranked.length / 2)]!;
@@ -802,7 +1255,8 @@ export function parseDuel(value: unknown): State | null {
     typeof s.tutorial !== "boolean" ||
     (s.duelId !== undefined && (typeof s.duelId !== "string" || !s.duelId)) ||
     (s.opponent !== undefined && !OPPONENT_IDS.includes(s.opponent)) ||
-    (s.difficulty !== undefined && !["easy", "medium", "high"].includes(s.difficulty))
+    (s.difficulty !== undefined &&
+      !["easy", "medium", "high"].includes(s.difficulty))
   )
     return null;
   if (
@@ -847,6 +1301,68 @@ export function parseDuel(value: unknown): State | null {
     !validPlayers(s.players, laneCount) ||
     !Array.isArray(s.history) ||
     s.history.length > 100
+  )
+    return null;
+  const validSparks = (value: unknown) => {
+    if (!value || typeof value !== "object") return false;
+    const record = value as Record<Player, unknown>;
+    return PLAYERS.every(
+      (p) =>
+        Array.isArray(record[p]) &&
+        record[p].length === laneCount &&
+        record[p].every((v: unknown) => typeof v === "boolean"),
+    );
+  };
+  if (
+    (s.sparks !== undefined && !validSparks(s.sparks)) ||
+    (s.nextCreatureId !== undefined &&
+      (!Number.isSafeInteger(s.nextCreatureId) || s.nextCreatureId < 1)) ||
+    (s.intentPending !== undefined && typeof s.intentPending !== "boolean") ||
+    (s.intentCard !== undefined && !Object.hasOwn(CARDS, s.intentCard))
+  )
+    return null;
+  if (s.intent != null) {
+    const a = s.intent;
+    const validTarget = (t: Target) =>
+      !!t &&
+      PLAYERS.includes(t.player) &&
+      Number.isInteger(t.lane) &&
+      t.lane >= 0 &&
+      t.lane < laneCount &&
+      Number.isInteger(t.index) &&
+      t.index >= -1 &&
+      t.index < 3;
+    if (
+      a.player !== "mimi" ||
+      !["play", "move"].includes(a.type) ||
+      (a.type === "play" &&
+        (!Number.isInteger(a.cardIndex) ||
+          a.cardIndex < 0 ||
+          a.cardIndex > 6 ||
+          !Number.isInteger(a.lane) ||
+          a.lane < 0 ||
+          a.lane >= laneCount ||
+          (a.target !== undefined && !validTarget(a.target)) ||
+          (a.targets !== undefined &&
+            (!Array.isArray(a.targets) || !a.targets.every(validTarget))))) ||
+      (a.type === "move" &&
+        (![a.fromLane, a.toLane].every(
+          (l) => Number.isInteger(l) && l >= 0 && l < laneCount,
+        ) ||
+          !Number.isInteger(a.index) ||
+          a.index < 0 ||
+          a.index >= 3))
+    )
+      return null;
+  }
+  if (
+    s.history.some(
+      (h) =>
+        h &&
+        typeof h === "object" &&
+        h.sparks !== undefined &&
+        !validSparks(h.sparks),
+    )
   )
     return null;
   if (

@@ -76,9 +76,10 @@ test("custom deck affects Emi only and preserves a playable opening", () => {
   assert.equal(createTutorial().tutorial, true);
 });
 test("deck and duel persist independently per slot", () => {
+  const data = new Map<string, string>();
   const storage = {
-    getItem: (_: string) => null,
-    setItem: (_: string, __: string) => {},
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); },
   };
   const save = emptySave();
   let book = writeSlot(emptyBook(), 0, save, storage);
@@ -93,9 +94,10 @@ test("deck and duel persist independently per slot", () => {
 });
 
 test("legacy slots gain independent decks without changing existing duels", () => {
+  const data = new Map<string, string>();
   const storage = {
-    getItem: (_: string) => null,
-    setItem: (_: string, __: string) => {},
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, value); },
   };
   const save = emptySave();
   const duel = createDuel(17);
