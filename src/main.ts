@@ -1,3 +1,4 @@
+import { setupBackup } from "./backup.ts";
 import "./style.css";
 import "./festival.css";
 import "./title.css";
@@ -54,6 +55,7 @@ import { fillSaveSlots, paintTitleHero } from "./title-ui";
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 let book: SaveBook = loadBook();
+setupBackup();
 let save: Save = activeSave(book);
 let draft: Character = save.character ?? defaultCharacter;
 let pendingGifts: Keepsake[] | null = null;
@@ -138,7 +140,7 @@ function showSaves() {
   $("#saves-copy").textContent =
     firstEmptySlot(book) === null
       ? "Wszystkie zapisy są zajęte. Wybierz przygodę albo poproś dorosłego, jeśli trzeba zwolnić miejsce."
-      : "Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.";
+      : "Wybierz przygodę. W „Kopie i kod” znajdziesz kod odzyskiwania.";
   fillSaveSlots(book, openSlot, askErase);
 }
 function openSlot(slot: SlotIndex) {

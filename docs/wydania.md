@@ -26,3 +26,9 @@ Chcąc odtworzyć wydanie, zbuduj ponownie z tej samej rewizji, pliku blokady i 
 - W razie nieudanego wdrożenia sprawdź log workflow i konfigurację Firebase; po usunięciu przyczyny ponów workflow. Wycofanie zmian wykonuj kolejnym commitem bez przepisywania historii.
 
 [Dokumentacja Firebase Hosting](https://firebase.google.com/docs/hosting).
+
+## Kopie gry
+
+Hosting korzysta z anonimowego Firebase Auth oraz domyślnej bazy Standard w europe-central2. Zmiany reguł lub dostawcy logowania wdrażaj przed hostingiem przez `npx -y firebase-tools@latest deploy --only auth,firestore --project emi-math`. Pozostaw wyłączone rozliczenia. Gra grupuje zmiany przez 15 sekund, pomija powtórki i zapisuje maksymalnie 512 KiB zaszyfrowanej historii na kod. Liczba kodów nie jest ograniczona przez grę. Nie ma płatnego TTL.
+
+Kontrola reguł: brak listowania, kasowania, odczytu powiązania i dostępu do podkolekcji. Dokładna ścieżka historii pozwala anonimowemu klientowi pobrać szyfrogram. Odczyt treści wymaga kodu. Zmiana urządzenia wymaga dowodu powiązanego ze ścieżką i własnego UID. Reguły odrzucają obce UID, dodatkowe lub brakujące pola, błędne typy i rozmiary, pominięte lub powtórzone rewizje. Czas w zaszyfrowanej treści służy wyłącznie do prezentacji. Przed szerszą dystrybucją sprawdź reguły w emulatorze i ochronę limitów przed masowym tworzeniem kodów.

@@ -289,7 +289,7 @@ function writeLegacyMirror(storage: SaveStorage, save: Save) {
  * book before upgrading a v1 campaign, including the active duel and pending
  * rewards. A failed backup or validation leaves the original untouched.
  */
-function checkStoredBook(raw: string): { migrate: boolean } {
+export function checkStoredBook(raw: string): { migrate: boolean } {
   const book = JSON.parse(raw) as SaveBook;
   if (
     book.version !== 2 ||
@@ -383,6 +383,8 @@ export function writeBook(
     if (store.getItem(SLOTS_STORE) !== serialized)
       throw new Error("Nie udało się potwierdzić zapisu.");
     lastWriteOk = store !== fallbackStorage;
+    if (lastWriteOk && !storage && typeof window !== "undefined")
+      window.dispatchEvent(new Event("book-saved"));
     const active =
       (book.activeSlot !== null ? book.slots[book.activeSlot] : null) ??
       (book.lastPlayedSlot !== null ? book.slots[book.lastPlayedSlot] : null);

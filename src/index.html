@@ -67,14 +67,34 @@
       <div id="saves-stage">
         <div class="saves-banner">
           <h1>Zapisy gry</h1>
-          <p id="saves-copy">Wybierz przygodę albo wolne miejsce. Żaden zapis nie zniknie sam.</p>
+          <p id="saves-copy">Wybierz przygodę. W „Kopie i kod” znajdziesz kod odzyskiwania.</p>
         </div>
         <div id="save-slots"></div>
         <div class="saves-actions">
+          <button id="backup-open">Kopie i kod</button>
           <button id="saves-back">Wróć</button>
         </div>
       </div>
     </div>
+    <dialog id="backup" aria-labelledby="backup-title">
+      <button id="backup-close" aria-label="Zamknij">×</button>
+      <h2 id="backup-title">Kopie i kod</h2>
+      <p id="backup-status" role="status"></p>
+      <section id="backup-current" hidden>
+        <label for="backup-code">Zachowaj ten kod poza urządzeniem. Daje dostęp do wszystkich trzech miejsc gry.</label>
+        <input id="backup-code" readonly />
+        <button id="backup-copy">Kopiuj kod</button>
+      </section>
+      <button id="backup-sync">Odśwież kopię</button>
+      <hr />
+      <label for="backup-input">Masz kod z innego urządzenia?</label>
+      <input id="backup-input" placeholder="Wpisz lub wklej kod" maxlength="64" autocomplete="off" spellcheck="false" />
+      <button id="backup-find">Znajdź kopie</button>
+      <p id="backup-message" role="status"></p>
+      <div id="backup-list"></div>
+      <button id="backup-undo" hidden>Wróć do stanu sprzed odzyskania</button>
+      <button id="backup-original" hidden>Przywróć stan sprzed aktualizacji</button>
+    </dialog>
     <div id="save-guard" hidden>
       <div class="guard-card" role="dialog" aria-modal="true" aria-labelledby="guard-title">
         <h2 id="guard-title">Zostawić ten zapis?</h2>

@@ -1,0 +1,39 @@
+rules_version = '2';
+// One encrypted history per recovery code. A separate write-only claim
+// binds the right to publish to the last device proving possession.
+// The proof is derived separately from the encryption key.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function validId(id) {
+      return isAuthenticated() && id.matches('^[0-9a-f]{64}$');
+    }
+    match /claims/{id} {
+      // No reads, lists or deletes. Knowing the document path alone is insufficient.
+      allow create, update: if validId(id)
+        && request.resource.data.keys().hasOnly(['uid','proof'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.proof is string
+        && request.resource.data.proof.matches('^[0-9a-f]{64}$')
+        && hashing.sha256(request.resource.data.proof.toUtf8()).toHexString().lower() == id;
+    }
+    match /histories/{id} {
+      function isOwner() {
+        return getAfter(/databases/$(database)/documents/claims/$(id)).data.uid == request.auth.uid;
+      }
+      function validHistory() {
+        let d = request.resource.data;
+        return validId(id) && d.keys().hasOnly(['revision','payload'])
+          && d.revision is int && d.revision > 0 && d.revision < 2147483647
+          && d.payload is bytes && d.payload.size() > 28 && d.payload.size() <= 524288
+          && isOwner();
+      }
+      // Only ciphertext is readable by exact address. No collection queries.
+      allow get: if validId(id);
+      allow create: if validHistory() && request.resource.data.revision == 1;
+      allow update: if validHistory() && request.resource.data.revision == resource.data.revision + 1;
+    }
+  }
+}

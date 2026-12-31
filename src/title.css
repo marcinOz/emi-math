@@ -241,7 +241,7 @@ body.saves #land-note {
 #title-continue,
 #title-new,
 #title-saves,
-#saves-back,
+:is(#saves-back, #backup-open),
 #erase-keep,
 #erase-keep-hold,
 #erase-next,
@@ -270,7 +270,7 @@ body.saves #land-note {
   font-size: clamp(22px, 2.8vw, 32px);
 }
 #title-saves,
-#saves-back,
+:is(#saves-back, #backup-open),
 #erase-next,
 #title-new.secondary {
   background: linear-gradient(#fffdf2, #ffefbd);
@@ -592,7 +592,7 @@ body.saves #land-note {
   #title-continue,
   #title-new,
   #title-saves,
-  #saves-back {
+  :is(#saves-back, #backup-open) {
     flex: 1 1 140px;
   }
 }
@@ -619,3 +619,25 @@ body.saves #land-note {
     transition: none;
   }
 }
+
+#backup, #backup * {touch-action:auto}
+#backup {
+  width:min(94vw,520px); max-height:90dvh; overflow:auto;
+  padding:20px; border:3px solid #ab5027; border-radius:24px;
+  color:#673327; background:#fff9e6; text-align:center;
+}
+#backup::backdrop {background:#281931ad}
+#backup h2 {margin:4px 0}
+#backup input {
+  width:100%; padding:12px 4px; background:white; border:1px solid #b77950;
+  border-radius:10px; text-align:center; font:16px monospace;
+  user-select:text; -webkit-user-select:text; -webkit-touch-callout:default;
+}
+#backup button {
+  min-height:44px; margin:8px auto; padding:10px 14px; border-radius:18px;
+  background:#ffe3a2; color:#673327;
+}
+#backup #backup-close {float:right; margin:0; font-size:24px}
+#backup #backup-copy, #backup #backup-find {background:#087867;color:white}
+#backup #backup-code {font-size:clamp(10px,3vw,17px)}
+#backup hr {border:1px solid #f4d197}

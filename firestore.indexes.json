@@ -1,0 +1,7 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "histories", "fieldPath": "payload", "indexes": [] },
+    { "collectionGroup": "claims", "fieldPath": "proof", "indexes": [] }
+  ]
+}
