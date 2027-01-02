@@ -79,3 +79,58 @@ test("chick grows after scoring and can change the next act result", async () =>
   assert.deepEqual(state.points, [1, 0]);
   assert.equal(chick.power, 3);
 });
+
+test("Chapter 2 simulation is deterministic, balanced over 50 seeds per rival, and shows distinct rival identities", async () => {
+  const { chapterTwoBatch } = await import("../tools/dreambound/sim.mjs");
+  const { STARTER_DECK } = await import("../src/dreambound/engine.ts");
+
+  const detA = await chapterTwoBatch(3, {
+    opponents: ["rudek", "wydra"],
+    difficulties: ["high"],
+    decks: { starter: STARTER_DECK },
+  });
+  const detB = await chapterTwoBatch(3, {
+    opponents: ["rudek", "wydra"],
+    difficulties: ["high"],
+    decks: { starter: STARTER_DECK },
+  });
+  assert.deepEqual(detA, detB);
+
+  const report = await chapterTwoBatch(50, {
+    difficulties: ["easy", "medium", "high"],
+    decks: { starter: STARTER_DECK },
+  });
+  assert.equal(report.summary.length, 10);
+  assert.ok(
+    report.deckOverlapMax <= 8,
+    `Chapter 2 deck overlap too high: ${report.deckOverlapMax}`,
+  );
+  assert.deepEqual(
+    report.extremes,
+    [],
+    `Found extreme win rates: ${JSON.stringify(report.extremes)}`,
+  );
+  for (const row of report.summary) {
+    assert.ok(
+      row.winRate >= 0.2 && row.winRate <= 0.8,
+      `${row.opponent} overall win rate out of bounds: ${row.winRate}`,
+    );
+  }
+  const byId = Object.fromEntries(report.summary.map((s) => [s.opponent, s]));
+  assert.ok(
+    byId.wydra.rivalMoves > byId.borsuk.rivalMoves,
+    "Wydra should make more moves than Borsuk",
+  );
+  assert.ok(
+    byId.borsuk.rivalShieldsGained > byId.wydra.rivalShieldsGained,
+    "Borsuk should gain more shields than Wydra",
+  );
+  assert.ok(
+    byId.kruk.rivalSpells > byId.wydra.rivalSpells,
+    "Kruk should cast more spells than Wydra",
+  );
+  assert.ok(
+    byId.salamandra.rivalSparksConsumed > 0,
+    "Salamandra should actively consume sparks",
+  );
+});

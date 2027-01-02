@@ -157,18 +157,11 @@ export type PowerChangeCause =
   | "magic"
   | "spark";
 export type ShieldGainCause =
-  | "shield"
-  | "royal"
-  | "piorko"
-  | "borsuk"
-  | "spark";
+  "shield" | "royal" | "piorko" | "borsuk" | "spark";
 export type ShieldBreakCause = "snowflake" | "weaken";
 export type RemovalCause = "snowflake" | "weaken";
 export type EventCause =
-  | PowerChangeCause
-  | ShieldGainCause
-  | ShieldBreakCause
-  | RemovalCause;
+  PowerChangeCause | ShieldGainCause | ShieldBreakCause | RemovalCause;
 export interface Event {
   type: string;
   player?: Player;
@@ -291,47 +284,193 @@ function draw(state: State, player: Player): void {
   if (side.hand.length < 7 && side.deck.length)
     side.hand.push(side.deck.shift()!);
 }
-export function opponentDeck(opponent: OpponentId): CardId[] {
-  const chapterCards: Partial<Record<OpponentId, CardId[]>> = {
-    rudek: ["rudek", "rudek", "bee", "chicken", "rabbit", "kitten"],
+const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
+  {
+    rudek: [
+      "rudek",
+      "rudek",
+      "swietlik",
+      "swietlik",
+      "cma",
+      "cma",
+      "mimi",
+      "mimi",
+      "honeycake",
+      "honeycake",
+      "butterfly",
+      "butterfly",
+      "breeze",
+      "apple",
+      "cake",
+      "snowflake",
+    ],
     salamandra: [
       "salamandra",
       "salamandra",
-      "swietlik",
-      "cma",
+      "latarenka",
       "latarenka",
       "jezyk",
-    ],
-    lunetka: ["lunetka", "lunetka", "spioszek", "promyk", "swietlik", "cma"],
-    wydra: ["wydra", "wydra", "pliszka", "bobr", "swietlik", "cma"],
-    rosiczka: ["rosiczka", "rosiczka", "gruszka", "kret", "swietlik", "cma"],
-    borsuk: ["borsuk", "borsuk", "kasztanek", "pancernik", "swietlik", "cma"],
-    kruk: ["kruk", "kruk", "kalamarz", "piorko", "swietlik", "cma"],
-    labedz: ["labedz", "labedz", "wazka", "nenufar", "swietlik", "cma"],
-    rys: ["rys", "rys", "kozica", "swistak", "swietlik", "cma"],
-    strazniczka: [
-      "strazniczka",
-      "strazniczka",
-      "jutrzenka",
-      "senek",
+      "jezyk",
+      "swietlik",
       "swietlik",
       "cma",
+      "hatchling",
+      "iskierka",
+      "iskierka",
+      "volcano",
+      "volcano",
+      "cake",
+      "cake",
     ],
-  };
-  if (chapterCards[opponent])
-    return [
-      ...chapterCards[opponent]!,
-      "bee",
-      "rabbit",
-      "dragon",
+    lunetka: [
+      "lunetka",
+      "lunetka",
+      "spioszek",
+      "spioszek",
+      "promyk",
+      "promyk",
+      "kret",
+      "kret",
+      "owl",
+      "comet",
+      "comet",
+      "luna",
+      "luna",
+      "snowflake",
+      "mirror",
+      "mirror",
+    ],
+    wydra: [
+      "wydra",
+      "wydra",
+      "pliszka",
+      "pliszka",
+      "bobr",
+      "bobr",
+      "dolphin",
+      "dolphin",
+      "piko",
+      "piko",
+      "nori",
+      "nori",
+      "coral",
+      "gruszka",
+      "frog",
+      "cake",
+    ],
+    rosiczka: [
+      "rosiczka",
+      "rosiczka",
+      "gruszka",
+      "gruszka",
+      "kret",
+      "kret",
+      "swietlik",
+      "latarenka",
+      "bubu",
+      "bubu",
+      "honeycake",
+      "honeycake",
+      "nori",
+      "acorn",
+      "apple",
+      "cake",
+    ],
+    borsuk: [
+      "borsuk",
+      "borsuk",
+      "kasztanek",
+      "pancernik",
+      "pancernik",
+      "piorko",
+      "swietlik",
+      "kitten",
+      "beehive",
+      "beehive",
+      "aurora",
+      "aurora",
       "panda",
-      "fox",
-      "bear",
+      "panda",
+      "cake",
+      "mirror",
+    ],
+    kruk: [
+      "kruk",
+      "kruk",
+      "kalamarz",
+      "kalamarz",
+      "piorko",
+      "piorko",
+      "aura",
+      "starlight",
+      "starlight",
+      "owl",
+      "owl",
+      "book",
       "apple",
       "snowflake",
       "cake",
       "mirror",
-    ];
+    ],
+    labedz: [
+      "labedz",
+      "labedz",
+      "wazka",
+      "wazka",
+      "nenufar",
+      "nenufar",
+      "swietlik",
+      "swietlik",
+      "latarenka",
+      "dolphin",
+      "coral",
+      "coral",
+      "butterfly",
+      "mirror",
+      "mirror",
+      "snowflake",
+    ],
+    rys: [
+      "rys",
+      "rys",
+      "kozica",
+      "kozica",
+      "swistak",
+      "swistak",
+      "swallow",
+      "piko",
+      "piko",
+      "kite",
+      "kite",
+      "yuki",
+      "yuki",
+      "icefox",
+      "bear",
+      "snowflake",
+    ],
+    strazniczka: [
+      "strazniczka",
+      "strazniczka",
+      "jutrzenka",
+      "jutrzenka",
+      "senek",
+      "senek",
+      "luna",
+      "luna",
+      "lunetka",
+      "salamandra",
+      "borsuk",
+      "labedz",
+      "rosiczka",
+      "swietlik",
+      "cake",
+      "snowflake",
+    ],
+  };
+
+export function opponentDeck(opponent: OpponentId): CardId[] {
+  if (Object.hasOwn(CHAPTER_TWO_DECKS, opponent))
+    return [...CHAPTER_TWO_DECKS[opponent as (typeof NIGHT_IDS)[number]]];
   if (opponent === "mimi") return [...STARTER_DECK];
   if (opponent === "luna")
     return [...STARTER_DECK.slice(0, 12), "luna", "cloud", "honeybee", "ember"];
@@ -1223,6 +1362,492 @@ export function reduceDuel(
   }
   return { state: next, events };
 }
+const SPARK_CONSUMERS: readonly CardId[] = [
+  "cma",
+  "salamandra",
+  "pancernik",
+  "nenufar",
+  "strazniczka",
+  "gruszka",
+  "kalamarz",
+];
+
+function isNightId(
+  opponent: OpponentId | undefined,
+): opponent is (typeof NIGHT_IDS)[number] {
+  return (
+    opponent !== undefined &&
+    (NIGHT_IDS as readonly string[]).includes(opponent)
+  );
+}
+
+function moveLeadDelta(
+  state: State,
+  action: Extract<Action, { type: "move" }>,
+): number {
+  const side = state.players[action.player];
+  const enemy = other(action.player);
+  const creature = side.lanes[action.fromLane]![action.index]!;
+  const light = lightLane(state);
+  const power =
+    creature.power +
+    (light === action.fromLane ? 1 : 0) +
+    (creature.card === "jezyk" &&
+    state.sparks?.[action.player]?.[action.fromLane]
+      ? 1
+      : 0) +
+    (creature.card === "spioszek" && light !== null && light !== action.fromLane
+      ? 1
+      : 0);
+  const destinationPower =
+    creature.power +
+    (light === action.toLane ? 1 : 0) +
+    (creature.card === "jezyk" && state.sparks?.[action.player]?.[action.toLane]
+      ? 1
+      : 0) +
+    (creature.card === "spioszek" && light !== null && light !== action.toLane
+      ? 1
+      : 0);
+  const value = (x: number, y: number) => (x > y ? 1 : 0);
+  const toSum = lanePower(state, action.player, action.toLane);
+  const fromSum = lanePower(state, action.player, action.fromLane);
+  const enemyTo = lanePower(state, enemy, action.toLane);
+  const enemyFrom = lanePower(state, enemy, action.fromLane);
+  return (
+    value(toSum + destinationPower, enemyTo) +
+    value(fromSum - power, enemyFrom) -
+    (value(toSum, enemyTo) + value(fromSum, enemyFrom))
+  );
+}
+
+function rankNightMove(
+  state: State,
+  action: Extract<Action, { type: "move" }>,
+): number {
+  const delta = moveLeadDelta(state, action);
+  if (delta < 0) return -100;
+  let score = delta * 10;
+  if (action.player !== "mimi" || !isNightId(state.opponent)) return score;
+  const side = state.players.mimi;
+  const fromLane = side.lanes[action.fromLane]!;
+  const toLane = side.lanes[action.toLane]!;
+  const creature = fromLane[action.index]!;
+  const sideSparks = state.sparks?.mimi;
+  const light = lightLane(state);
+
+  if (state.opponent === "wydra") {
+    if (creature.card === "wydra" && !sideSparks?.[action.fromLane]) {
+      const hasFollowup =
+        side.hand.some((c) => SPARK_CONSUMERS.includes(c) || c === "pliszka") ||
+        side.lanes.flat().some((c) => c.card === "pliszka");
+      score += hasFollowup ? 8 : 5;
+    }
+    if (toLane.some((c) => c.card === "bobr" && !c.jumpedInto)) score += 7;
+    if (creature.card === "pliszka" && sideSparks?.[action.toLane]) score += 4;
+  } else if (state.opponent === "labedz") {
+    if (
+      creature.card === "labedz" &&
+      sideSparks?.[action.fromLane] &&
+      !sideSparks?.[action.toLane]
+    ) {
+      score += toLane.length > 0 ? 9 : 4;
+      if (side.hand.includes("nenufar") && toLane.length === 1) score += 5;
+    }
+  } else if (state.opponent === "lunetka") {
+    if (creature.card === "lunetka" && light === action.toLane) score += 7;
+  } else if (state.opponent === "rys") {
+    if (
+      creature.card === "kozica" &&
+      light !== null &&
+      action.toLane !== light
+    ) {
+      if (fromLane.length === 1 && side.hand.includes("swistak")) score += 8;
+      else if (
+        lanePower(state, "mimi", action.toLane) <=
+        lanePower(state, "emi", action.toLane)
+      )
+        score += 5;
+    }
+    if (
+      ["cloud", "swallow", "piko"].includes(creature.card) &&
+      light === action.toLane
+    )
+      score += 5;
+  } else if (state.opponent === "strazniczka" && state.round >= 4) {
+    if (
+      creature.card === "labedz" &&
+      sideSparks?.[action.fromLane] &&
+      !sideSparks?.[action.toLane] &&
+      toLane.length > 0
+    )
+      score += 7;
+    if (creature.card === "lunetka" && light === action.toLane) score += 6;
+  }
+  return score;
+}
+
+function chooseBestMove(
+  state: State,
+  actions: Action[],
+  seed: number,
+): Action | undefined {
+  const moves = actions.filter(
+    (a): a is Extract<Action, { type: "move" }> => a.type === "move",
+  );
+  if (!moves.length) return undefined;
+  if (state.currentPlayer !== "mimi" || !isNightId(state.opponent)) {
+    return moves.find((m) => moveLeadDelta(state, m) > 0);
+  }
+  let bestScore = 0;
+  let bestMoves: Extract<Action, { type: "move" }>[] = [];
+  for (const move of moves) {
+    const score = rankNightMove(state, move);
+    if (score > bestScore) {
+      bestScore = score;
+      bestMoves = [move];
+    } else if (score === bestScore && score > 0) {
+      bestMoves.push(move);
+    }
+  }
+  if (!bestMoves.length) return undefined;
+  return bestMoves[(seed >>> 0) % bestMoves.length];
+}
+
+function rankNightPlay(
+  state: State,
+  action: Extract<Action, { type: "play" }>,
+  card: CardId,
+  lane: number,
+  mine: number,
+  theirs: number,
+): number {
+  if (action.player !== "mimi" || !isNightId(state.opponent)) return 0;
+  const side = state.players.mimi;
+  const enemy = state.players.emi;
+  const alliesHere = side.lanes[lane]!;
+  const enemiesHere = enemy.lanes[lane]!;
+  const sideSparks = state.sparks?.mimi;
+  const hasSpark = Boolean(sideSparks?.[lane]);
+  const light = lightLane(state);
+  const isSpell = CARDS[card].power === undefined;
+  const targetCreature =
+    action.target && action.target.index >= 0
+      ? state.players[action.target.player].lanes[action.target.lane]?.[
+          action.target.index
+        ]
+      : undefined;
+  const affordableInHand = (cards: readonly CardId[]) =>
+    side.hand.some(
+      (c, i) =>
+        i !== action.cardIndex &&
+        cards.includes(c) &&
+        CARDS[c].cost <= state.energy,
+    );
+  const affordableAfter = (cards: readonly CardId[]) =>
+    side.hand.some(
+      (c, i) =>
+        i !== action.cardIndex &&
+        cards.includes(c) &&
+        CARDS[c].cost <= state.energy - CARDS[card].cost,
+    );
+
+  let bonus = 0;
+  switch (state.opponent) {
+    case "rudek": {
+      if (side.lanes.length === 3) {
+        const occupied = side.lanes
+          .map((l, idx) => ({ idx, count: l.length }))
+          .filter((l) => l.count > 0);
+        if (occupied.length >= 2) {
+          bonus += alliesHere.length > 0 ? 5 : -3;
+        } else if (lane < 2) {
+          bonus += 2;
+        }
+      }
+      if (card === "rudek" && mine < theirs) bonus += 7;
+      if (card === "swietlik" && !hasSpark && affordableAfter(["cma"]))
+        bonus += 5;
+      if (card === "cma" && hasSpark) bonus += 4;
+      if (
+        (isSpell || ["fox", "mimi", "honeycake"].includes(card)) &&
+        mine <= theirs
+      )
+        bonus += 3;
+      break;
+    }
+    case "salamandra": {
+      const hasConsumerAfter = affordableAfter(["salamandra", "cma"]);
+      const hasSwietlikNow = affordableInHand(["swietlik"]);
+      if (card === "swietlik" && !hasSpark) {
+        if (hasConsumerAfter) bonus += 12;
+        else if (side.hand.some((c) => c === "salamandra" || c === "cma"))
+          bonus += 6;
+        if (alliesHere.some((c) => c.card === "jezyk")) bonus += 5;
+      }
+      if (card === "latarenka" && !hasSpark) {
+        bonus += state.round <= 6 ? 7 : 4;
+      }
+      if (card === "salamandra") {
+        if (hasSpark) bonus += 8 + alliesHere.length * 5;
+        else if (hasSwietlikNow && alliesHere.length < 2) bonus -= 10;
+      }
+      if (card === "cma") {
+        if (hasSpark) {
+          bonus += 6;
+          if (affordableInHand(["salamandra"]) && alliesHere.length > 0)
+            bonus -= 4;
+        } else if (hasSwietlikNow && alliesHere.length < 2) {
+          bonus -= 8;
+        }
+      }
+      if (card === "jezyk" && hasSpark) bonus += 7;
+      if (ability(card) === "grow" && state.round <= 6) bonus += 3;
+      break;
+    }
+    case "lunetka": {
+      const isShadowCard = card === "spioszek" || card === "kret";
+      if (isShadowCard && light !== null) {
+        bonus += lane !== light ? 9 : -6;
+      } else if (card === "promyk") {
+        bonus += light === lane && targetCreature ? 10 : -4;
+      } else if (card === "lunetka") {
+        bonus += light === lane ? 6 : 1;
+      } else if (light !== null && lane === light && !isSpell) {
+        bonus += 5;
+      }
+      if (card === "luna" && light === lane) bonus += 5;
+      if (card === "mirror" && targetCreature) {
+        const base = CARDS[targetCreature.card].power ?? 0;
+        if (base >= 3) bonus += 4;
+      }
+      break;
+    }
+    case "wydra": {
+      if (card === "wydra") {
+        if (!hasSpark) bonus += 6;
+        if (lane === 1 && side.lanes.length === 3) bonus += 3;
+      }
+      if (card === "bobr" && alliesHere.length < 2) {
+        bonus += 6;
+        const hasAdjacentMover = [lane - 1, lane + 1].some((adj) =>
+          side.lanes[adj]?.some((c) => ability(c.card) === "move"),
+        );
+        if (hasAdjacentMover) bonus += 3;
+      }
+      if (card === "pliszka") {
+        const adjSpark = [lane - 1, lane + 1].some((adj) => sideSparks?.[adj]);
+        if (adjSpark) bonus += 5;
+      }
+      if (card === "gruszka") {
+        if (hasSpark && targetCreature) bonus += 8;
+        else bonus -= 4;
+      }
+      if (ability(card) === "move" && card !== "wydra" && card !== "pliszka") {
+        const adjBobr = [lane - 1, lane + 1].some((adj) =>
+          side.lanes[adj]?.some((c) => c.card === "bobr" && !c.jumpedInto),
+        );
+        if (adjBobr) bonus += 5;
+      }
+      if (
+        !isSpell &&
+        alliesHere.length === 2 &&
+        alliesHere.some((c) => c.card === "bobr" && !c.jumpedInto)
+      ) {
+        bonus -= 4;
+      }
+      break;
+    }
+    case "rosiczka": {
+      if (card === "rosiczka") {
+        bonus += light === lane ? 10 : -5;
+      } else if (card === "kret" && light !== null) {
+        bonus += lane !== light ? 9 + (lane === 1 ? 3 : 0) : -6;
+      } else if (card === "gruszka") {
+        if (hasSpark && targetCreature) bonus += 9 + targetCreature.power;
+        else if (affordableInHand(["swietlik"]) && alliesHere.length < 2)
+          bonus -= 8;
+      } else if (
+        card === "swietlik" &&
+        !hasSpark &&
+        alliesHere.length > 0 &&
+        alliesHere.length < 2 &&
+        affordableAfter(["gruszka"])
+      ) {
+        bonus += 10;
+      } else if (light !== null && lane === light && !isSpell) {
+        bonus += 5;
+      }
+      if (
+        ["bubu", "nori", "honeycake", "apple", "cake"].includes(card) &&
+        (alliesHere.length > 0 || light === lane)
+      ) {
+        bonus += 4;
+      }
+      break;
+    }
+    case "borsuk": {
+      if (card === "borsuk" && targetCreature) {
+        bonus += targetCreature.shield
+          ? -6
+          : 6 +
+            targetCreature.power * 2 +
+            (targetCreature.card === "kasztanek" ? 5 : 0);
+      }
+      if (card === "piorko" && targetCreature) {
+        bonus +=
+          7 +
+          targetCreature.power * 2 +
+          (targetCreature.card === "kasztanek" ? 5 : 0);
+      }
+      if (card === "pancernik") {
+        if (hasSpark) bonus += 10;
+        else if (affordableInHand(["swietlik"]) && alliesHere.length < 2)
+          bonus -= 8;
+      }
+      if (card === "swietlik" && !hasSpark && affordableAfter(["pancernik"])) {
+        bonus += 10;
+      }
+      if (
+        card === "kasztanek" &&
+        side.hand.some((c) => c === "borsuk" || c === "piorko")
+      ) {
+        bonus += 6;
+      }
+      if (ability(card) === "shield" && mine <= theirs) bonus += 4;
+      break;
+    }
+    case "kruk": {
+      const boardCreatures = side.lanes.flat();
+      const readyKruks = boardCreatures.filter(
+        (c) => c.card === "kruk" && !c.spellUsed,
+      ).length;
+      const magicCount = boardCreatures.filter(
+        (c) => ability(c.card) === "magic",
+      ).length;
+      const hasSpellInHand = side.hand.some(
+        (c, i) => i !== action.cardIndex && CARDS[c].power === undefined,
+      );
+      if (card === "kruk") {
+        bonus += 9 + (hasSpellInHand ? 5 : 0);
+      } else if (card === "aura" || card === "starlight") {
+        bonus += 7 + (hasSpellInHand ? 4 : 0);
+      } else if (isSpell) {
+        bonus += readyKruks * 6 + magicCount * 4;
+        if (
+          readyKruks === 0 &&
+          magicCount === 0 &&
+          affordableInHand(["kruk", "aura", "starlight"])
+        ) {
+          bonus -= 10;
+        }
+      } else if (card === "kalamarz") {
+        if (hasSpark && side.deck.length > 0 && side.hand.length < 7)
+          bonus += 11;
+        else if (
+          !hasSpark &&
+          readyKruks > 0 &&
+          side.hand.some(
+            (c) =>
+              CARDS[c].power === undefined &&
+              CARDS[c].cost <= state.energy - CARDS[card].cost,
+          )
+        )
+          bonus -= 6;
+      }
+      break;
+    }
+    case "labedz": {
+      if (card === "swietlik" && !hasSpark) {
+        if (
+          side.hand.some((c) => c === "wazka" || c === "nenufar") ||
+          side.lanes.flat().some((c) => c.card === "labedz")
+        ) {
+          bonus += 9 + (alliesHere.length > 0 ? 4 : 0);
+        }
+      }
+      if (card === "wazka") {
+        if (hasSpark && action.target && action.target.index === -1) {
+          const destAllies = side.lanes[action.target.lane]?.length ?? 0;
+          bonus += 10 + (destAllies > 0 ? 4 : 0);
+        } else if (affordableInHand(["swietlik"]) && alliesHere.length < 2) {
+          bonus -= 6;
+        }
+      }
+      if (card === "nenufar") {
+        if (hasSpark && alliesHere.length > 0)
+          bonus += 6 + alliesHere.length * 6;
+        else bonus -= 5;
+      }
+      if (card === "labedz" && hasSpark) bonus += 6;
+      if (card === "mirror" && targetCreature) {
+        const base = CARDS[targetCreature.card].power ?? 0;
+        if (base >= 3) bonus += 4 + base * 2;
+      }
+      break;
+    }
+    case "rys": {
+      if (card === "swistak") {
+        bonus += alliesHere.length === 0 ? 10 : -4;
+      }
+      if (card === "rys") {
+        bonus += light === lane ? 6 + alliesHere.length * 6 : -3;
+      }
+      if (card === "kozica" && light !== null) {
+        const adjShadow = [lane - 1, lane + 1].some(
+          (adj) => side.lanes[adj] !== undefined && adj !== light,
+        );
+        if (lane === light || adjShadow) bonus += 5;
+      }
+      if (card === "yuki" && enemiesHere.length > 0) {
+        bonus += 4 + enemiesHere.length * 3;
+      }
+      if (
+        ["cloud", "swallow", "piko"].includes(card) &&
+        (lane === light || mine <= theirs)
+      ) {
+        bonus += 3;
+      }
+      break;
+    }
+    case "strazniczka": {
+      const phase = state.round <= 3 ? 1 : state.round <= 6 ? 2 : 3;
+      const sparkCount = sideSparks?.filter(Boolean).length ?? 0;
+      if (phase === 1) {
+        if (card === "jutrzenka" && light !== null && !sideSparks?.[light])
+          bonus += 10;
+        if (card === "rosiczka" && light === lane) bonus += 9;
+        if (card === "latarenka" && !hasSpark) bonus += 8;
+        if (card === "senek") bonus += 7 + sparkCount * 4;
+        if (card === "strazniczka" && !hasSpark) bonus -= 5;
+      } else if (phase === 2) {
+        if (
+          (card === "borsuk" || card === "piorko") &&
+          targetCreature &&
+          !targetCreature.shield
+        ) {
+          bonus += 6 + targetCreature.power * 2;
+        }
+        if (card === "salamandra" && hasSpark)
+          bonus += 8 + alliesHere.length * 4;
+        if (card === "strazniczka" && hasSpark)
+          bonus += 9 + alliesHere.length * 5;
+        if (light === lane && !isSpell) bonus += 6;
+        if (card === "labedz" && hasSpark) bonus += 6;
+      } else {
+        if (card === "strazniczka" && hasSpark)
+          bonus += 12 + alliesHere.length * 6;
+        if (card === "luna") bonus += 8 + alliesHere.length * 4;
+        if (card === "cake") bonus += 7;
+        if (card === "snowflake" && targetCreature && !targetCreature.shield)
+          bonus += 7;
+        if (mine <= theirs) bonus += 5;
+      }
+      break;
+    }
+  }
+  return bonus;
+}
+
 export function chooseAiAction(state: State, seed: number): Action | null {
   const actions = legalActions(state, state.currentPlayer);
   if (!actions.length) return null;
@@ -1236,48 +1861,11 @@ export function chooseAiAction(state: State, seed: number): Action | null {
     if (promised) return promised;
   }
   const plays = actions.filter((a) => a.type === "play");
-  const usefulMove = actions.find((a) => {
-    if (a.type !== "move") return false;
-    const side = state.players[a.player],
-      enemy = state.players[other(a.player)];
-    const sum = (p: Side, lane: number) =>
-      lanePower(state, p === state.players.emi ? "emi" : "mimi", lane);
-    const creature = side.lanes[a.fromLane]![a.index]!;
-    const power =
-      creature.power +
-      (lightLane(state) === a.fromLane ? 1 : 0) +
-      (creature.card === "jezyk" && state.sparks?.[a.player]?.[a.fromLane]
-        ? 1
-        : 0) +
-      (creature.card === "spioszek" &&
-      lightLane(state) !== null &&
-      lightLane(state) !== a.fromLane
-        ? 1
-        : 0);
-    const destinationPower =
-      creature.power +
-      (lightLane(state) === a.toLane ? 1 : 0) +
-      (creature.card === "jezyk" && state.sparks?.[a.player]?.[a.toLane]
-        ? 1
-        : 0) +
-      (creature.card === "spioszek" &&
-      lightLane(state) !== null &&
-      lightLane(state) !== a.toLane
-        ? 1
-        : 0);
-    const value = (x: number, y: number) => (x > y ? 1 : 0);
-    return (
-      value(sum(side, a.toLane) + destinationPower, sum(enemy, a.toLane)) +
-        value(sum(side, a.fromLane) - power, sum(enemy, a.fromLane)) >
-      value(sum(side, a.toLane), sum(enemy, a.toLane)) +
-        value(sum(side, a.fromLane), sum(enemy, a.fromLane))
-    );
-  });
+  const usefulMove = chooseBestMove(state, actions, seed);
   if (
     state.difficulty === "easy" &&
     plays.length &&
-    (!state.opponent ||
-      !(NIGHT_IDS as readonly string[]).includes(state.opponent))
+    (!state.opponent || !isNightId(state.opponent))
   )
     return plays[(seed >>> 0) % plays.length]!;
   // Piko favours a productive jump before playing, but never moves merely
@@ -1285,8 +1873,7 @@ export function chooseAiAction(state: State, seed: number): Action | null {
   if (
     state.currentPlayer === "mimi" &&
     ((state.opponent === "piko" && state.difficulty !== "medium") ||
-      (!!state.opponent &&
-        (NIGHT_IDS as readonly string[]).includes(state.opponent))) &&
+      isNightId(state.opponent)) &&
     usefulMove
   )
     return usefulMove;
@@ -1326,15 +1913,7 @@ export function chooseAiAction(state: State, seed: number): Action | null {
       )
         ? 5
         : 0) +
-      ([
-        "cma",
-        "salamandra",
-        "pancernik",
-        "nenufar",
-        "strazniczka",
-        "gruszka",
-        "kalamarz",
-      ].includes(card) && state.sparks?.[a.player]?.[lane]
+      (SPARK_CONSUMERS.includes(card) && state.sparks?.[a.player]?.[lane]
         ? 5
         : 0) +
       (["promyk", "rys", "jutrzenka"].includes(card) &&
@@ -1386,6 +1965,7 @@ export function chooseAiAction(state: State, seed: number): Action | null {
       ability(card) === "magic"
         ? 3
         : 0) +
+      rankNightPlay(state, a, card, lane, mine, theirs) +
       (mine <= theirs ? 3 : 0) +
       (card === "snowflake" &&
       a.target &&

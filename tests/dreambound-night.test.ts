@@ -9,10 +9,12 @@ import {
   opponentDeck,
   isValidDeck,
   NIGHT_IDS,
+  STARTER_DECK,
   lightLane,
   lanePower,
   type State,
   type CardId,
+  type CreatureId,
 } from "../src/dreambound/engine.ts";
 
 function ready(
@@ -645,4 +647,289 @@ test("rich events: piorko, borsuk, kasztanek shield-break, kruk and night moves"
         e.cause === "spark",
     ),
   );
+});
+
+function unit(card: CreatureId, power: number, shield = false) {
+  return { card, power, shield, moved: false };
+}
+
+function multisetOverlap(a: readonly CardId[], b: readonly CardId[]): number {
+  const countsA = new Map<CardId, number>();
+  const countsB = new Map<CardId, number>();
+  for (const id of a) countsA.set(id, (countsA.get(id) ?? 0) + 1);
+  for (const id of b) countsB.set(id, (countsB.get(id) ?? 0) + 1);
+  let shared = 0;
+  for (const [id, count] of countsA) {
+    const other = countsB.get(id);
+    if (other) shared += Math.min(count, other);
+  }
+  return shared;
+}
+
+test("Chapter 2 decks are legal, thematic, low on base cards, and share at most 8 cards per pair", () => {
+  const baseSet = new Set<CardId>(STARTER_DECK);
+  const lightOnly = new Set<CardId>([
+    "lunetka",
+    "spioszek",
+    "promyk",
+    "rosiczka",
+    "kret",
+    "rys",
+    "kozica",
+    "jutrzenka",
+  ]);
+  const lightIslands = new Set<(typeof NIGHT_IDS)[number]>([
+    "lunetka",
+    "rosiczka",
+    "rys",
+    "strazniczka",
+  ]);
+
+  for (const id of NIGHT_IDS) {
+    const deck = opponentDeck(id);
+    assert.equal(isValidDeck(deck), true, `${id} deck must be valid`);
+    assert.equal(
+      deck.filter((card) => card === id).length,
+      2,
+      `${id} deck should include 2 signature copies`,
+    );
+    const baseCopies = deck.filter((card) => baseSet.has(card)).length;
+    assert.ok(
+      baseCopies <= 5,
+      `${id} has too many base starter cards (${baseCopies} > 5)`,
+    );
+    if (!lightIslands.has(id)) {
+      assert.equal(
+        deck.some((card) => lightOnly.has(card)),
+        false,
+        `${id} is not a moonlit island and should not contain light/shadow-only cards`,
+      );
+    }
+  }
+
+  for (let i = 0; i < NIGHT_IDS.length; i++) {
+    for (let j = i + 1; j < NIGHT_IDS.length; j++) {
+      const a = NIGHT_IDS[i]!;
+      const b = NIGHT_IDS[j]!;
+      const shared = multisetOverlap(opponentDeck(a), opponentDeck(b));
+      assert.ok(
+        shared <= 8,
+        `${a} and ${b} share ${shared} cards (max allowed: 8)`,
+      );
+    }
+  }
+});
+
+test("Chapter 2 AI personalities reflect each rival's distinct strategy", () => {
+  // Rudek: targets a losing lane with Rudek to gain +1 comeback power.
+  {
+    const s = createDuel(7, undefined, "rudek", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.energy = 4;
+    s.players.mimi.hand = ["rudek"];
+    s.players.mimi.lanes = [[], [], []];
+    s.players.emi.lanes = [[], [unit("bear", 6)], []];
+    const action = chooseAiAction(s, 0);
+    assert.ok(action && action.type === "play");
+    assert.equal(action.lane, 1);
+  }
+
+  // Salamandra: ignites a spark with Swietlik before playing Salamandra.
+  {
+    const s = createDuel(7, undefined, "salamandra", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.energy = 5;
+    s.players.mimi.hand = ["salamandra", "swietlik"];
+    s.players.mimi.lanes = [[unit("jezyk", 2)], [], []];
+    s.players.emi.lanes = [[unit("rabbit", 3)], [], []];
+    const action = chooseAiAction(s, 0);
+    assert.ok(action && action.type === "play");
+    assert.equal(s.players.mimi.hand[action.cardIndex], "swietlik");
+    assert.equal(action.lane, 0);
+  }
+
+  // Lunetka: hides Spioszek in shadow while aiming Promyk into lightLane.
+  {
+    const s = createDuel(7, undefined, "lunetka", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.round = 1; // lightLane === 0
+    s.energy = 4;
+    s.players.mimi.hand = ["spioszek"];
+    s.players.mimi.lanes = [[], [], []];
+    s.players.emi.lanes = [[], [], []];
+    const shadowAction = chooseAiAction(s, 0);
+    assert.ok(shadowAction && shadowAction.type === "play");
+    assert.notEqual(shadowAction.lane, lightLane(s));
+
+    s.players.mimi.hand = ["promyk"];
+    s.players.mimi.lanes = [[unit("owl", 2)], [unit("owl", 2)], []];
+    const lightAction = chooseAiAction(s, 0);
+    assert.ok(lightAction && lightAction.type === "play");
+    assert.equal(lightAction.lane, lightLane(s));
+  }
+
+  // Wydra: jumps Wydra to leave a spark and trigger Bobr before playing.
+  {
+    const s = createDuel(7, undefined, "wydra", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.energy = 3;
+    s.players.mimi.hand = ["pliszka"];
+    s.players.mimi.lanes = [[unit("wydra", 3)], [unit("bobr", 2)], []];
+    s.players.emi.lanes = [[unit("bear", 6)], [unit("rabbit", 3)], []];
+    const action = chooseAiAction(s, 0);
+    assert.ok(action && action.type === "move");
+    assert.equal(action.fromLane, 0);
+    assert.equal(action.toLane, 1);
+  }
+
+  // Rosiczka: plays Rosiczka in lightLane and tucks Kret into shadow.
+  {
+    const s = createDuel(7, undefined, "rosiczka", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.round = 1; // lightLane === 0, lane 1 is permanent shadow
+    s.energy = 4;
+    s.players.mimi.hand = ["rosiczka"];
+    s.players.mimi.lanes = [[], [], []];
+    s.players.emi.lanes = [[], [], []];
+    const lightAction = chooseAiAction(s, 0);
+    assert.ok(lightAction && lightAction.type === "play");
+    assert.equal(lightAction.lane, 0);
+
+    s.players.mimi.hand = ["kret"];
+    const kretAction = chooseAiAction(s, 0);
+    assert.ok(kretAction && kretAction.type === "play");
+    assert.equal(kretAction.lane, 1);
+  }
+
+  // Borsuk: shields the strongest unshielded ally (not an already-shielded or weaker one).
+  {
+    const s = createDuel(7, undefined, "borsuk", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.energy = 5;
+    s.players.mimi.hand = ["borsuk"];
+    s.players.mimi.lanes = [
+      [unit("aurora", 5, true), unit("beehive", 4, false)],
+      [unit("kitten", 2, false)],
+      [],
+    ];
+    s.players.emi.lanes = [[], [], []];
+    const action = chooseAiAction(s, 0);
+    assert.ok(action && action.type === "play");
+    assert.equal(action.lane, 0);
+    assert.equal(action.target?.index, 1);
+  }
+
+  // Kruk: plays Kruk before casting spells so the spell triggers Kruk's spark.
+  {
+    const s = createDuel(7, undefined, "kruk", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.energy = 5;
+    s.players.mimi.hand = ["apple", "kruk"];
+    s.players.mimi.lanes = [[unit("book", 2)], [], []];
+    s.players.emi.lanes = [[unit("rabbit", 3)], [], []];
+    const action = chooseAiAction(s, 0);
+    assert.ok(action && action.type === "play");
+    assert.equal(s.players.mimi.hand[action.cardIndex], "kruk");
+  }
+
+  // Labedz: carries a spark to a lane with allies before playing Nenufar.
+  {
+    const s = createDuel(7, undefined, "labedz", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.energy = 4;
+    s.sparks!.mimi = [true, false, false];
+    s.players.mimi.hand = ["nenufar"];
+    s.players.mimi.lanes = [[unit("labedz", 3)], [unit("coral", 5)], []];
+    s.players.emi.lanes = [[unit("bear", 6)], [unit("panda", 4)], []];
+    const action = chooseAiAction(s, 0);
+    assert.ok(action && action.type === "move");
+    assert.equal(action.fromLane, 0);
+    assert.equal(action.toLane, 1);
+  }
+
+  // Rys: drops lone Swistak on an empty lane and rallies allies with Rys in lightLane.
+  {
+    const s = createDuel(7, undefined, "rys", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.round = 1; // lightLane === 0
+    s.energy = 4;
+    s.players.mimi.hand = ["swistak"];
+    s.players.mimi.lanes = [[unit("kite", 4)], [], [unit("piko", 3)]];
+    s.players.emi.lanes = [[], [], []];
+    const swistakAction = chooseAiAction(s, 0);
+    assert.ok(swistakAction && swistakAction.type === "play");
+    assert.equal(swistakAction.lane, 1);
+
+    s.players.mimi.hand = ["rys"];
+    s.players.mimi.lanes = [
+      [unit("kite", 4), unit("swistak", 2)],
+      [unit("kite", 4), unit("swistak", 2)],
+      [],
+    ];
+    const rysAction = chooseAiAction(s, 0);
+    assert.ok(rysAction && rysAction.type === "play");
+    assert.equal(rysAction.lane, 0);
+  }
+
+  // Strazniczka: shifts priority between Phase 1 (rounds 1-3 spark setup) and Phase 3 (rounds 7-9 finale).
+  {
+    const s = createDuel(7, undefined, "strazniczka", "high");
+    s.currentPlayer = "mimi";
+    s.intentPending = false;
+    s.energy = 6;
+    s.sparks!.mimi = [false, false, false];
+    s.players.mimi.hand = ["jutrzenka", "luna"];
+    s.players.mimi.lanes = [[], [], []];
+    s.players.emi.lanes = [[], [], []];
+
+    s.round = 2; // Phase 1: lightLane === 0, prefers Jutrzenka spark setup over bare Luna
+    const phase1 = chooseAiAction(s, 0);
+    assert.ok(phase1 && phase1.type === "play");
+    assert.equal(s.players.mimi.hand[phase1.cardIndex], "jutrzenka");
+
+    s.round = 8; // Phase 3: finale burst favors Luna
+    const phase3 = chooseAiAction(s, 0);
+    assert.ok(phase3 && phase3.type === "play");
+    assert.equal(s.players.mimi.hand[phase3.cardIndex], "luna");
+  }
+});
+
+test("all 10 Chapter 2 rivals are deterministic, pick only legal actions, and finish without dead loops", () => {
+  for (const opponent of NIGHT_IDS) {
+    for (const difficulty of ["easy", "medium", "high"] as const) {
+      let s = createDuel(17, undefined, opponent, difficulty);
+      let steps = 0;
+      while (s.phase !== "finished" && steps++ < 500) {
+        const seed = (steps * 31 + 7) >>> 0;
+        const a = chooseAiAction(s, seed);
+        assert.deepEqual(
+          a,
+          chooseAiAction(s, seed),
+          `${opponent}/${difficulty} must be deterministic`,
+        );
+        assert.ok(a, `${opponent}/${difficulty} returned null action`);
+        assert.ok(
+          legalActions(s, s.currentPlayer).some(
+            (legal) => JSON.stringify(legal) === JSON.stringify(a),
+          ),
+          `${opponent}/${difficulty} returned illegal action`,
+        );
+        s = reduceDuel(s, a).state;
+      }
+      assert.equal(
+        s.phase,
+        "finished",
+        `${opponent}/${difficulty} failed to terminate`,
+      );
+    }
+  }
 });
