@@ -273,17 +273,31 @@ export function batch(n = 2000, options = {}) {
   }
   return result;
 }
+function deckOverlap(a, b) {
+  const countsA = new Map();
+  const countsB = new Map();
+  for (const id of a) countsA.set(id, (countsA.get(id) ?? 0) + 1);
+  for (const id of b) countsB.set(id, (countsB.get(id) ?? 0) + 1);
+  let shared = 0;
+  for (const [id, count] of countsA) {
+    const other = countsB.get(id);
+    if (other) shared += Math.min(count, other);
+  }
+  return shared;
+}
+
 /** Campaign simulation uses the production reducer and observes both sides' public board. */
-export async function campaignBatch(n = 30) {
+export async function campaignBatch(n = 30, options = {}) {
   const {
+    CARDS,
     createDuel,
     reduceDuel,
     chooseAiAction,
-    legalActions,
     STARTER_DECK,
     OPPONENT_IDS,
+    NIGHT_IDS,
   } = await import("../../src/dreambound/engine.ts");
-  const variants = {
+  const variants = options.decks ?? {
     starter: STARTER_DECK,
     cooperation: STARTER_DECK.map((id, i) =>
       i === 6 ? "mimi" : i === 7 ? "bubu" : id,
@@ -295,22 +309,32 @@ export async function campaignBatch(n = 30) {
       i === 0 || i === 12 ? "swietlik" : i === 1 || i === 3 ? "cma" : id,
     ),
   };
+  const opponents = options.opponents ?? OPPONENT_IDS;
+  const difficulties = options.difficulties ?? ["easy", "medium", "high"];
   const report = [];
-  for (const opponent of OPPONENT_IDS)
-    for (const difficulty of ["easy", "medium", "high"])
+  for (const opponent of opponents)
+    for (const difficulty of difficulties)
       for (const [deckName, deck] of Object.entries(variants)) {
+        const rivalCardSet = new Set();
         const row = {
           opponent,
+          chapter: NIGHT_IDS.includes(opponent) ? 2 : 1,
           difficulty,
           deck: deckName,
           games: n,
           win: 0,
           loss: 0,
           shared: 0,
+          winRate: 0,
           actions: 0,
           turns: 0,
           noPlayTurns: 0,
           sparksConsumed: 0,
+          rivalMoves: 0,
+          rivalSpells: 0,
+          rivalSparksConsumed: 0,
+          rivalShieldsGained: 0,
+          rivalCardsPlayed: 0,
           minMargin: Infinity,
           maxMargin: -Infinity,
         };
@@ -319,27 +343,41 @@ export async function campaignBatch(n = 30) {
             steps = 0,
             actionsThisTurn = 0;
           while (state.phase !== "finished" && steps++ < 500) {
-            const choices = legalActions(state, state.currentPlayer);
+            const actor = state.currentPlayer;
             const view =
-              state.currentPlayer === "emi"
-                ? { ...state, difficulty: "high" }
-                : state;
+              actor === "emi" ? { ...state, difficulty: "high" } : state;
             const action = chooseAiAction(view, (seed * 997 + steps) >>> 0);
             if (!action) throw new Error("No action");
             if (action.type === "end") {
               row.turns++;
               if (!actionsThisTurn) row.noPlayTurns++;
               actionsThisTurn = 0;
-            } else if (action.type === "play" || action.type === "move")
+            } else if (action.type === "play" || action.type === "move") {
               actionsThisTurn++;
+              if (actor === "mimi") {
+                if (action.type === "move") row.rivalMoves++;
+                else {
+                  const played = state.players.mimi.hand[action.cardIndex];
+                  if (played) {
+                    rivalCardSet.add(played);
+                    if (CARDS[played].power === undefined) row.rivalSpells++;
+                  }
+                }
+              }
+            }
             row.actions++;
             const beforeSparks =
-              state.sparks?.[state.currentPlayer]?.filter(Boolean).length ?? 0;
-            const after = reduceDuel(state, action).state;
+              state.sparks?.[actor]?.filter(Boolean).length ?? 0;
+            const { state: after, events } = reduceDuel(state, action);
             const afterSparks =
-              after.sparks?.[state.currentPlayer]?.filter(Boolean).length ?? 0;
-            if (action.type === "play" && afterSparks < beforeSparks)
+              after.sparks?.[actor]?.filter(Boolean).length ?? 0;
+            if (action.type === "play" && afterSparks < beforeSparks) {
               row.sparksConsumed++;
+              if (actor === "mimi") row.rivalSparksConsumed++;
+            }
+            for (const ev of events)
+              if (ev.type === "shield-gain" && ev.player === "mimi")
+                row.rivalShieldsGained++;
             state = after;
           }
           if (state.phase !== "finished")
@@ -355,23 +393,101 @@ export async function campaignBatch(n = 30) {
           row.minMargin = Math.min(row.minMargin, margin);
           row.maxMargin = Math.max(row.maxMargin, margin);
         }
+        row.winRate = Number((row.win / row.games).toFixed(4));
+        row.rivalCardsPlayed = rivalCardSet.size;
         report.push(row);
       }
   return report;
 }
+
+/** Focused Chapter 2 balance and variety report across all 10 night rivals. */
+export async function chapterTwoBatch(n = 50, options = {}) {
+  const { NIGHT_IDS, opponentDeck } =
+    await import("../../src/dreambound/engine.ts");
+  const rows = await campaignBatch(n, {
+    ...options,
+    opponents: options.opponents ?? NIGHT_IDS,
+  });
+  let deckOverlapMax = 0;
+  for (let i = 0; i < NIGHT_IDS.length; i++)
+    for (let j = i + 1; j < NIGHT_IDS.length; j++)
+      deckOverlapMax = Math.max(
+        deckOverlapMax,
+        deckOverlap(opponentDeck(NIGHT_IDS[i]), opponentDeck(NIGHT_IDS[j])),
+      );
+  const difficulties = options.difficulties ?? ["easy", "medium", "high"];
+  const summary = [];
+  const extremes = [];
+  for (const opponent of options.opponents ?? NIGHT_IDS) {
+    const oppRows = rows.filter((r) => r.opponent === opponent);
+    const byDifficulty = {};
+    for (const difficulty of difficulties) {
+      const sub = oppRows.filter((r) => r.difficulty === difficulty);
+      const games = sub.reduce((sum, r) => sum + r.games, 0);
+      const wins = sub.reduce((sum, r) => sum + r.win, 0);
+      const losses = sub.reduce((sum, r) => sum + r.loss, 0);
+      const shared = sub.reduce((sum, r) => sum + r.shared, 0);
+      const winRate = games ? Number((wins / games).toFixed(4)) : 0;
+      byDifficulty[difficulty] = { games, wins, losses, shared, winRate };
+      if (winRate < 0.2 || winRate > 0.8)
+        extremes.push({ opponent, difficulty, winRate });
+    }
+    const totalGames = oppRows.reduce((sum, r) => sum + r.games, 0);
+    const totalWins = oppRows.reduce((sum, r) => sum + r.win, 0);
+    summary.push({
+      opponent,
+      games: totalGames,
+      winRate: totalGames ? Number((totalWins / totalGames).toFixed(4)) : 0,
+      byDifficulty,
+      rivalMoves: oppRows.reduce((sum, r) => sum + r.rivalMoves, 0),
+      rivalSpells: oppRows.reduce((sum, r) => sum + r.rivalSpells, 0),
+      rivalSparksConsumed: oppRows.reduce(
+        (sum, r) => sum + r.rivalSparksConsumed,
+        0,
+      ),
+      rivalShieldsGained: oppRows.reduce(
+        (sum, r) => sum + r.rivalShieldsGained,
+        0,
+      ),
+      maxDistinctRivalCards: Math.max(
+        ...oppRows.map((r) => r.rivalCardsPlayed),
+      ),
+    });
+  }
+  return { seeds: n, deckOverlapMax, summary, extremes, rows };
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 )
-  if (process.argv.includes("--campaign"))
+  if (process.argv.includes("--chapter2")) {
+    const idx = process.argv.indexOf("--chapter2");
+    const n = Number(process.argv[idx + 1]) || 50;
+    const result = await chapterTwoBatch(n);
     console.log(
       JSON.stringify(
-        await campaignBatch(Number(process.argv[3]) || 30),
+        {
+          seeds: result.seeds,
+          deckOverlapMax: result.deckOverlapMax,
+          extremes: result.extremes,
+          summary: result.summary,
+        },
         null,
         2,
       ),
     );
-  else
+    if (result.extremes.length) process.exitCode = 1;
+  } else if (process.argv.includes("--campaign")) {
+    const idx = process.argv.indexOf("--campaign");
+    console.log(
+      JSON.stringify(
+        await campaignBatch(Number(process.argv[idx + 1]) || 30),
+        null,
+        2,
+      ),
+    );
+  } else
     console.log(
       JSON.stringify(
         {
