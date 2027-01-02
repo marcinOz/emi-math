@@ -178,14 +178,95 @@ function clamp(value: number, min: number, max: number): number {
 
 function collectForbidden(root: HTMLElement): RectLike[] {
   const nodes = root.querySelectorAll<HTMLElement>(
-    '[data-testid^="lane-"], .db-socket, button, .db-card, .db-action, .db-menu-orb, .db-intent, .db-tool-orb',
+    [
+      ".db-socket",
+      "button",
+      ".db-card",
+      ".db-action",
+      ".db-menu-orb",
+      ".db-intent",
+      ".db-tool-orb",
+      ".db-side-mana.mimi",
+      ".db-mimi-deck",
+      ".db-opponent-extra",
+      ".db-opponent-corner",
+      '[data-testid="mimi-energy"]',
+      ".db-player:not(.bottom) .db-hero-plaque",
+      ".db-player:not(.bottom) .db-name",
+      ".db-player:not(.bottom) .db-role",
+      ".db-player:not(.bottom) .db-score",
+      ".db-player:not(.bottom) .db-avatar",
+      '[data-testid^="lane-"] .db-lane-emblem',
+      '[data-testid^="lane-"] .db-sourcehead .power',
+      '[data-testid^="lane-"] .db-lanelead',
+      ".db-plan-pin",
+      ".db-spark",
+      ".db-round-crest",
+    ].join(", "),
   );
   const rects: RectLike[] = [];
   for (const node of nodes) {
+    const style = getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden") continue;
     const rect = node.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) rects.push(rect);
   }
   return rects;
+}
+
+function laneTop(root: HTMLElement): number {
+  let top = Number.POSITIVE_INFINITY;
+  for (const node of root.querySelectorAll<HTMLElement>('[data-testid^="lane-mimi-"]')) {
+    const rect = node.getBoundingClientRect();
+    if (rect.height > 0) top = Math.min(top, rect.top);
+  }
+  return top;
+}
+
+function rivalHeaderGap(
+  root: HTMLElement,
+  width: number,
+  anchorX: number,
+): { left: number } | null {
+  const lanes = [...root.querySelectorAll<HTMLElement>('[data-testid^="lane-mimi-"]')];
+  let best: { left: number; dist: number } | null = null;
+  for (const lane of lanes) {
+    const emblem = lane.querySelector<HTMLElement>(".db-lane-emblem");
+    const power = lane.querySelector<HTMLElement>(".db-sourcehead .power");
+    if (!emblem || !power) continue;
+    const gapLeft = emblem.getBoundingClientRect().right + 4;
+    const gapRight = power.getBoundingClientRect().left - 4;
+    const span = gapRight - gapLeft;
+    if (span + 1 < width) continue;
+    const laneRect = lane.getBoundingClientRect();
+    const dist = Math.abs(laneRect.left + laneRect.width / 2 - anchorX);
+    const left = clamp(anchorX - width / 2, gapLeft, gapRight - width);
+    if (!best || dist < best.dist) best = { left, dist };
+  }
+  return best;
+}
+
+function setTail(
+  bubble: HTMLElement,
+  side: "top" | "right" | "bottom" | "left",
+  avatarRect: RectLike,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+): void {
+  bubble.dataset["tail"] = side;
+  const avatarX = avatarRect.left + avatarRect.width / 2;
+  const avatarY = avatarRect.top + avatarRect.height / 2;
+  if (side === "top" || side === "bottom") {
+    const x = clamp(avatarX - left, 14, Math.max(14, width - 14));
+    bubble.style.setProperty("--tail-x", `${Math.round(x)}px`);
+    bubble.style.removeProperty("--tail-y");
+  } else {
+    const y = clamp(avatarY - top, 12, Math.max(12, height - 12));
+    bubble.style.setProperty("--tail-y", `${Math.round(y)}px`);
+    bubble.style.removeProperty("--tail-x");
+  }
 }
 
 function fits(
@@ -277,17 +358,37 @@ export function mountRivalBanter(
     const forbidden = collectForbidden(root);
     const midY = avatarRect.top + avatarRect.height / 2 - height / 2;
 
-    const candidates: Array<readonly [number, number]> = [
-      [plaqueRect.right + GAP, midY],
-      [plaqueRect.left - width - GAP, midY],
-      [avatarRect.right + GAP, midY],
-      [avatarRect.left + avatarRect.width / 2 - width / 2, plaqueRect.top - height - GAP],
-      [plaqueRect.left, plaqueRect.top - height - GAP],
-      [avatarRect.right + GAP, avatarRect.top - height - 2],
-      [avatarRect.left - width - GAP, avatarRect.top - height - 2],
-      [plaqueRect.left, plaqueRect.top],
-      [plaqueRect.left, plaqueRect.bottom + GAP],
-      [avatarRect.left + avatarRect.width / 2 - width / 2, plaqueRect.bottom + GAP],
+    const belowTop = plaqueRect.bottom + 6;
+    const sourcesTop = laneTop(root);
+    const lanesSitBelowPlaque =
+      Number.isFinite(sourcesTop) && sourcesTop >= plaqueRect.bottom - 4;
+    const canSitAboveLanes =
+      lanesSitBelowPlaque && belowTop + height + 2 <= sourcesTop;
+    const plaqueCenterX = plaqueRect.left + plaqueRect.width / 2;
+    const headerGap = lanesSitBelowPlaque
+      ? rivalHeaderGap(root, width, plaqueCenterX)
+      : null;
+
+    const candidates: Array<readonly [number, number, "top" | "right" | "bottom" | "left"]> = [
+      ...(lanesSitBelowPlaque
+        ? ([
+            [plaqueCenterX - width / 2, belowTop, "top"],
+            [avatarRect.left + avatarRect.width / 2 - width / 2, belowTop, "top"],
+            ...(headerGap ? ([[headerGap.left, belowTop, "top"]] as const) : []),
+            ...(canSitAboveLanes
+              ? ([
+                  [plaqueRect.left, belowTop, "top"],
+                  [avatarRect.left, belowTop, "top"],
+                ] as const)
+              : []),
+          ] as Array<readonly [number, number, "top" | "right" | "bottom" | "left"]>)
+        : []),
+      [avatarRect.left + avatarRect.width / 2 - width / 2, plaqueRect.top - height - GAP, "bottom"],
+      [plaqueRect.left, plaqueRect.top - height - GAP, "bottom"],
+      [avatarRect.right + GAP, midY, "left"],
+      [plaqueRect.left - width - GAP, midY, "right"],
+      [avatarRect.left - width - GAP, midY, "right"],
+      [plaqueRect.right + GAP, midY, "left"],
     ];
 
     const tryPlace = (rawLeft: number, rawTop: number): readonly [number, number] | null => {
@@ -297,9 +398,13 @@ export function mountRivalBanter(
     };
 
     let chosen: readonly [number, number] | null = null;
-    for (const [rawLeft, rawTop] of candidates) {
+    let tail: "top" | "right" | "bottom" | "left" = "left";
+    for (const [rawLeft, rawTop, side] of candidates) {
       chosen = tryPlace(rawLeft, rawTop);
-      if (chosen) break;
+      if (chosen) {
+        tail = side;
+        break;
+      }
     }
 
     if (!chosen) {
@@ -310,13 +415,27 @@ export function mountRivalBanter(
         for (let left = VIEW_PAD; left <= viewW - VIEW_PAD - width; left += 10) {
           const placed = tryPlace(left, top);
           if (!placed) continue;
+          if (!lanesSitBelowPlaque && placed[1] > plaqueRect.bottom + 4) continue;
           const dx = placed[0] + width / 2 - originX;
           const dy = placed[1] + height / 2 - originY;
           spots.push([placed[0], placed[1], dx * dx + dy * dy]);
         }
       }
       spots.sort((a, b) => a[2] - b[2]);
-      if (spots[0]) chosen = [spots[0][0], spots[0][1]];
+      if (spots[0]) {
+        chosen = [spots[0][0], spots[0][1]];
+        const cx = chosen[0] + width / 2;
+        const cy = chosen[1] + height / 2;
+        const ax = avatarRect.left + avatarRect.width / 2;
+        const ay = avatarRect.top + avatarRect.height / 2;
+        tail = Math.abs(cx - ax) > Math.abs(cy - ay)
+          ? cx >= ax
+            ? "left"
+            : "right"
+          : cy >= ay
+            ? "top"
+            : "bottom";
+      }
     }
 
     if (!chosen) {
@@ -327,6 +446,7 @@ export function mountRivalBanter(
 
     bubble.style.left = `${Math.round(chosen[0])}px`;
     bubble.style.top = `${Math.round(chosen[1])}px`;
+    setTail(bubble, tail, avatarRect, chosen[0], chosen[1], width, height);
 
     if (!reducedMotion()) {
       avatar.classList.add("db-avatar--talk");
