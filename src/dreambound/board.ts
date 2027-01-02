@@ -1,6 +1,6 @@
 import { cardArt as cardArtUrl, opponentArt, spellAtlasSize } from "./art.ts";
 import { EXPANSION, NIGHT_CARDS } from "./catalog.ts";
-import { listenButton, listenIconButton } from "./listen-ui.ts";
+import { listenButton } from "./listen-ui.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
 import "./score-recap.css";
@@ -11,6 +11,7 @@ import "./fullscreen.css";
 import "./game-menu.css";
 import "./card-reveal.css";
 import "./vfx/vfx.css";
+import "./board-stage.css";
 import {
   CARDS,
   ability,
@@ -448,9 +449,25 @@ export function mountBoard(
     if (wasGameMenu) main.querySelector<HTMLElement>('[data-testid="exit"]')?.focus();
     scheduleAI();
   };
+  const showRules = () => {
+    modalKind = "rules";
+    modal(
+      "Jak grać?",
+      `${state.opponent && Object.hasOwn(NIGHT_CARDS, state.opponent) ? "<p><b>Plan rywala.</b> Strzałka wskazuje pierwsze zagranie. Dotknij zapowiedzi, by ją odsłuchać. Możesz przeszkodzić rywalowi albo zdobyć inne źródła.</p>" : ""}${state.sparks ? "<p><b>Iskra ⚡</b> Przy każdym źródle możesz zachować jedną iskrę. Zagraj tu Świetlika, potem Ćmę, a zyskasz łącznie 3 mocy.</p>" : ""}${lightLane(state) !== null ? "<p><b>Światło ☀</b> Każde stworzenie w świetle daje o 1 więcej mocy. Po punktowaniu światło zmienia źródło. " + (state.opponent === "rosiczka" ? "Księżyc → Słońce → Księżyc." : "Księżyc → Gwiazda → Słońce.") + "</p>" : ""}<p><b>Cel i rundy.</b> Gracie 9 rund. W każdej rundzie Emi wykonuje turę jako pierwsza, a potem turę wykonuje ${opponentName()}. Wygrywa osoba z większą liczbą punktów.</p><p><b>Twoja tura.</b> Dobierasz kartę (maksymalnie 7 w ręce). Mana odnawia się od 2 w pierwszej rundzie do 10 w dziewiątej. Niewykorzystana mana przepada. Wybierz kartę i dotknij podświetlonego celu albo przeciągnij ją na niego. Możesz zagrać kilka kart, jeśli starczy many; potem zakończ turę.</p><p><b>Źródła i punkty.</b> Na każdym źródle mieszczą się trzy stworzenia, a ich moc się sumuje. Po rundach 3 i 6 większa moc na źródle daje 1 punkt, po rundzie 9 daje 2 punkty. Remis źródła nie daje punktów. Stworzenia i punkty zostają na kolejne rundy.</p><p><b>Ruchy.</b> Każde skaczące stworzenie może raz na turę zmienić źródło, jeśli ma wolne miejsce i spełnia warunek swojej karty. Dotknij stworzenia bez wybranej karty, by je obejrzeć lub wycofać. Przed końcem tury możesz cofnąć ostatnią akcję.</p><p><b>Dogrywka.</b> Przy remisie punktów po rundzie 9 każda osoba ma jedną dodatkową turę: na jednym Księżycu, z 5 punktami many i tym samym zestawem kart. Emi zaczyna, potem turę wykonuje ${opponentName()}. Większa moc wygrywa; przy remisie mocy zwyciężacie wspólnie.</p>`,
+    );
+  };
   const showGameMenu = () => {
     modalKind = "game-menu";
-    modal("Menu pojedynku", `<p class="db-game-menu-intro">Twoja przygoda czeka na Ciebie.</p><div class="db-game-menu-actions"><button class="db-action" data-close-modal>Wróć do gry</button><button class="db-iconbutton" data-menu-audio>${audioMuted ? "🔇 Włącz dźwięk" : "🔊 Wyłącz dźwięk"}</button><button class="db-iconbutton" data-menu-fullscreen>⛶ Pełny ekran</button><button class="db-iconbutton db-menu-exit" data-menu-exit>Wróć do menu głównego</button></div>`, "", false);
+    const roundSummary = state.phase === "tiebreak"
+      ? "Dogrywka · Księżyc"
+      : `Runda ${Math.min(state.round, 9)} z 9`;
+    modal(
+      "Menu pojedynku",
+      `<div class="db-menu-summary"><span>${roundSummary}</span><span>Emi <b>${state.scores.emi}</b> : <b>${state.scores.mimi}</b> ${escape(opponentName())}</span></div><div class="db-game-menu-actions"><button class="db-action" data-close-modal>Wróć do gry</button><button class="db-iconbutton" data-testid="rules" type="button">Jak grać?</button><button class="db-iconbutton" data-testid="audio" data-menu-audio type="button">${audioMuted ? "🔇 Dźwięk wyciszony — włącz" : "🔊 Dźwięk włączony — wycisz"}</button><button class="db-iconbutton db-fullscreen" data-testid="fullscreen" data-menu-fullscreen type="button">⛶ Pełny ekran</button>${listenButton("rounds", "Posłuchaj o rundach")}<button class="db-iconbutton db-menu-exit" data-menu-exit type="button">Wróć do menu głównego</button></div>`,
+      "",
+      false,
+    );
+    syncFullscreen();
   };
   const showToast = (msg: string) => {
     toast.textContent = msg;
@@ -465,6 +482,12 @@ export function mountBoard(
     const enlarged = el.cloneNode(true) as HTMLElement;
     enlarged.className = `db-card-enlarged${el.classList.contains("db-golden") ? " db-golden" : ""}`;
     enlarged.removeAttribute("id");
+    enlarged.removeAttribute("data-testid");
+    enlarged.removeAttribute("data-card");
+    enlarged.querySelectorAll("[data-testid], [data-card]").forEach((node) => {
+      node.removeAttribute("data-testid");
+      node.removeAttribute("data-card");
+    });
     enlarged.setAttribute("aria-hidden", "true");
     const rect = el.getBoundingClientRect();
     enlarged.style.left = `${Math.max(8, Math.min(window.innerWidth - 228, rect.left + rect.width / 2 - 110))}px`;
@@ -508,12 +531,18 @@ export function mountBoard(
   function render(): void {
     app.dataset["turn"] = state.currentPlayer;
     const me = state.players.emi;
+    const legalNow = currentLegal();
     const selectedPlays =
       selected === null
         ? []
-        : currentLegal().filter(
+        : legalNow.filter(
             (action) => action.type === "play" && action.cardIndex === selected,
           );
+    const hasPlayableCard =
+      state.currentPlayer === "emi" &&
+      state.phase !== "finished" &&
+      legalNow.some((action) => action.type === "play");
+    const canUndo = legalNow.some((a) => a.type === "undo");
     const plan = state.phase === "duel" && state.currentPlayer === "emi" ? state.intent : null;
     const destination = plan?.type === "move" ? plan.toLane : plan?.type === "play" ? plan.lane : null;
     const plannedCard = state.intentCard;
@@ -530,7 +559,7 @@ export function mountBoard(
           const target = p === "mimi" && l === destination;
           const lead =
             sum === otherSum ? "remis" : sum > otherSum ? "przewaga" : "za";
-          return `<div class="db-source${lit ? " db-lit" : ""}${target ? " db-planned" : ""}${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? " db-source--honey" : ""}" ${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? `role="group" aria-label="${laneNames[l] || "Źródło"}: grupa Bubu, ${lane.length} stworzenia"` : ""} data-testid="lane-${p}-${l}"><div class="db-sourcehead"><span class="icon">${spark ? '<i class="db-spark" role="img" aria-label="Iskra">⚡</i>' : ""}${target ? '<i class="db-plan-pin" aria-label="Cel rywala">➤</i>' : ""}${laneIcons[l] || "✧"}</span><span class="label">${laneNames[l] || "Źródło"}</span><b class="power" aria-label="Moc na źródle: ${sum}">${lit ? "☀ " : "MOC "}${sum}</b><span class="db-lanelead ${lead}" aria-label="${lead === "remis" ? `Remis między Emi i ${opponentName()}` : lead === "przewaga" ? `Przewaga ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}` : `Mniejsza moc ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}`}">${lead === "remis" ? "=" : lead === "przewaga" ? "↑" : "↓"}</span>${listenIconButton(["moon", "star", "sun"][l] || "moon", `Słuchaj o źródle ${laneNames[l] || ""}`, `data-listen-lane="${l}"`)}</div><div class="db-sockets">${Array.from(
+          return `<div class="db-source db-source--lane-${l}${lit ? " db-lit" : ""}${target ? " db-planned" : ""}${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? " db-source--honey" : ""}" ${state.opponent === "bubu" && p === "mimi" && lane.length >= 2 ? `role="group" aria-label="${laneNames[l] || "Źródło"}: grupa Bubu, ${lane.length} stworzenia"` : ""} data-testid="lane-${p}-${l}"><div class="db-sourcehead"><button type="button" class="db-lane-emblem" data-listen-lane="${l}" aria-label="Słuchaj o źródle ${laneNames[l] || ""}" title="Słuchaj o źródle ${laneNames[l] || ""}"><span class="icon">${spark ? '<i class="db-spark" role="img" aria-label="Iskra">⚡</i>' : ""}${target ? '<i class="db-plan-pin" aria-label="Cel rywala">➤</i>' : ""}${laneIcons[l] || "✧"}</span><span class="label">${laneNames[l] || "Źródło"}</span></button><b class="power db-power--${lead}" aria-label="Moc na źródle: ${sum}">${lit ? "☀ " : ""}${sum}</b><span class="db-lanelead ${lead}" aria-label="${lead === "remis" ? `Remis między Emi i ${opponentName()}` : lead === "przewaga" ? `Przewaga ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}` : `Mniejsza moc ${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}`}">${lead === "remis" ? "=" : lead === "przewaga" ? "↑" : "↓"}</span></div><div class="db-sockets">${Array.from(
             { length: 3 },
             (_, i) => {
               const c = lane[i];
@@ -563,14 +592,31 @@ export function mountBoard(
         .join("")}</div>`;
     };
     const active = state.currentPlayer === "emi" ? "Twoja tura" : `Ruch ${opponentName()}`;
+    const menuOrbIcon = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.5" opacity=".55"/><path d="M7.5 9h9M7.5 12h9M7.5 15h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+    const undoIcon = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 7 4 12l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12h9a5 5 0 1 1 0 10h-2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+    const hintIcon = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.5 10.8c.6.5 1 1.2 1 2v.2h5v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     hideCardPreview();
-    main.innerHTML = `<header class="db-top">${announcement}<div class="db-brand">Dreambound <em>POJEDYNEK</em></div><div class="db-topright">${topHud(state)}<button class="db-iconbutton db-fullscreen" data-testid="fullscreen" type="button"></button><button class="db-iconbutton" data-testid="audio" type="button" aria-label="Włącz lub wyłącz dźwięki">${audioMuted ? "🔇" : "🔊"}</button><button class="db-iconbutton" data-testid="exit" type="button" aria-label="Wróć do menu">Menu</button></div></header>
+    main.innerHTML = `
       <div class="db-title"><div class="db-eyebrow">${state.phase === "tiebreak" ? "Jedno źródło rozstrzygnie remis" : "Przyjaźń ponad zwycięstwo"}</div><h1>Bitwa pod gwiazdami</h1><div class="db-subtitle" data-testid="${state.phase === "finished" ? "winner" : "player"}">${state.phase === "finished" ? winnerText() : active}</div></div>
-      <section class="db-board" aria-label="Plansza pojedynku"><div class="db-player"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div></div><div><div class="db-name">${names[state.opponent ?? "mimi"]}</div><div class="db-role">Rywal</div></div></div>${renderSide("mimi")}<div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Punkty</span></div><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty przeciwnika"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div></div>
-      ${middleHud(state)}
-      <div class="db-player bottom"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-position:${spritePos(10)}"></div></div><div><div class="db-name">Emi</div><div class="db-role">Wędrowniczka</div></div></div>${renderSide("emi")}<div class="db-score"><strong data-testid="score-emi">${String(state.scores.emi).padStart(2, "0")}</strong><span>Punkty</span></div></div></section>
-      ${guide?.paused() && selected === null ? "" : helpStrip(guide?.paused() ? "" : sparkLesson ? "Zagraj Świetlika, a potem Ćmę na tym samym źródle." : hint(state, selected).replaceAll("Mimi", opponentName()), "")}<div class="db-actionrow"><button class="db-action" data-testid="end-turn" ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""}>${state.phase === "finished" ? "Pojedynek zakończony" : "Zakończ turę"}</button><span class="db-status" data-testid="status" aria-live="polite">${escape(status)}</span></div>
-      <div class="db-hand-area"><div class="db-mydeck" aria-label="Karty w talii Emi"><span class="db-deck-stack"></span><b class="db-deck-count">${me.deck.length}</b></div><div class="db-hands" data-testid="hand" aria-label="Twoje karty" style="--count:${me.hand.length}">${me.hand
+      <section class="db-board" aria-label="Plansza pojedynku">
+        <div class="db-player">
+          <div class="db-round-crest">${topHud(state)}${middleHud(state)}</div>
+          <div class="db-hero-plaque"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div></div><div><div class="db-name">${names[state.opponent ?? "mimi"]}</div><div class="db-role">Rywal</div></div></div><div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Pkt</span></div></div>
+          <div class="db-opponent-corner"><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty przeciwnika"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div><button class="db-menu-orb${audioMuted ? " is-muted" : ""}" data-testid="exit" type="button" aria-label="Menu pojedynku" title="Menu pojedynku">${menuOrbIcon}<span class="db-menu-orb__label">Menu</span></button></div>
+          ${renderSide("mimi")}
+        </div>
+        <div class="db-horizon">
+          <div class="db-horizon-center">${announcement}${guide?.paused() && selected === null ? "" : helpStrip(guide?.paused() ? "" : sparkLesson ? "Zagraj Świetlika, a potem Ćmę na tym samym źródle." : hint(state, selected).replaceAll("Mimi", opponentName()), "")}</div>
+          <div class="db-actionrow"><button class="db-action${state.currentPlayer === "emi" && state.phase !== "finished" && !hasPlayableCard ? " db-action--ready" : ""}" data-testid="end-turn" ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""}>${state.phase === "finished" ? "Koniec" : state.currentPlayer !== "emi" ? `Ruch ${opponentName()}` : "Zakończ turę"}</button><span class="db-status" data-testid="status" aria-live="polite">${escape(status)}</span></div>
+        </div>
+        <div class="db-player bottom">
+          ${renderSide("emi")}
+          <div class="db-quicktools"><button class="db-tool-orb" data-testid="undo" type="button" ${!canUndo ? "disabled" : ""} aria-label="Cofnij ruch" title="Cofnij ruch">${undoIcon}</button><button class="db-tool-orb" data-testid="help-hint" type="button" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu" title="Podpowiedź">${hintIcon}</button><div class="db-mydeck" aria-label="Karty w talii Emi"><span class="db-deck-stack"></span><b class="db-deck-count">${me.deck.length}</b></div></div>
+          <div class="db-hero-plaque"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-position:${spritePos(10)}"></div></div><div><div class="db-name">Emi</div><div class="db-role">Wędrowniczka</div></div></div><div class="db-score"><strong data-testid="score-emi">${String(state.scores.emi).padStart(2, "0")}</strong><span>Pkt</span></div></div>
+          <div class="db-emi-mana-wrap">${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
+        </div>
+      </section>
+      <div class="db-hand-area"><div class="db-hands" data-testid="hand" aria-label="Twoje karty" style="--count:${me.hand.length}">${me.hand
         .map((id, i) => {
           const c = CARDS[id];
           const power =
@@ -583,11 +629,15 @@ export function mountBoard(
                   ? "+4"
                   : id === "piorko" ? "🛡" : "↗");
           const art = artIndex[id];
-          const disabled = c.cost > state.energy && state.phase !== "tiebreak";
-          return `<button type="button" class="db-card ${c.power === undefined ? "db-card--spell" : ""} ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt many ${c.cost}, ${c.power === undefined ? `zaklęcie, efekt ${power}` : `moc ${power}`}. ${escape(effect(id))}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost"><span class="db-stat-icon" aria-hidden="true">◆</span><strong>${c.cost}</strong></span><span class="db-badge ${c.power === undefined ? "db-badge--spell" : ""}"><span class="db-stat-icon" aria-hidden="true">${c.power === undefined ? "✦" : "✹"}</span><strong>${power}</strong></span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
+          const unaffordable = c.cost > state.energy && state.phase !== "tiebreak";
+          const playable = state.currentPlayer === "emi" && state.phase !== "finished" && legalNow.some((a) => a.type === "play" && a.cardIndex === i);
+          const suggested = selected === null && suggestedCard(state) === id;
+          const spread = me.hand.length > 5 ? 1.6 : 2.6;
+          const drop = me.hand.length > 5 ? 1.5 : 2.5;
+          const offset = i - (me.hand.length - 1) / 2;
+          return `<button type="button" class="db-card ${c.power === undefined ? "db-card--spell" : ""} ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""} ${playable ? "is-playable" : ""} ${unaffordable ? "is-unaffordable" : ""} ${suggested ? "is-suggested" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt many ${c.cost}, ${c.power === undefined ? `zaklęcie, efekt ${power}` : `moc ${power}`}. ${escape(effect(id))}" style="--rot:${offset * spread}deg;--y:${Math.abs(offset) * drop}px;"><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost"><span class="db-stat-icon" aria-hidden="true">◆</span><strong>${c.cost}</strong></span><span class="db-badge ${c.power === undefined ? "db-badge--spell" : ""}"><span class="db-stat-icon" aria-hidden="true">${c.power === undefined ? "✦" : "✹"}</span><strong>${power}</strong></span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
         })
-        .join("")}</div>${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
-      <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div>`;
+        .join("")}</div></div>`;
     bind();
     syncFullscreen();
     if (scoringPending) app.querySelector(".db-tutorial")?.remove();
@@ -1015,14 +1065,6 @@ export function mountBoard(
     app
       .querySelector<HTMLElement>('[data-testid="help-hint"]')
       ?.addEventListener("click", showLegalHint);
-    app
-      .querySelector<HTMLElement>('[data-testid="rules"]')
-      ?.addEventListener("click", () =>
-        modal(
-          "Jak grać?",
-          `${state.opponent && Object.hasOwn(NIGHT_CARDS, state.opponent) ? "<p><b>Plan rywala.</b> Strzałka wskazuje pierwsze zagranie. Dotknij zapowiedzi, by ją odsłuchać. Możesz przeszkodzić rywalowi albo zdobyć inne źródła.</p>" : ""}${state.sparks ? "<p><b>Iskra ⚡</b> Przy każdym źródle możesz zachować jedną iskrę. Zagraj tu Świetlika, potem Ćmę, a zyskasz łącznie 3 mocy.</p>" : ""}${lightLane(state) !== null ? "<p><b>Światło ☀</b> Każde stworzenie w świetle daje o 1 więcej mocy. Po punktowaniu światło zmienia źródło. " + (state.opponent === "rosiczka" ? "Księżyc → Słońce → Księżyc." : "Księżyc → Gwiazda → Słońce.") + "</p>" : ""}<p><b>Cel i rundy.</b> Gracie 9 rund. W każdej rundzie Emi wykonuje turę jako pierwsza, a potem turę wykonuje ${opponentName()}. Wygrywa osoba z większą liczbą punktów.</p><p><b>Twoja tura.</b> Dobierasz kartę (maksymalnie 7 w ręce). Mana odnawia się od 2 w pierwszej rundzie do 10 w dziewiątej. Niewykorzystana mana przepada. Wybierz kartę i dotknij podświetlonego celu albo przeciągnij ją na niego. Możesz zagrać kilka kart, jeśli starczy many; potem zakończ turę.</p><p><b>Źródła i punkty.</b> Na każdym źródle mieszczą się trzy stworzenia, a ich moc się sumuje. Po rundach 3 i 6 większa moc na źródle daje 1 punkt, po rundzie 9 daje 2 punkty. Remis źródła nie daje punktów. Stworzenia i punkty zostają na kolejne rundy.</p><p><b>Ruchy.</b> Każde skaczące stworzenie może raz na turę zmienić źródło, jeśli ma wolne miejsce i spełnia warunek swojej karty. Dotknij stworzenia bez wybranej karty, by je obejrzeć lub wycofać. Przed końcem tury możesz cofnąć ostatnią akcję.</p><p><b>Dogrywka.</b> Przy remisie punktów po rundzie 9 każda osoba ma jedną dodatkową turę: na jednym Księżycu, z 5 punktami many i tym samym zestawem kart. Emi zaczyna, potem turę wykonuje ${opponentName()}. Większa moc wygrywa; przy remisie mocy zwyciężacie wspólnie.</p>`,
-        ),
-      );
   }
   const onVeilClick = (e: MouseEvent) => {
     const t = e.target as HTMLElement;
@@ -1031,17 +1073,27 @@ export function mountBoard(
       exit();
       return;
     }
+    if (t.closest('[data-testid="rules"]')) {
+      showRules();
+      return;
+    }
     if (t.closest("[data-menu-audio]")) {
       audioMuted = !audioMuted;
       setMuted(audioMuted);
-      const audio = main.querySelector<HTMLElement>('[data-testid="audio"]');
-      if (audio) audio.textContent = audioMuted ? "🔇" : "🔊";
+      main.querySelector<HTMLElement>('[data-testid="exit"]')?.classList.toggle("is-muted", audioMuted);
       showGameMenu();
       return;
     }
     if (t.closest("[data-menu-fullscreen]")) {
-      try { void Promise.resolve(changeFullscreen()).catch(() => showToast("Nie udało się zmienić trybu pełnego ekranu.")); }
-      catch { showToast("Nie udało się zmienić trybu pełnego ekranu."); }
+      try {
+        void Promise.resolve(changeFullscreen()).then(syncFullscreen).catch(() => {
+          syncFullscreen();
+          showToast("Nie udało się zmienić trybu pełnego ekranu.");
+        });
+      } catch {
+        syncFullscreen();
+        showToast("Nie udało się zmienić trybu pełnego ekranu.");
+      }
       return;
     }
     if (

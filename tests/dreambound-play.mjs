@@ -112,6 +112,7 @@ for (const pages of [false, true]) {
     await page.locator('[data-testid="exit"]').tap();
     const preserved = await saved();
     if (!pages) await page.screenshot({ path: "/tmp/dreambound-menu.png" });
+    await page.locator("[data-menu-exit]").tap();
     await page.locator('[data-dream="tutorial"]').tap();
     await page.locator('[data-testid="phase"]').waitFor();
     if (!pages) await page.screenshot({ path: "/tmp/dreambound-training.png" });

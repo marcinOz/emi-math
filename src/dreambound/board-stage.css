@@ -1,0 +1,1947 @@
+/* ==========================================================================
+   Dreambound Duel Table — Hearthstone-grade Storybook Stage
+   Uniformly proportioned tabletop, integrated board controls, large minion
+   frames, readable fanned hand, zero stretching across all viewports.
+   Performance: no backdrop-filter blur over large surfaces; transform/opacity
+   transitions only; full prefers-reduced-motion support.
+   ========================================================================== */
+
+/* 1. Full-bleed atmospheric sky backdrop (pillarbox / letterbox frame) */
+.db-board-app {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  padding: clamp(6px, 1.1vh, 14px) clamp(8px, 1.4vw, 22px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(28, 19, 46, 0.25) 0%, rgba(10, 9, 22, 0.78) 78%, rgba(7, 6, 16, 0.92) 100%),
+    var(--db-sky) center / cover no-repeat,
+    #0e0c1b;
+}
+
+/* Remove floating fixed turn crescent that overlapped small viewports */
+.db-board-app::after {
+  display: none;
+}
+
+/* 2. Aspect-harmonized centered game stage */
+.db-board-app .db-app {
+  position: relative;
+  width: min(100%, calc(100dvh * 1.48), 1280px);
+  max-width: none;
+  height: min(100%, 920px);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(4px, 0.9vh, 10px);
+  align-items: stretch;
+  justify-items: stretch;
+}
+
+.db-board-app .db-title {
+  display: none;
+}
+
+/* 3. Sculpted Storybook Tabletop Board */
+.db-board-app .db-board,
+.db-board-app[data-opponent] .db-board {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: clamp(4px, 0.8vh, 8px);
+  padding: clamp(8px, 1.1vh, 13px) clamp(12px, 1.6vw, 20px);
+  border: 2px solid rgba(226, 191, 124, 0.76);
+  border-radius: 26px;
+  background-color: #131124;
+  background-image:
+    radial-gradient(ellipse at 50% 50%, rgba(12, 16, 34, 0.14) 0%, rgba(10, 12, 26, 0.42) 72%, rgba(8, 9, 20, 0.62) 100%),
+    var(--island-table),
+    url("./dream-table.webp");
+  background-size: 100% 100%, cover, cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 22px 60px rgba(4, 3, 12, 0.82),
+    0 0 0 1px rgba(64, 43, 22, 0.85),
+    inset 0 0 0 1px rgba(255, 236, 186, 0.24),
+    inset 0 12px 34px rgba(8, 7, 18, 0.45);
+  backdrop-filter: none;
+}
+
+.db-board-app .db-board::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(242, 212, 148, 0.3);
+  border-radius: 21px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 4. Opponent & Player Halves */
+.db-board-app .db-player {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(4px, 0.7vh, 8px) clamp(8px, 1vw, 14px);
+  align-items: center;
+}
+
+.db-board-app .db-player.bottom {
+  margin: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+/* Top rim placement (Opponent) */
+.db-board-app .db-round-crest {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(224, 190, 126, 0.45);
+  background: linear-gradient(150deg, rgba(28, 22, 48, 0.9), rgba(16, 15, 32, 0.92));
+  box-shadow: 0 4px 14px rgba(5, 4, 14, 0.55), inset 0 1px rgba(255, 240, 200, 0.16);
+}
+
+.db-board-app .db-round-crest .db-phase-pill {
+  min-height: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 192, 128, 0.35);
+  background: rgba(255, 238, 194, 0.08);
+  color: #e8d8f8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.db-board-app .db-round-crest .db-round-pill {
+  min-height: 0;
+  padding: 1px 4px;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.db-board-app .db-round-crest .db-round-pill small {
+  font-size: 9px;
+  color: #c8badb;
+  letter-spacing: 0.1em;
+}
+
+.db-board-app .db-round-crest .db-round-pill b {
+  font: 700 15px/1 Georgia, serif;
+  color: #ffe8b0;
+}
+
+/* Compact 9-jewel Score Path inline in top-left crest */
+.db-board-app .db-roundhud {
+  position: static;
+  transform: none;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  display: block;
+}
+
+.db-board-app .db-turnbadge,
+.db-board-app .db-hudscore,
+.db-board-app .db-timeline-heading,
+.db-board-app .db-timeline-title {
+  display: none;
+}
+
+.db-board-app .db-scoretimeline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  height: auto;
+}
+
+.db-board-app .db-timelinerail {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+  padding: 2px 0;
+}
+
+.db-board-app .db-timelinerail::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  bottom: auto;
+  width: auto;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, rgba(154, 132, 180, 0.5), rgba(235, 198, 124, 0.8));
+}
+
+.db-board-app .db-scoremark {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 9px;
+}
+
+.db-board-app .db-scoremark b {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(173, 152, 198, 0.65);
+  background: #231c38;
+  color: #ddd0ec;
+  font: 700 9px/1 Nunito, system-ui, sans-serif;
+}
+
+.db-board-app .db-scoremark.scoring b {
+  border-color: #f1cb7a;
+  background: linear-gradient(145deg, #4b3822, #2b2135);
+  color: #ffe5a2;
+  box-shadow: 0 0 8px rgba(244, 200, 106, 0.35);
+}
+
+.db-board-app .db-scoremark.reached b {
+  background: #b89861;
+  border-color: #f7db98;
+  color: #1c1528;
+}
+
+.db-board-app .db-scoremark.current b {
+  border-color: #9ff7ee;
+  background: linear-gradient(145deg, #276e79, #1b3f52);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(155, 231, 224, 0.45), 0 0 10px rgba(155, 231, 224, 0.65);
+}
+
+.db-board-app .db-scoremark small {
+  display: none;
+}
+
+/* Sculpted Hero Plaque (Avatar + Name + Score Crystal) */
+.db-board-app .db-hero-plaque {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 14px 4px 6px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(229, 195, 130, 0.6);
+  background: linear-gradient(160deg, rgba(36, 27, 58, 0.92), rgba(18, 16, 35, 0.94));
+  box-shadow:
+    0 6px 18px rgba(4, 3, 12, 0.65),
+    inset 0 1px rgba(255, 240, 198, 0.22);
+}
+
+.db-board-app .db-player.bottom .db-hero-plaque {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.db-board-app[data-turn="emi"] .db-player.bottom .db-hero-plaque,
+.db-board-app[data-turn="mimi"] .db-player:not(.bottom) .db-hero-plaque {
+  border-color: #f4d68c;
+  box-shadow:
+    0 6px 20px rgba(4, 3, 12, 0.7),
+    0 0 18px rgba(244, 206, 118, 0.35),
+    inset 0 1px rgba(255, 244, 208, 0.3);
+}
+
+.db-board-app .db-player:not(.bottom) .db-identity,
+.db-board-app .db-player.bottom .db-identity {
+  position: static;
+  grid-column: auto;
+  grid-row: auto;
+  margin: 0;
+  gap: 9px;
+}
+
+.db-board-app .db-avatar {
+  width: 50px;
+  height: 50px;
+  border: 2.5px solid var(--gold);
+  box-shadow: 0 0 16px rgba(235, 198, 120, 0.45), inset 0 0 6px rgba(0, 0, 0, 0.5);
+}
+
+.db-board-app .db-name {
+  font: 700 17px/1.1 Georgia, serif;
+  color: #fff3da;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.db-board-app .db-role {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: #bfb1d4;
+  margin-top: 2px;
+}
+
+.db-board-app .db-player:not(.bottom) .db-score,
+.db-board-app .db-player.bottom .db-score {
+  position: static;
+  grid-column: auto;
+  grid-row: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 3px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(238, 204, 134, 0.45);
+  background: radial-gradient(circle at 50% 25%, rgba(124, 92, 46, 0.45), rgba(22, 17, 38, 0.85));
+}
+
+.db-board-app .db-score strong {
+  font: 700 22px/1 Georgia, serif;
+  color: #ffe39e;
+  text-shadow: 0 1px 6px rgba(240, 195, 102, 0.5);
+}
+
+.db-board-app .db-score span {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: #d6c5a3;
+  margin-top: 1px;
+}
+
+/* Top-Right Corner: Opponent Deck + Mana + Beautiful Menu Medallion */
+.db-board-app .db-opponent-corner {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.db-board-app .db-player .db-opponent-extra {
+  position: static;
+  grid-column: auto;
+  grid-row: auto;
+  width: auto;
+  min-width: 0;
+  transform: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.db-board-app .db-player .db-mimi-deck {
+  transform: none;
+  gap: 5px;
+}
+
+.db-board-app .db-fanbacks {
+  width: 28px;
+  height: 38px;
+}
+
+.db-board-app .db-fanbacks .db-card-back {
+  width: 21px;
+  height: 30px;
+  left: 4px;
+  top: 4px;
+}
+
+.db-board-app .db-player .db-deck-stack,
+.db-board-app .db-mydeck .db-deck-stack {
+  width: 28px;
+  height: 38px;
+  border-radius: 6px;
+}
+
+.db-board-app .db-deck-stack::after {
+  font-size: 14px;
+}
+
+.db-board-app .db-deck-count {
+  font: 700 13px/1 Georgia, serif;
+  color: #f3d796;
+}
+
+.db-board-app .db-side-mana.mimi {
+  width: auto;
+  min-width: 0;
+  padding: 5px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 182, 126, 0.42);
+  background: linear-gradient(150deg, rgba(28, 22, 46, 0.88), rgba(16, 15, 30, 0.9));
+  gap: 6px;
+}
+
+.db-board-app .db-side-mana.mimi .db-mana-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.db-board-app .db-side-mana.mimi .db-mana-copy b {
+  font-size: 9px;
+  color: #b7e5e2;
+}
+
+.db-board-app .db-side-mana.mimi .db-mana-copy strong {
+  font: 700 16px/1 Georgia, serif;
+  color: #ffe9b4;
+}
+
+.db-board-app .db-side-mana.mimi .db-crystals {
+  display: flex;
+  max-width: 68px;
+  gap: 3px;
+}
+
+.db-board-app .db-side-mana.mimi .db-crystal {
+  width: 7px;
+  height: 10px;
+}
+
+.db-board-app .db-side-mana.mimi small {
+  display: none;
+}
+
+/* THE Beautiful Storybook Menu Medallion */
+.db-board-app .db-menu-orb {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 50%;
+  border: 2px solid #e6c37d;
+  color: #ffebc0;
+  background:
+    radial-gradient(circle at 35% 24%, #6a4f86 0%, #372852 55%, #1d1732 100%);
+  box-shadow:
+    0 5px 14px rgba(5, 4, 14, 0.7),
+    0 0 0 3px rgba(230, 195, 125, 0.16),
+    inset 0 1.5px 2px rgba(255, 245, 212, 0.4);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+/* Suppress generic mask icon from button-icons.css on our bespoke orb */
+.db-board-app button.db-menu-orb::before {
+  display: none !important;
+  content: none !important;
+}
+
+.db-board-app .db-menu-orb svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.db-board-app .db-menu-orb__label {
+  font: 800 8px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f3d79e;
+}
+
+.db-board-app .db-menu-orb:hover {
+  transform: scale(1.05);
+  border-color: #fff0b8;
+  box-shadow:
+    0 7px 18px rgba(5, 4, 14, 0.78),
+    0 0 14px rgba(244, 206, 118, 0.45),
+    inset 0 1.5px 2px rgba(255, 245, 212, 0.55);
+}
+
+.db-board-app .db-menu-orb:active {
+  transform: scale(0.96);
+}
+
+.db-board-app .db-menu-orb:focus-visible {
+  outline: 3px solid var(--aqua);
+  outline-offset: 3px;
+}
+
+/* Subtle dot indicator when sound is muted */
+.db-board-app .db-menu-orb.is-muted::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f0828e;
+  border: 2px solid #1f1735;
+}
+
+/* 5. Battlefield Lanes & HUGE Sculpted Minion Frames */
+.db-board-app .db-player .db-track {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: center;
+  min-height: 0;
+  height: min(100%, 196px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.3vw, 16px);
+}
+
+.db-board-app .db-player.bottom .db-track {
+  grid-row: 1;
+}
+
+.db-board-app .db-track:has(> .db-source:only-child) {
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+}
+
+.db-board-app .db-source {
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 6px 8px 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(226, 196, 138, 0.3);
+  background: linear-gradient(180deg, rgba(18, 22, 46, 0.44) 0%, rgba(12, 16, 36, 0.32) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 206, 0.16),
+    inset 0 -10px 22px rgba(6, 7, 18, 0.3);
+  overflow: visible;
+}
+
+/* Subtle celestial tint per lane so all three lanes feel grounded & magical */
+.db-board-app .db-source--lane-0 {
+  border-color: rgba(168, 202, 245, 0.34);
+  background: linear-gradient(180deg, rgba(20, 32, 64, 0.46) 0%, rgba(12, 18, 40, 0.3) 100%);
+}
+
+.db-board-app .db-source--lane-1 {
+  border-color: rgba(208, 178, 246, 0.34);
+  background: linear-gradient(180deg, rgba(34, 24, 62, 0.46) 0%, rgba(18, 14, 38, 0.3) 100%);
+}
+
+.db-board-app .db-source--lane-2 {
+  border-color: rgba(244, 206, 136, 0.36);
+  background: linear-gradient(180deg, rgba(48, 34, 34, 0.44) 0%, rgba(22, 16, 32, 0.3) 100%);
+}
+
+.db-board-app .db-source.db-lit {
+  border-color: #ffe295;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 222, 118, 0.35), rgba(86, 56, 22, 0.45));
+  box-shadow: inset 0 0 18px rgba(255, 232, 148, 0.35), 0 0 14px rgba(255, 214, 102, 0.22);
+}
+
+.db-board-app .db-source.db-planned {
+  outline: 2px dashed #d3b2ff;
+  outline-offset: -2px;
+}
+
+.db-board-app[data-opponent="bubu"] .db-source--honey {
+  border-color: rgba(235, 178, 84, 0.78);
+  background:
+    linear-gradient(90deg, rgba(22, 28, 44, 0.8) 20%, rgba(44, 34, 26, 0.65) 68%, rgba(56, 40, 22, 0.55) 100%),
+    url("./observatory-honey.svg") right center / 34px 40px repeat;
+  box-shadow: inset 0 1px rgba(255, 224, 148, 0.35), inset 0 0 18px rgba(214, 148, 44, 0.28);
+}
+
+/* Integrated Lane Header: Tappable Celestial Emblem + Bold Power Plaque */
+.db-board-app .db-sourcehead {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: auto;
+  padding: 0 2px;
+}
+
+.db-board-app .db-lane-emblem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 3px;
+  min-height: 28px;
+  border: 1px solid rgba(228, 196, 134, 0.34);
+  border-radius: 999px;
+  background: rgba(18, 17, 34, 0.72);
+  color: #f3e4c5;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.db-board-app .db-lane-emblem:hover {
+  border-color: rgba(247, 218, 154, 0.85);
+  background: rgba(36, 30, 62, 0.9);
+}
+
+.db-board-app .db-lane-emblem:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 2px;
+}
+
+.db-board-app .db-source .icon {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(239, 211, 146, 0.65);
+  background: radial-gradient(circle at 35% 25%, #665031, #1e1d36);
+  color: #ffe3a0;
+  font-size: 14px;
+  box-shadow: 0 0 8px rgba(238, 200, 120, 0.25);
+}
+
+.db-board-app .db-sourcehead .label {
+  display: inline;
+  font: 800 10px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #e9d9b9;
+}
+
+.db-board-app .db-sourcehead .power {
+  margin-left: auto;
+  min-width: 34px;
+  text-align: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font: 900 14px/1.1 Nunito, system-ui, sans-serif;
+  color: #f3f7ff;
+  background: rgba(16, 34, 48, 0.9);
+  border: 1.5px solid rgba(154, 212, 224, 0.55);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+.db-board-app .db-sourcehead .power.db-power--przewaga {
+  color: #e9fff7;
+  background: linear-gradient(145deg, #1b645c, #113c43);
+  border-color: #82f0d9;
+  box-shadow: 0 0 10px rgba(130, 240, 217, 0.35);
+}
+
+.db-board-app .db-sourcehead .power.db-power--remis {
+  color: #fff2cc;
+  background: linear-gradient(145deg, #4b3b24, #282034);
+  border-color: rgba(236, 198, 124, 0.65);
+}
+
+.db-board-app .db-sourcehead .power.db-power--za {
+  color: #cfc6df;
+  background: rgba(24, 22, 42, 0.85);
+  border-color: rgba(152, 138, 178, 0.42);
+}
+
+.db-board-app .db-lanelead {
+  display: none;
+}
+
+/* Minion Sockets — Big, Tactile, Unstretched Portrait Tokens */
+.db-board-app .db-sockets {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 0.85vw, 12px);
+  padding: 4px 0 0;
+}
+
+.db-board-app .db-socket {
+  position: relative;
+  flex: 0 1 auto;
+  width: clamp(66px, 7.2vw, 88px);
+  min-width: 56px;
+  height: clamp(80px, 11.4vh, 108px);
+  min-height: 64px;
+  padding: 0;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(218, 194, 152, 0.18);
+  background: rgba(10, 12, 26, 0.22);
+  color: var(--ink);
+  overflow: visible;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.db-board-app .db-socket:not(.filled):not(.legal) {
+  border-color: rgba(218, 194, 152, 0.16);
+  background: radial-gradient(ellipse at center, rgba(255, 236, 196, 0.045), rgba(8, 10, 24, 0.16));
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.db-board-app .db-socket.filled {
+  border-style: solid;
+  border-width: 2.5px;
+  border-color: #e4c17a;
+  background: #1f1a33;
+  box-shadow:
+    0 8px 18px rgba(4, 3, 14, 0.78),
+    inset 0 1px 0 rgba(255, 244, 210, 0.45);
+}
+
+.db-board-app .db-socket.filled:hover {
+  transform: translateY(-3px) scale(1.03);
+  border-color: #fff0b8;
+  z-index: 3;
+}
+
+.db-board-app .db-socket.legal {
+  border: 2px solid #8ef4e8;
+  background: radial-gradient(ellipse at center, rgba(142, 244, 232, 0.24), rgba(20, 58, 72, 0.45));
+  outline: none;
+  box-shadow:
+    0 0 16px rgba(142, 244, 232, 0.55),
+    inset 0 0 14px rgba(142, 244, 232, 0.28);
+}
+
+.db-board-app .db-socket.legal:not(.filled)::after {
+  content: "+";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 24px/1 Nunito, system-ui, sans-serif;
+  color: rgba(202, 255, 248, 0.85);
+  text-shadow: 0 0 10px rgba(142, 244, 232, 0.7);
+}
+
+.db-board-app .db-socket.db-golden {
+  border-color: #ffd863;
+  box-shadow: 0 0 0 2px #ffd863, 0 0 16px rgba(245, 194, 62, 0.75), 0 8px 18px rgba(4, 3, 14, 0.78);
+}
+
+.db-board-app .db-socketart {
+  position: absolute;
+  inset: 0;
+  border-radius: 11px;
+  overflow: hidden;
+  background-repeat: no-repeat;
+  background-size: 400% 300%;
+}
+
+/* Large, crisp hearthstone-style Power Gem on creature tile */
+.db-board-app .db-socketpower {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  z-index: 5;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff0b8;
+  background: radial-gradient(circle at 32% 28%, #ffe192 0%, #c8832c 58%, #6d3710 100%);
+  color: #ffffff;
+  font: 900 15px/1 Nunito, system-ui, sans-serif;
+  text-shadow: 0 1px 2px rgba(20, 10, 4, 0.95), 0 0 4px rgba(20, 10, 4, 0.8);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+}
+
+.db-board-app .db-shield {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 5;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #ffe99e;
+  background: radial-gradient(circle at 30% 25%, #665122, #2b1f3b);
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+/* 6. Enchanted Center Horizon — Hint Whisper + Integrated Hearthstone End Turn Button */
+.db-board-app .db-horizon {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 2px 0;
+}
+
+.db-board-app .db-horizon::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    rgba(235, 198, 124, 0.08) 0%,
+    rgba(235, 198, 124, 0.45) 20%,
+    rgba(164, 232, 230, 0.4) 50%,
+    rgba(235, 198, 124, 0.5) 85%,
+    rgba(235, 198, 124, 0.12) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.db-board-app .db-horizon-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.db-board-app .db-intent {
+  margin: 0;
+  flex: 0 1 auto;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #d4b2ff;
+  background: linear-gradient(150deg, rgba(46, 29, 78, 0.94), rgba(24, 18, 44, 0.95));
+  color: #fff2cc;
+  font: 800 13px/1.15 Nunito, system-ui, sans-serif;
+  box-shadow: 0 4px 14px rgba(8, 5, 20, 0.65);
+  cursor: pointer;
+}
+
+.db-board-app .db-feedback.db-helpstrip {
+  position: static;
+  transform: none;
+  width: auto;
+  max-width: min(560px, 100%);
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 194, 130, 0.42);
+  background: linear-gradient(135deg, rgba(24, 20, 42, 0.9), rgba(16, 16, 34, 0.92));
+  box-shadow: 0 4px 14px rgba(5, 4, 14, 0.55);
+  gap: 7px;
+}
+
+.db-board-app .db-hint-icon {
+  font-size: 14px;
+  color: #f4d68c;
+}
+
+.db-board-app .db-hint-text {
+  font: 600 13px/1.25 Nunito, system-ui, sans-serif;
+  color: #efe5f8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Integrated Hearthstone End Turn Lever/Medallion */
+.db-board-app .db-actionrow {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  z-index: 2;
+  grid-column: auto;
+  grid-row: auto;
+  width: auto;
+  transform: none;
+  margin: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.db-board-app .db-actionrow .db-action {
+  min-width: 152px;
+  min-height: 56px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 2px solid #fff0b8;
+  color: #2c1b0e;
+  background: linear-gradient(180deg, #ffe8a3 0%, #eab859 54%, #bf8432 100%);
+  font: 900 16px/1.1 Nunito, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  box-shadow:
+    0 5px 0 #6e4516,
+    0 10px 22px rgba(5, 4, 14, 0.72),
+    0 0 18px rgba(244, 198, 96, 0.35),
+    inset 0 1.5px 0 rgba(255, 252, 232, 0.8);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.db-board-app .db-actionrow .db-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 #6e4516,
+    0 13px 26px rgba(5, 4, 14, 0.78),
+    0 0 24px rgba(255, 214, 114, 0.55),
+    inset 0 1.5px 0 rgba(255, 252, 232, 0.9);
+}
+
+.db-board-app .db-actionrow .db-action:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #6e4516,
+    0 5px 12px rgba(5, 4, 14, 0.7);
+}
+
+/* Emerald-gold "All played! End turn" glow (just like Hearthstone!) */
+.db-board-app .db-actionrow .db-action.db-action--ready {
+  color: #0e2e24;
+  border-color: #c8ffea;
+  background: linear-gradient(180deg, #b5ffe0 0%, #57d6a5 52%, #299b76 100%);
+  box-shadow:
+    0 5px 0 #145743,
+    0 10px 24px rgba(5, 4, 14, 0.75),
+    0 0 26px rgba(98, 240, 188, 0.65),
+    inset 0 1.5px 0 rgba(235, 255, 248, 0.85);
+}
+
+.db-board-app .db-actionrow .db-action:disabled {
+  color: #afa6c4;
+  border-color: rgba(154, 140, 178, 0.45);
+  background: linear-gradient(180deg, #322b49 0%, #211c34 100%);
+  box-shadow: 0 3px 0 #120f1e, 0 6px 14px rgba(5, 4, 14, 0.55);
+  opacity: 0.82;
+}
+
+/* Keep status accessible to screen readers & tests without adding visual clutter */
+.db-board-app .db-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 7. Bottom Rim of Tabletop: Quick Tools (Undo, Hint, Deck) | Emi Hero | Mana Crystal Tray */
+.db-board-app .db-quicktools {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.db-board-app .db-tool-orb {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid rgba(226, 192, 128, 0.68);
+  color: #ffe8b3;
+  background: radial-gradient(circle at 35% 24%, #4e3b6d 0%, #271f3f 65%, #18142b 100%);
+  box-shadow:
+    0 4px 12px rgba(5, 4, 14, 0.65),
+    inset 0 1px 1px rgba(255, 242, 206, 0.3);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.db-board-app .db-tool-orb svg {
+  width: 24px;
+  height: 24px;
+}
+
+.db-board-app .db-tool-orb:hover:not(:disabled) {
+  transform: scale(1.06);
+  border-color: #fff0b8;
+}
+
+.db-board-app .db-tool-orb:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.db-board-app .db-tool-orb:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.db-board-app .db-tool-orb:focus-visible {
+  outline: 3px solid var(--aqua);
+  outline-offset: 3px;
+}
+
+.db-board-app .db-tool-orb[hidden] {
+  display: none;
+}
+
+.db-board-app .db-mydeck {
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px 4px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(216, 186, 130, 0.35);
+  background: rgba(18, 16, 34, 0.8);
+}
+
+/* Sculpted Hearthstone Mana Crystal Tray (Bottom-Right Rim) */
+.db-board-app .db-emi-mana-wrap {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+  align-self: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.db-board-app .db-side-mana.emi {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(142, 230, 224, 0.58);
+  background:
+    radial-gradient(ellipse at 80% 0%, rgba(72, 198, 206, 0.24), transparent 68%),
+    linear-gradient(155deg, rgba(22, 34, 54, 0.94), rgba(14, 18, 36, 0.96));
+  box-shadow:
+    0 6px 18px rgba(4, 3, 14, 0.68),
+    inset 0 1px rgba(206, 252, 250, 0.25);
+  overflow: visible;
+}
+
+.db-board-app .db-side-mana.emi .db-mana-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.db-board-app .db-side-mana.emi .db-mana-copy b {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #a9e9e5;
+}
+
+.db-board-app .db-side-mana.emi .db-mana-copy strong {
+  font: 700 22px/1 Georgia, serif;
+  color: #fff2c8;
+  text-shadow: 0 0 12px rgba(142, 236, 228, 0.45);
+}
+
+.db-board-app .db-side-mana.emi .db-crystals {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  max-width: none;
+  gap: 5px;
+}
+
+.db-board-app .db-side-mana.emi .db-crystal {
+  width: 11px;
+  height: 15px;
+  border-radius: 4px 4px 4px 1px;
+  border: 1px solid rgba(146, 152, 186, 0.65);
+  background: #23243b;
+  box-shadow: none;
+}
+
+.db-board-app .db-side-mana.emi .db-crystal.lit {
+  border-color: #d0fff8;
+  background: linear-gradient(145deg, #ecfffb 0%, #6ce6de 50%, #2b80a8 100%);
+  box-shadow: 0 0 9px rgba(114, 236, 228, 0.72);
+}
+
+.db-board-app .db-side-mana.emi small {
+  grid-column: 1 / -1;
+  text-align: right;
+  font-size: 10px;
+  line-height: 1.15;
+  color: #c2d4df;
+  white-space: nowrap;
+}
+
+/* 8. Full-Width Hand Dock — BIG, Unstretched, Crisp Storybook Cards */
+.db-board-app .db-hand-area {
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 2px 4px 0;
+}
+
+.db-board-app .db-hands,
+.db-board-app .db-hands:has(> .db-card:nth-child(6)) {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(4px, 0.7vw, 10px);
+  padding: 6px 8px 10px;
+  overflow: visible;
+  perspective: none;
+}
+
+.db-board-app .db-hands .db-card,
+.db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card {
+  position: relative;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  max-width: 146px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  border: 2px solid #dec188;
+  border-radius: 15px;
+  background: linear-gradient(160deg, #faf0da 0%, #dfc9a4 48%, #a68fa8 100%);
+  color: #2e203b;
+  box-shadow:
+    0 10px 22px rgba(4, 3, 14, 0.72),
+    inset 0 1px 0 rgba(255, 252, 240, 0.8);
+  transform: rotate(var(--rot, 0deg)) translateY(var(--y, 0px));
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  cursor: grab;
+  touch-action: none;
+  overflow: hidden;
+}
+
+.db-board-app .db-hands .db-card.db-card--spell {
+  border-color: #c8a2ea;
+  background: linear-gradient(155deg, #efe4f8 0%, #baa1d6 52%, #7d62a2 100%);
+}
+
+/* Hearthstone-style emerald/aqua glow on currently playable cards */
+.db-board-app .db-hands .db-card.is-playable {
+  border-color: #8cf2e4;
+  box-shadow:
+    0 10px 22px rgba(4, 3, 14, 0.72),
+    0 0 14px rgba(132, 242, 226, 0.45),
+    inset 0 1px 0 rgba(255, 252, 240, 0.85);
+}
+
+.db-board-app .db-hands .db-card.is-suggested {
+  border-color: #ffd76a;
+  box-shadow:
+    0 10px 22px rgba(4, 3, 14, 0.72),
+    0 0 0 2px #ffd76a,
+    0 0 18px rgba(255, 214, 102, 0.55);
+}
+
+.db-board-app .db-hands .db-card.is-unaffordable {
+  opacity: 0.84;
+}
+
+.db-board-app .db-hands .db-card.is-unaffordable .db-cost {
+  background: linear-gradient(145deg, #a78d9f, #5c435a 60%, #37253a);
+}
+
+.db-board-app .db-hands .db-card:hover,
+.db-board-app .db-hands .db-card.selected,
+.db-board-app .db-hands .db-card:focus-visible {
+  transform: rotate(0deg) translateY(-10px) scale(1.03);
+  z-index: 8;
+  border-color: #a6fff4;
+  box-shadow:
+    0 16px 30px rgba(4, 3, 14, 0.85),
+    0 0 0 2.5px #9be7e0,
+    0 0 22px rgba(155, 231, 224, 0.6);
+}
+
+.db-board-app .db-cardinner {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.24 / 1;
+  border: 1.5px solid rgba(98, 75, 103, 0.75);
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f6ead2, #c7b4bd);
+}
+
+.db-board-app .db-cardportrait {
+  inset: 0;
+}
+
+.db-board-app .db-cost,
+.db-board-app .db-badge {
+  width: 28px;
+  height: 28px;
+  top: 3px;
+  border-width: 1.5px;
+  font: 900 15px/1 Nunito, system-ui, sans-serif;
+}
+
+.db-board-app .db-cost { left: 3px; }
+.db-board-app .db-badge { right: 3px; }
+.db-board-app .db-cost strong,
+.db-board-app .db-badge strong { font-size: 15px; }
+
+.db-board-app .db-ribbon {
+  bottom: 0;
+  padding: 3px 4px;
+  background: rgba(249, 239, 220, 0.94);
+  color: #2c1e3a;
+  font: 700 12px/1.15 Georgia, serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.db-board-app .db-tag {
+  position: static;
+  margin: 4px 0 2px;
+  font: 800 9px/1 Nunito, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #543e61;
+}
+
+.db-board-app .db-card-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1 1 auto;
+  color: #2d1f3a;
+  font: 600 10.5px/1.18 Nunito, system-ui, sans-serif;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+/* Enlarged hover/long-press card preview & drag ghost */
+.db-board-app .db-card-enlarged {
+  width: 230px;
+  min-height: 318px;
+  padding: 8px;
+  border: 3px solid #eed29a;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #faf0da, #bda6c7);
+  box-shadow: 0 16px 42px rgba(5, 4, 14, 0.88), 0 0 18px rgba(164, 235, 240, 0.5);
+}
+
+.db-board-app .db-card-enlarged .db-cardinner {
+  aspect-ratio: 1.05 / 1;
+  height: auto;
+  flex: 0 0 auto;
+}
+
+.db-board-app .db-card-enlarged .db-ribbon { font-size: 16px; }
+.db-board-app .db-card-enlarged .db-tag { font-size: 10px; margin: 7px 0 4px; }
+.db-board-app .db-card-enlarged .db-card-description {
+  display: block !important;
+  -webkit-line-clamp: unset;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.db-board-app .db-drag-ghost {
+  width: 124px !important;
+  max-width: 124px !important;
+  height: auto !important;
+  opacity: 0.94;
+}
+
+/* 9. Tablet Landscape fine-tuning (1024x768, 1180x820, 1280x800) */
+@media (min-width: 769px) and (max-width: 1200px) and (orientation: landscape) and (min-height: 540px) {
+  .db-board-app .db-app {
+    width: 100%;
+    height: 100%;
+  }
+
+  .db-board-app .db-socket {
+    width: clamp(64px, 7.6vw, 84px);
+    height: clamp(78px, 11.5vh, 102px);
+  }
+
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card {
+    padding: 5px;
+  }
+
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card-description {
+    font-size: 10px;
+  }
+}
+
+/* 10. Tablet Portrait (768x1024, 820x1180) */
+@media (orientation: portrait) and (min-width: 550px) {
+  .db-board-app {
+    padding: clamp(8px, 1.2vh, 16px) clamp(8px, 1.5vw, 16px);
+  }
+
+  .db-board-app .db-app {
+    width: min(100%, 840px);
+    height: min(100%, calc(100vw * 1.28), 1020px);
+    gap: 10px;
+  }
+
+  .db-board-app .db-board,
+  .db-board-app[data-opponent] .db-board {
+    padding: 12px 12px;
+    gap: 8px;
+  }
+
+  .db-board-app .db-player .db-track {
+    height: min(100%, 196px);
+  }
+
+  .db-board-app .db-player {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px 8px;
+  }
+
+  .db-board-app .db-round-crest {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 5px 8px;
+  }
+
+  .db-board-app .db-scoremark b {
+    width: 16px;
+    height: 16px;
+    font-size: 8px;
+  }
+
+  .db-board-app .db-timelinerail {
+    gap: 2px;
+  }
+
+  .db-board-app .db-opponent-extra .db-mimi-deck {
+    display: none;
+  }
+
+  .db-board-app .db-side-mana.mimi .db-crystals {
+    display: none;
+  }
+
+  .db-board-app .db-hero-plaque {
+    gap: 8px;
+    padding: 4px 10px 4px 5px;
+  }
+
+  .db-board-app .db-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .db-board-app .db-name {
+    font-size: 15px;
+  }
+
+  .db-board-app .db-score strong {
+    font-size: 20px;
+  }
+
+  .db-board-app .db-track {
+    gap: 8px;
+  }
+
+  .db-board-app .db-source {
+    padding: 6px 6px 8px;
+  }
+
+  .db-board-app .db-sockets {
+    gap: 5px;
+  }
+
+  .db-board-app .db-socket {
+    width: clamp(62px, 8.6vw, 76px);
+    height: clamp(76px, 8.8vh, 94px);
+    min-width: 56px;
+    min-height: 68px;
+  }
+
+  .db-board-app .db-side-mana.emi {
+    padding: 5px 9px;
+    gap: 2px 6px;
+  }
+
+  .db-board-app .db-side-mana.emi .db-crystals {
+    gap: 3px;
+  }
+
+  .db-board-app .db-side-mana.emi .db-crystal {
+    width: 9px;
+    height: 12px;
+  }
+
+  .db-board-app .db-side-mana.emi .db-mana-copy strong {
+    font-size: 19px;
+  }
+
+  .db-board-app .db-side-mana.emi small {
+    font-size: 9px;
+  }
+
+  .db-board-app .db-mydeck {
+    display: none;
+  }
+
+  .db-board-app .db-hands,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) {
+    gap: 5px;
+    padding: 6px 2px 4px;
+  }
+
+  .db-board-app .db-hands .db-card,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card {
+    max-width: 146px;
+    padding: 5px;
+  }
+
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card {
+    padding: 4px;
+  }
+
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-ribbon {
+    font-size: 10px;
+  }
+
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card-description {
+    font-size: 9.5px;
+    line-height: 1.15;
+    -webkit-line-clamp: 4;
+  }
+}
+
+/* 11. Phone Landscape (844x390, 932x430) — Lateral Wings for Maximum Gameplay Height */
+@media (orientation: landscape) and (max-height: 520px) {
+  .db-board-app {
+    padding: 4px 6px;
+  }
+
+  .db-board-app .db-app {
+    width: min(100%, calc(100dvh * 2.18), 920px);
+    height: 100%;
+    gap: 4px;
+  }
+
+  .db-board-app .db-board,
+  .db-board-app[data-opponent] .db-board {
+    padding: 5px 8px;
+    gap: 3px;
+    border-radius: 18px;
+  }
+
+  .db-board-app .db-board::before {
+    inset: 3px;
+    border-radius: 14px;
+  }
+
+  /* Reflow each player half into [Left Wing | 3 Lanes | Right Wing] */
+  .db-board-app .db-player,
+  .db-board-app .db-player.bottom {
+    grid-template-columns: 112px minmax(0, 1fr) 118px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 6px;
+    align-items: stretch;
+  }
+
+  .db-board-app .db-player .db-track,
+  .db-board-app .db-player.bottom .db-track {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 6px;
+  }
+
+  /* Top-left wing: compact Round + Opponent Hero stacked */
+  .db-board-app .db-round-crest {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    justify-self: stretch;
+    padding: 2px 6px;
+    gap: 2px 4px;
+    border-radius: 10px;
+  }
+
+  .db-board-app .db-round-crest .db-phase-pill,
+  .db-board-app .db-round-crest .db-roundhud {
+    display: none;
+  }
+
+  .db-board-app .db-round-crest .db-round-pill small { font-size: 7px; }
+  .db-board-app .db-round-crest .db-round-pill b { font-size: 11px; }
+
+  .db-board-app .db-player:not(.bottom) .db-hero-plaque {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    justify-self: stretch;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 3px 6px 3px 3px;
+    border-radius: 12px;
+  }
+
+  .db-board-app .db-opponent-corner {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    justify-self: stretch;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .db-board-app .db-opponent-extra .db-mimi-deck {
+    display: none;
+  }
+
+  .db-board-app .db-side-mana.mimi {
+    padding: 4px 6px;
+  }
+
+  .db-board-app .db-side-mana.mimi .db-mana-copy b { display: none; }
+  .db-board-app .db-side-mana.mimi .db-mana-copy strong { font-size: 13px; }
+  .db-board-app .db-side-mana.mimi .db-crystals { display: none; }
+
+  /* Bottom-left wing: Emi Hero top + Undo/Hint bottom */
+  .db-board-app .db-player.bottom .db-hero-plaque {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    justify-self: stretch;
+    justify-content: space-between;
+    gap: 5px;
+    padding: 3px 6px 3px 3px;
+    border-radius: 12px;
+  }
+
+  .db-board-app .db-quicktools {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    justify-self: start;
+    gap: 6px;
+  }
+
+  .db-board-app .db-mydeck {
+    display: none;
+  }
+
+  .db-board-app .db-emi-mana-wrap {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    justify-self: stretch;
+  }
+
+  .db-board-app .db-side-mana.emi {
+    padding: 5px 7px;
+    gap: 2px 4px;
+    border-radius: 12px;
+    grid-template-columns: 1fr;
+  }
+
+  .db-board-app .db-side-mana.emi .db-mana-copy {
+    justify-content: space-between;
+  }
+
+  .db-board-app .db-side-mana.emi .db-mana-copy b { font-size: 8px; }
+  .db-board-app .db-side-mana.emi .db-mana-copy strong { font-size: 16px; }
+  .db-board-app .db-side-mana.emi .db-crystals { justify-content: flex-start; gap: 3px; }
+  .db-board-app .db-side-mana.emi .db-crystal { width: 7px; height: 10px; }
+  .db-board-app .db-side-mana.emi small { font-size: 8px; text-align: left; white-space: normal; }
+
+  .db-board-app .db-avatar { width: 30px; height: 30px; border-width: 2px; }
+  .db-board-app .db-name { font-size: 12px; }
+  .db-board-app .db-role,
+  .db-board-app .db-score span { display: none; }
+  .db-board-app .db-player:not(.bottom) .db-score,
+  .db-board-app .db-player.bottom .db-score { min-width: 28px; padding: 2px 5px; }
+  .db-board-app .db-score strong { font-size: 14px; }
+
+  .db-board-app .db-menu-orb {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .db-board-app .db-menu-orb svg { width: 22px; height: 22px; }
+  .db-board-app .db-menu-orb__label { display: none; }
+
+  .db-board-app .db-tool-orb {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .db-board-app .db-tool-orb svg { width: 20px; height: 20px; }
+
+  /* Crisp lanes & creature tiles in phone landscape */
+  .db-board-app .db-source {
+    padding: 3px 5px 4px;
+    border-radius: 12px;
+  }
+
+  .db-board-app .db-lane-emblem {
+    min-height: 20px;
+    padding: 1px 5px 1px 2px;
+    gap: 4px;
+  }
+
+  .db-board-app .db-source .icon { width: 16px; height: 16px; font-size: 10px; }
+  .db-board-app .db-sourcehead .label { font-size: 8px; }
+  .db-board-app .db-sourcehead .power { min-width: 24px; padding: 1px 6px; font-size: 11px; }
+
+  .db-board-app .db-sockets { gap: 4px; padding-top: 2px; }
+  .db-board-app .db-socket {
+    width: clamp(44px, 6vw, 56px);
+    min-width: 42px;
+    height: clamp(50px, 14vh, 62px);
+    min-height: 46px;
+    border-radius: 10px;
+  }
+
+  .db-board-app .db-socketart { border-radius: 8px; }
+  .db-board-app .db-socketpower {
+    min-width: 20px;
+    height: 20px;
+    font-size: 11px;
+    bottom: -3px;
+    right: -3px;
+  }
+
+  .db-board-app .db-shield { width: 18px; height: 18px; font-size: 10px; }
+
+  /* Compact horizon */
+  .db-board-app .db-horizon { min-height: 38px; padding: 0; }
+  .db-board-app .db-feedback.db-helpstrip { min-height: 26px; padding: 3px 10px; }
+  .db-board-app .db-hint-text { font-size: 11px; }
+  .db-board-app .db-actionrow .db-action {
+    min-width: 114px;
+    min-height: 44px;
+    padding: 6px 14px;
+    font-size: 13px;
+    box-shadow: 0 3px 0 #6e4516, 0 6px 14px rgba(5, 4, 14, 0.7);
+  }
+
+  /* Crisp portrait hand cards in phone landscape (NEVER squished pancakes!) */
+  .db-board-app .db-hand-area { padding: 0; }
+  .db-board-app .db-hands,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) {
+    gap: 6px;
+    padding: 4px 4px 2px;
+  }
+
+  .db-board-app .db-hands .db-card,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card {
+    max-width: 98px;
+    padding: 4px;
+    border-radius: 11px;
+  }
+
+  .db-board-app .db-cardinner {
+    aspect-ratio: 1.12 / 1;
+    border-radius: 7px;
+  }
+
+  .db-board-app .db-cost,
+  .db-board-app .db-badge {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+
+  .db-board-app .db-cost strong,
+  .db-board-app .db-badge strong { font-size: 12px; }
+  .db-board-app .db-stat-icon { width: 9px; height: 9px; font-size: 7px; }
+  .db-board-app .db-ribbon { font-size: 10px; padding: 2px 2px; }
+  .db-board-app .db-tag { font-size: 7px; margin: 2px 0 0; }
+  .db-board-app .db-card--spell .db-tag::before { width: 13px; height: 10px; flex-basis: 13px; }
+  .db-board-app .db-card-description { display: none; }
+}
+
+/* 12. Phone Portrait (390x844, <= 549px wide) */
+@media (max-width: 549px) and (orientation: portrait) {
+  .db-board-app {
+    padding: 6px 5px;
+  }
+
+  .db-board-app .db-app {
+    width: 100%;
+    height: min(100%, calc(100dvh - 10px));
+    gap: 8px;
+  }
+
+  .db-board-app .db-board,
+  .db-board-app[data-opponent] .db-board {
+    padding: 8px 6px;
+    gap: 6px;
+    border-radius: 18px;
+  }
+
+  .db-board-app .db-player .db-track {
+    height: min(100%, 168px);
+  }
+
+  .db-board-app .db-board::before {
+    inset: 3px;
+    border-radius: 14px;
+  }
+
+  .db-board-app .db-player {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px 4px;
+  }
+
+  .db-board-app .db-round-crest {
+    padding: 3px 6px;
+    border-radius: 12px;
+    gap: 2px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .db-board-app .db-round-crest .db-phase-pill { display: none; }
+  .db-board-app .db-round-crest .db-round-pill small { font-size: 7px; }
+  .db-board-app .db-round-crest .db-round-pill b { font-size: 12px; }
+  .db-board-app .db-timelinerail { gap: 1.5px; }
+  .db-board-app .db-scoremark b { width: 11px; height: 11px; font-size: 6px; }
+
+  .db-board-app .db-hero-plaque {
+    gap: 6px;
+    padding: 3px 7px 3px 4px;
+  }
+
+  .db-board-app .db-avatar { width: 34px; height: 34px; border-width: 2px; }
+  .db-board-app .db-name { font-size: 13px; }
+  .db-board-app .db-role,
+  .db-board-app .db-score span { display: none; }
+  .db-board-app .db-player:not(.bottom) .db-score,
+  .db-board-app .db-player.bottom .db-score { min-width: 28px; padding: 2px 5px; }
+  .db-board-app .db-score strong { font-size: 16px; }
+
+  .db-board-app .db-opponent-corner { gap: 4px; }
+  .db-board-app .db-player .db-opponent-extra { display: none; }
+
+  .db-board-app .db-menu-orb {
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    min-height: 52px;
+  }
+
+  .db-board-app .db-menu-orb svg { width: 22px; height: 22px; }
+  .db-board-app .db-menu-orb__label { display: none; }
+
+  .db-board-app .db-player .db-track { gap: 4px; }
+  .db-board-app .db-source {
+    padding: 4px 3px 6px;
+    border-radius: 12px;
+  }
+
+  .db-board-app .db-lane-emblem {
+    min-height: 22px;
+    padding: 1px 4px 1px 2px;
+    gap: 3px;
+  }
+
+  .db-board-app .db-source .icon { width: 18px; height: 18px; font-size: 11px; }
+  .db-board-app .db-sourcehead .label { display: none; }
+  .db-board-app .db-sourcehead .power { min-width: 24px; padding: 2px 6px; font-size: 11px; }
+
+  .db-board-app .db-sockets { gap: 3px; padding-top: 4px; }
+  .db-board-app .db-socket {
+    width: clamp(36px, 9.2vw, 44px);
+    min-width: 34px;
+    height: clamp(50px, 7.2vh, 62px);
+    min-height: 48px;
+    border-radius: 9px;
+  }
+
+  .db-board-app .db-socketart { border-radius: 7px; }
+  .db-board-app .db-socketpower {
+    min-width: 19px;
+    height: 19px;
+    font-size: 11px;
+    bottom: -3px;
+    right: -3px;
+  }
+
+  .db-board-app .db-shield { width: 17px; height: 17px; font-size: 10px; }
+
+  .db-board-app .db-horizon { min-height: 48px; gap: 6px; }
+  .db-board-app .db-feedback.db-helpstrip { padding: 4px 9px; }
+  .db-board-app .db-hint-text { font-size: 11px; }
+  .db-board-app .db-actionrow .db-action {
+    min-width: 106px;
+    min-height: 48px;
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  .db-board-app .db-quicktools { gap: 6px; }
+  .db-board-app .db-mydeck { display: none; }
+  .db-board-app .db-tool-orb {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .db-board-app .db-tool-orb svg { width: 19px; height: 19px; }
+
+  .db-board-app .db-side-mana.emi {
+    padding: 4px 7px;
+    border-radius: 12px;
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .db-board-app .db-side-mana.emi .db-mana-copy b { display: none; }
+  .db-board-app .db-side-mana.emi .db-mana-copy strong { font-size: 16px; }
+  .db-board-app .db-side-mana.emi .db-crystals { justify-content: flex-end; gap: 2px; }
+  .db-board-app .db-side-mana.emi .db-crystal { width: 7px; height: 10px; }
+  .db-board-app .db-side-mana.emi small { display: none; }
+
+  /* Full-width unclipped phone hand (5-7 cards) */
+  .db-board-app .db-hand-area { padding: 0; }
+  .db-board-app .db-hands,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) {
+    gap: 3px;
+    padding: 4px 1px 2px;
+  }
+
+  .db-board-app .db-hands .db-card,
+  .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card {
+    max-width: 82px;
+    padding: 3px;
+    border-radius: 10px;
+  }
+
+  .db-board-app .db-cardinner {
+    aspect-ratio: 1 / 1;
+    border-radius: 7px;
+  }
+
+  .db-board-app .db-cost,
+  .db-board-app .db-badge {
+    width: 19px;
+    height: 19px;
+    top: 2px;
+    font-size: 11px;
+  }
+
+  .db-board-app .db-cost { left: 2px; }
+  .db-board-app .db-badge { right: 2px; }
+  .db-board-app .db-cost strong,
+  .db-board-app .db-badge strong { font-size: 11px; }
+  .db-board-app .db-stat-icon { width: 8px; height: 8px; font-size: 7px; }
+  .db-board-app .db-ribbon { font-size: 9px; padding: 2px 1px; }
+  .db-board-app .db-tag { font-size: 7px; letter-spacing: 0.03em; margin: 3px 0 1px; }
+  .db-board-app .db-card--spell .db-tag::before { width: 11px; height: 9px; flex-basis: 11px; }
+  .db-board-app .db-card-description { display: none; }
+}
+
+/* 13. Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .db-board-app .db-menu-orb,
+  .db-board-app .db-tool-orb,
+  .db-board-app .db-socket,
+  .db-board-app .db-action,
+  .db-board-app .db-card,
+  .db-board-app .db-lane-emblem {
+    transition: none !important;
+    animation: none !important;
+  }
+}

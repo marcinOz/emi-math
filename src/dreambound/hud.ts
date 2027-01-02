@@ -1,4 +1,3 @@
-import { listenIconButton } from "./listen-ui.ts";
 import { EXPANSION, NIGHT_CARDS } from "./catalog";
 import { manaStatus, type State } from "./engine";
 
@@ -41,7 +40,7 @@ export function middleHud(state: State): string {
     const scoring = [3, 6, 9].includes(round);
     return `<span data-score-round="${round}" class="db-scoremark ${reached ? "reached" : ""} ${current ? "current" : ""} ${scoring ? "scoring" : ""}" ${scoring ? `title="Punktowanie po rundzie ${round}"` : ""}><b>${round}</b>${scoring ? `<small>+${round === 9 ? 2 : 1}</small>` : ""}</span>`;
   }).join("");
-  return `<section class="db-roundhud" aria-label="Postęp pojedynku"><div class="db-turnbadge"><span class="db-turnglyph">${state.currentPlayer === "emi" ? "✦" : "☾"}</span><span><small>TERAZ</small><b>${active}</b></span></div><div class="db-scoretimeline"><div class="db-timeline-heading"><div class="db-timeline-title">Droga do punktów</div>${listenIconButton("rounds", "Słuchaj o rundach", "data-listen-rounds")}</div><div class="db-timelinerail">${marks}</div></div><div class="db-hudscore"><span><small>EMI</small><b>${state.scores.emi}</b></span><i>—</i><span><small>${esc(opponentName(state).toUpperCase())}</small><b>${state.scores.mimi}</b></span></div></section>`;
+  return `<section class="db-roundhud" aria-label="Postęp pojedynku"><div class="db-turnbadge"><span class="db-turnglyph">${state.currentPlayer === "emi" ? "✦" : "☾"}</span><span><small>TERAZ</small><b>${active}</b></span></div><div class="db-scoretimeline" aria-label="Droga do punktów, runda ${Math.min(state.round, 9)} z 9"><div class="db-timelinerail">${marks}</div></div><div class="db-hudscore"><span><small>EMI</small><b>${state.scores.emi}</b></span><i>—</i><span><small>${esc(opponentName(state).toUpperCase())}</small><b>${state.scores.mimi}</b></span></div></section>`;
 }
 
 export function manaHud(state: State, player: "emi" | "mimi", previewCost?: number): string {
