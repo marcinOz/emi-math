@@ -103,19 +103,25 @@
 
 @media (min-width: 769px) and (orientation: landscape) and (min-height: 540px) {
   .db-rival-banter {
-    max-width: min(176px, calc(100vw - 24px));
+    max-width: min(148px, calc(100vw - 24px));
+    padding: 5px 8px 6px;
+  }
+
+  .db-rival-banter__text {
+    font-size: 13px;
+    line-height: 1.15;
   }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .db-rival-banter {
-    max-width: 108px;
-    padding: 4px 7px 5px;
+    max-width: 112px;
+    padding: 3px 6px 4px;
   }
 
   .db-rival-banter__text {
-    font-size: 12px;
-    line-height: 1.15;
+    font-size: 11px;
+    line-height: 1.1;
   }
 }
 

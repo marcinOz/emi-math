@@ -70,9 +70,9 @@ async function bubbleLayout(page) {
       pointerEvents: getComputedStyle(bubble).pointerEvents,
       tail: bubble.getAttribute("data-tail"),
       box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height },
-      lanes: collect('[data-testid^="lane-"]'),
+      lanes: collect('[data-testid^="lane-"] .db-socket, [data-testid^="lane-"] .db-lane-emblem, [data-testid^="lane-"] .db-sourcehead .power'),
       buttons: collect("button"),
-      hud: collect('.db-side-mana.mimi, .db-mimi-deck, .db-opponent-extra, [data-testid="mimi-energy"], .db-menu-orb, [data-testid="exit"]'),
+      hud: collect('.db-side-mana.mimi, .db-mimi-deck, .db-opponent-extra, [data-testid="mimi-energy"], .db-menu-orb, [data-testid="exit"], .db-player:not(.bottom) .db-hero-plaque, .db-player:not(.bottom) .db-name, .db-player:not(.bottom) .db-role, .db-player:not(.bottom) .db-score, .db-player:not(.bottom) .db-avatar'),
     };
   });
 }
@@ -87,7 +87,7 @@ function assertClear(layout, label) {
     assert.equal(
       rectsOverlap(layout.box, lane),
       false,
-      `${label}: bubble overlaps lane ${lane.id} ${JSON.stringify({ bubble: layout.box, lane })}`,
+      `${label}: bubble overlaps lane chip/slot ${lane.id} ${JSON.stringify({ bubble: layout.box, lane })}`,
     );
   }
   for (const button of layout.buttons) {
@@ -103,6 +103,67 @@ function assertClear(layout, label) {
       false,
       `${label}: bubble overlaps HUD ${hud.id} ${JSON.stringify({ bubble: layout.box, hud })}`,
     );
+  }
+}
+
+async function assertMiddleRow(page, label) {
+  const row = await page.evaluate(() => {
+    const pick = (selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return null;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return null;
+      return {
+        id: selector,
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+        text: (el.textContent || "").trim(),
+      };
+    };
+    return {
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      items: [
+        pick(".db-intent"),
+        pick('[data-testid="feedback"]'),
+        pick(".db-hint-text"),
+        pick('[data-testid="end-turn"]'),
+      ].filter(Boolean),
+    };
+  });
+  assert.ok(row.items.length >= 2, `${label}: middle row should show hint and end-turn`);
+  for (const item of row.items) {
+    assert.ok(item.left >= -0.5, `${label}: ${item.id} clipped on the left ${JSON.stringify(item)}`);
+    assert.ok(item.top >= -0.5, `${label}: ${item.id} clipped on the top ${JSON.stringify(item)}`);
+    assert.ok(item.right <= row.vw + 0.5, `${label}: ${item.id} clipped on the right ${JSON.stringify(item)}`);
+    assert.ok(item.bottom <= row.vh + 0.5, `${label}: ${item.id} clipped on the bottom ${JSON.stringify(item)}`);
+    if (item.id === ".db-hint-text" || item.id === ".db-intent") {
+      assert.ok(
+        item.scrollWidth <= item.clientWidth + 1,
+        `${label}: ${item.id} text is clipped ${JSON.stringify(item)}`,
+      );
+    }
+  }
+  for (let i = 0; i < row.items.length; i += 1) {
+    for (let j = i + 1; j < row.items.length; j += 1) {
+      const a = row.items[i];
+      const b = row.items[j];
+      if (a.id === ".db-hint-text" && b.id === '[data-testid="feedback"]') continue;
+      if (b.id === ".db-hint-text" && a.id === '[data-testid="feedback"]') continue;
+      assert.equal(
+        rectsOverlap(a, b),
+        false,
+        `${label}: middle-row ${a.id} overlaps ${b.id} ${JSON.stringify({ a, b })}`,
+      );
+    }
   }
 }
 
@@ -132,6 +193,32 @@ try {
     await page.locator('[data-testid="rival-banter"]').waitFor({ state: "visible" });
     const startLayout = await bubbleLayout(page);
     assertClear(startLayout, `${width}x${height} start`);
+    if (width === 1024 || width === 1180 || width === 390 || width === 768) {
+      const plaque = await page.locator(".db-player:not(.bottom) .db-hero-plaque").boundingBox();
+      assert.ok(plaque, `${width}x${height}: rival plaque missing`);
+      assert.ok(
+        startLayout.box.top >= plaque.y + plaque.height - 1,
+        `${width}x${height}: bubble should sit below the rival avatar pill`,
+      );
+      assert.equal(startLayout.tail, "top", `${width}x${height}: tail should point up at the rival`);
+      const plaqueCenter = plaque.x + plaque.width / 2;
+      const bubbleCenter = (startLayout.box.left + startLayout.box.right) / 2;
+      assert.ok(
+        Math.abs(bubbleCenter - plaqueCenter) <= 90,
+        `${width}x${height}: bubble should stay under the rival pill, not drift onto a side lane`,
+      );
+    }
+    if (width === 844) {
+      const plaque = await page.locator(".db-player:not(.bottom) .db-hero-plaque").boundingBox();
+      assert.ok(plaque, "844x390: rival plaque missing");
+      assert.ok(
+        startLayout.box.bottom <= plaque.y + plaque.height + 8,
+        "844x390: bubble should stay by the rival pill, not drop onto Emi's lanes",
+      );
+    }
+    if (width === 390 || width === 844) {
+      await assertMiddleRow(page, `${width}x${height}`);
+    }
     await page.screenshot({ path: `${artifacts}/${shot}` });
 
     await page.waitForTimeout(2800);

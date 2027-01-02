@@ -179,7 +179,6 @@ function clamp(value: number, min: number, max: number): number {
 function collectForbidden(root: HTMLElement): RectLike[] {
   const nodes = root.querySelectorAll<HTMLElement>(
     [
-      '[data-testid^="lane-"]',
       ".db-socket",
       "button",
       ".db-card",
@@ -192,6 +191,17 @@ function collectForbidden(root: HTMLElement): RectLike[] {
       ".db-opponent-extra",
       ".db-opponent-corner",
       '[data-testid="mimi-energy"]',
+      ".db-player:not(.bottom) .db-hero-plaque",
+      ".db-player:not(.bottom) .db-name",
+      ".db-player:not(.bottom) .db-role",
+      ".db-player:not(.bottom) .db-score",
+      ".db-player:not(.bottom) .db-avatar",
+      '[data-testid^="lane-"] .db-lane-emblem',
+      '[data-testid^="lane-"] .db-sourcehead .power',
+      '[data-testid^="lane-"] .db-lanelead',
+      ".db-plan-pin",
+      ".db-spark",
+      ".db-round-crest",
     ].join(", "),
   );
   const rects: RectLike[] = [];
@@ -211,6 +221,29 @@ function laneTop(root: HTMLElement): number {
     if (rect.height > 0) top = Math.min(top, rect.top);
   }
   return top;
+}
+
+function rivalHeaderGap(
+  root: HTMLElement,
+  width: number,
+  anchorX: number,
+): { left: number } | null {
+  const lanes = [...root.querySelectorAll<HTMLElement>('[data-testid^="lane-mimi-"]')];
+  let best: { left: number; dist: number } | null = null;
+  for (const lane of lanes) {
+    const emblem = lane.querySelector<HTMLElement>(".db-lane-emblem");
+    const power = lane.querySelector<HTMLElement>(".db-sourcehead .power");
+    if (!emblem || !power) continue;
+    const gapLeft = emblem.getBoundingClientRect().right + 4;
+    const gapRight = power.getBoundingClientRect().left - 4;
+    const span = gapRight - gapLeft;
+    if (span + 1 < width) continue;
+    const laneRect = lane.getBoundingClientRect();
+    const dist = Math.abs(laneRect.left + laneRect.width / 2 - anchorX);
+    const left = clamp(anchorX - width / 2, gapLeft, gapRight - width);
+    if (!best || dist < best.dist) best = { left, dist };
+  }
+  return best;
 }
 
 function setTail(
@@ -327,20 +360,33 @@ export function mountRivalBanter(
 
     const belowTop = plaqueRect.bottom + 6;
     const sourcesTop = laneTop(root);
-    const canSitBelow =
-      Number.isFinite(sourcesTop) && belowTop + height + 2 <= sourcesTop;
+    const lanesSitBelowPlaque =
+      Number.isFinite(sourcesTop) && sourcesTop >= plaqueRect.bottom - 4;
+    const canSitAboveLanes =
+      lanesSitBelowPlaque && belowTop + height + 2 <= sourcesTop;
+    const plaqueCenterX = plaqueRect.left + plaqueRect.width / 2;
+    const headerGap = lanesSitBelowPlaque
+      ? rivalHeaderGap(root, width, plaqueCenterX)
+      : null;
 
     const candidates: Array<readonly [number, number, "top" | "right" | "bottom" | "left"]> = [
-      ...(canSitBelow
+      ...(lanesSitBelowPlaque
         ? ([
+            [plaqueCenterX - width / 2, belowTop, "top"],
             [avatarRect.left + avatarRect.width / 2 - width / 2, belowTop, "top"],
-            [plaqueRect.left, belowTop, "top"],
-          ] as const)
+            ...(headerGap ? ([[headerGap.left, belowTop, "top"]] as const) : []),
+            ...(canSitAboveLanes
+              ? ([
+                  [plaqueRect.left, belowTop, "top"],
+                  [avatarRect.left, belowTop, "top"],
+                ] as const)
+              : []),
+          ] as Array<readonly [number, number, "top" | "right" | "bottom" | "left"]>)
         : []),
-      [avatarRect.right + GAP, midY, "left"],
-      [plaqueRect.left - width - GAP, midY, "right"],
       [avatarRect.left + avatarRect.width / 2 - width / 2, plaqueRect.top - height - GAP, "bottom"],
       [plaqueRect.left, plaqueRect.top - height - GAP, "bottom"],
+      [avatarRect.right + GAP, midY, "left"],
+      [plaqueRect.left - width - GAP, midY, "right"],
       [avatarRect.left - width - GAP, midY, "right"],
       [plaqueRect.right + GAP, midY, "left"],
     ];
@@ -369,6 +415,7 @@ export function mountRivalBanter(
         for (let left = VIEW_PAD; left <= viewW - VIEW_PAD - width; left += 10) {
           const placed = tryPlace(left, top);
           if (!placed) continue;
+          if (!lanesSitBelowPlaque && placed[1] > plaqueRect.bottom + 4) continue;
           const dx = placed[0] + width / 2 - originX;
           const dy = placed[1] + height / 2 - originY;
           spots.push([placed[0], placed[1], dx * dx + dy * dy]);

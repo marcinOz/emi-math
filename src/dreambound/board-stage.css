@@ -1860,10 +1860,41 @@
 
   .db-board-app .db-shield { width: 17px; height: 17px; font-size: 10px; }
 
-  .db-board-app .db-horizon { min-height: 48px; gap: 6px; }
-  .db-board-app .db-feedback.db-helpstrip { padding: 4px 9px; }
-  .db-board-app .db-hint-text { font-size: 11px; }
+  .db-board-app .db-horizon {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    min-height: 0;
+    gap: 6px;
+    justify-items: stretch;
+  }
+  .db-board-app .db-horizon-center {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+  }
+  .db-board-app .db-intent {
+    flex: 0 1 auto;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+  .db-board-app .db-feedback.db-helpstrip {
+    padding: 4px 9px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .db-board-app .db-hint-text {
+    font-size: 11px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+  }
+  .db-board-app .db-actionrow {
+    width: 100%;
+    justify-content: stretch;
+  }
   .db-board-app .db-actionrow .db-action {
+    width: 100%;
     min-width: 106px;
     min-height: 48px;
     padding: 7px 12px;
