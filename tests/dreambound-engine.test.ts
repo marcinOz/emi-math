@@ -481,3 +481,604 @@ test("difficulty changes the opponent's choice and survives a saved duel", () =>
   s.difficulty = "medium";
   assert.ok(legalActions(s, "mimi").some((action) => JSON.stringify(action) === JSON.stringify(chooseAiAction(s, 1))));
 });
+
+test("stable deterministic instanceIds in Chapter I, tutorial, undo and legacy saves", () => {
+  const fresh = createDuel(42);
+  assert.equal(fresh.nextCreatureId, 1);
+  assert.equal(createTutorial().nextCreatureId, 1);
+
+  let s = createDuel(7);
+  s.energy = 10;
+  s.players.emi.hand = ["bee", "rabbit"];
+  const r1 = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  const beeId = r1.state.players.emi.lanes[0]![0]!.instanceId;
+  assert.equal(beeId, 1);
+  assert.equal(r1.state.nextCreatureId, 2);
+  assert.deepEqual(r1.events, [
+    { type: "play", player: "emi", card: "bee", lane: 0, creatureId: 1 },
+  ]);
+
+  const r2 = reduceDuel(r1.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.equal(r2.state.players.emi.lanes[0]![1]!.instanceId, 2);
+  assert.equal(r2.state.nextCreatureId, 3);
+
+  const undone = reduceDuel(r2.state, { type: "undo", player: "emi" }).state;
+  assert.equal(undone.nextCreatureId, 2);
+  const replayed = reduceDuel(undone, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.equal(replayed.state.players.emi.lanes[0]![1]!.instanceId, 2);
+
+  const retreated = reduceDuel(replayed.state, {
+    type: "retreat",
+    player: "emi",
+    lane: 0,
+    index: 1,
+  });
+  assert.deepEqual(retreated.events, [
+    { type: "retreat", player: "emi", card: "rabbit", lane: 0, creatureId: 2 },
+  ]);
+
+  // Legacy saves without instanceId or nextCreatureId load deterministically.
+  const legacy = JSON.parse(JSON.stringify(createDuel(9))) as Record<
+    string,
+    unknown
+  >;
+  delete legacy["nextCreatureId"];
+  const legacyPlayers = legacy["players"] as State["players"];
+  legacyPlayers.emi.lanes[0] = [c("bee", 1), c("fox", 2)];
+  legacyPlayers.mimi.lanes[2] = [c("panda", 4, true)];
+  const parsedA = parseDuel(legacy);
+  const parsedB = parseDuel(legacy);
+  assert.ok(parsedA);
+  assert.deepEqual(parsedA, parsedB);
+  assert.deepEqual(
+    parsedA.players.emi.lanes[0]!.map((x) => x.instanceId),
+    [1, 2],
+  );
+  assert.equal(parsedA.players.mimi.lanes[2]![0]!.instanceId, 3);
+  assert.equal(parsedA.nextCreatureId, 4);
+
+  // Malformed instanceId values are rejected by parseDuel.
+  const malformed = JSON.parse(JSON.stringify(parsedA)) as State;
+  malformed.players.emi.lanes[0]![0]!.instanceId = 0;
+  assert.equal(parseDuel(malformed), null);
+});
+
+test("rich events: snowflake on shield, snowflake damage, and removal at 0 power", () => {
+  let s = createDuel(3);
+  s.energy = 10;
+  s.players.emi.hand = ["snowflake", "snowflake", "snowflake"];
+  s.players.mimi.lanes[0] = [
+    { ...c("panda", 4, true), instanceId: 10 },
+    { ...c("rabbit", 3), instanceId: 11 },
+    { ...c("bee", 1), instanceId: 12 },
+  ];
+  s.nextCreatureId = 13;
+
+  // Hit shielded Panda -> shield-break only, no power-change or removed.
+  const onShield = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "mimi", lane: 0, index: 0 },
+  });
+  assert.deepEqual(onShield.events, [
+    { type: "play", player: "emi", card: "snowflake", lane: 0 },
+    {
+      type: "shield-break",
+      player: "mimi",
+      lane: 0,
+      creatureId: 10,
+      cause: "snowflake",
+    },
+  ]);
+
+  // Hit unshielded Rabbit (3 -> 1) -> power-change, survives.
+  const onSurvive = reduceDuel(onShield.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "mimi", lane: 0, index: 1 },
+  });
+  assert.deepEqual(onSurvive.events, [
+    { type: "play", player: "emi", card: "snowflake", lane: 0 },
+    {
+      type: "power-change",
+      player: "mimi",
+      lane: 0,
+      creatureId: 11,
+      delta: -2,
+      newPower: 1,
+      cause: "snowflake",
+    },
+  ]);
+
+  // Hit unshielded Bee (1 -> 0) -> power-change then removed with cause snowflake.
+  const onRemove = reduceDuel(onSurvive.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "mimi", lane: 0, index: 2 },
+  });
+  assert.deepEqual(onRemove.events, [
+    { type: "play", player: "emi", card: "snowflake", lane: 0 },
+    {
+      type: "power-change",
+      player: "mimi",
+      lane: 0,
+      creatureId: 12,
+      delta: -2,
+      newPower: 0,
+      cause: "snowflake",
+    },
+    {
+      type: "removed",
+      player: "mimi",
+      card: "bee",
+      lane: 0,
+      creatureId: 12,
+      cause: "snowflake",
+    },
+  ]);
+});
+
+test("rich events: Yuki weaken breaks shield, weakens survivors and removes at 0 power", () => {
+  const s = createDuel(4);
+  s.energy = 10;
+  s.players.emi.hand = ["yuki"];
+  s.players.mimi.lanes[0] = [
+    { ...c("bee", 1), instanceId: 1 },
+    { ...c("panda", 4, true), instanceId: 2 },
+    { ...c("rabbit", 3), instanceId: 3 },
+  ];
+  s.nextCreatureId = 4;
+
+  const res = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(res.events, [
+    { type: "play", player: "emi", card: "yuki", lane: 0, creatureId: 4 },
+    {
+      type: "power-change",
+      player: "mimi",
+      lane: 0,
+      creatureId: 1,
+      delta: -1,
+      newPower: 0,
+      cause: "weaken",
+    },
+    {
+      type: "removed",
+      player: "mimi",
+      card: "bee",
+      lane: 0,
+      creatureId: 1,
+      cause: "weaken",
+    },
+    {
+      type: "shield-break",
+      player: "mimi",
+      lane: 0,
+      creatureId: 2,
+      cause: "weaken",
+    },
+    {
+      type: "power-change",
+      player: "mimi",
+      lane: 0,
+      creatureId: 3,
+      delta: -1,
+      newPower: 2,
+      cause: "weaken",
+    },
+  ]);
+});
+
+test("rich events: boost, boost2, royal, inherent shield-gain, grow, magic and spells", () => {
+  let s = createDuel(5);
+  s.energy = 10;
+  s.players.emi.hand = ["panda", "fox", "nori", "luna"];
+  s.players.emi.lanes[0] = [{ ...c("bee", 1), instanceId: 1 }];
+  s.nextCreatureId = 2;
+
+  const rPanda = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 1,
+  });
+  assert.deepEqual(rPanda.events, [
+    { type: "play", player: "emi", card: "panda", lane: 1, creatureId: 2 },
+    {
+      type: "shield-gain",
+      player: "emi",
+      lane: 1,
+      creatureId: 2,
+      cause: "shield",
+    },
+  ]);
+
+  const rFox = reduceDuel(rPanda.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(rFox.events, [
+    { type: "play", player: "emi", card: "fox", lane: 0, creatureId: 3 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 1,
+      newPower: 2,
+      cause: "boost",
+    },
+  ]);
+
+  const rNori = reduceDuel(rFox.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(rNori.events, [
+    { type: "play", player: "emi", card: "nori", lane: 0, creatureId: 4 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 2,
+      newPower: 4,
+      cause: "boost",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 3,
+      delta: 2,
+      newPower: 4,
+      cause: "boost",
+    },
+  ]);
+
+  // Luna (royal): shield-gain on self + boost allies.
+  rNori.state.energy = 10;
+  const rLuna = reduceDuel(rNori.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 1,
+  });
+  assert.deepEqual(rLuna.events, [
+    { type: "play", player: "emi", card: "luna", lane: 1, creatureId: 5 },
+    {
+      type: "shield-gain",
+      player: "emi",
+      lane: 1,
+      creatureId: 5,
+      cause: "royal",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 1,
+      creatureId: 2,
+      delta: 1,
+      newPower: 5,
+      cause: "boost",
+    },
+  ]);
+
+  // Apple + Aura (magic) + Mirror + Cake.
+  s = createDuel(6);
+  s.energy = 10;
+  s.players.emi.hand = ["apple", "mirror", "cake"];
+  s.players.emi.lanes[0] = [{ ...c("rabbit", 3), instanceId: 1 }];
+  s.players.emi.lanes[2] = [{ ...c("aura", 3), instanceId: 2 }];
+  s.nextCreatureId = 3;
+
+  const rApple = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 0 },
+  });
+  assert.deepEqual(rApple.events, [
+    { type: "play", player: "emi", card: "apple", lane: 0 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 2,
+      newPower: 5,
+      cause: "apple",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 2,
+      creatureId: 2,
+      delta: 1,
+      newPower: 4,
+      cause: "magic",
+    },
+  ]);
+
+  const rMirror = reduceDuel(rApple.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 0 },
+  });
+  assert.deepEqual(rMirror.events, [
+    { type: "play", player: "emi", card: "mirror", lane: 0 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 3,
+      newPower: 8,
+      cause: "mirror",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 2,
+      creatureId: 2,
+      delta: 1,
+      newPower: 5,
+      cause: "magic",
+    },
+  ]);
+
+  const rCake = reduceDuel(rMirror.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    targets: [
+      { player: "emi", lane: 0, index: 0 },
+      { player: "emi", lane: 0, index: 0 },
+      { player: "emi", lane: 2, index: 0 },
+      { player: "emi", lane: 2, index: 0 },
+    ],
+  });
+  assert.deepEqual(rCake.events, [
+    { type: "play", player: "emi", card: "cake", lane: 0 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 1,
+      newPower: 9,
+      cause: "cake",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 1,
+      newPower: 10,
+      cause: "cake",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 2,
+      creatureId: 2,
+      delta: 1,
+      newPower: 6,
+      cause: "cake",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 2,
+      creatureId: 2,
+      delta: 1,
+      newPower: 7,
+      cause: "cake",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 2,
+      creatureId: 2,
+      delta: 1,
+      newPower: 8,
+      cause: "magic",
+    },
+  ]);
+
+  // Grow on scoring round.
+  const scoring = createDuel(8);
+  scoring.round = 3;
+  scoring.turnsThisRound = 1;
+  scoring.currentPlayer = "mimi";
+  scoring.initiative = "emi";
+  scoring.players.emi.lanes[0] = [{ ...c("chicken", 1), instanceId: 7 }];
+  scoring.nextCreatureId = 8;
+  const rScore = reduceDuel(scoring, { type: "end", player: "mimi" });
+  assert.ok(
+    rScore.events.some(
+      (e) =>
+        e.type === "power-change" &&
+        e.player === "emi" &&
+        e.lane === 0 &&
+        e.creatureId === 7 &&
+        e.delta === 1 &&
+        e.newPower === 2 &&
+        e.cause === "grow",
+    ),
+  );
+});
+
+test("rich events: move reports creatureId and source/destination coordinates", () => {
+  const s = createDuel(10);
+  s.players.emi.lanes[0] = [
+    { ...c("bee", 1), instanceId: 1 },
+    { ...c("frog", 2), instanceId: 2 },
+  ];
+  s.players.emi.lanes[1] = [{ ...c("rabbit", 3), instanceId: 3 }];
+  s.nextCreatureId = 4;
+
+  const moved = reduceDuel(s, {
+    type: "move",
+    player: "emi",
+    fromLane: 0,
+    index: 1,
+    toLane: 1,
+  });
+  assert.deepEqual(moved.events, [
+    {
+      type: "move",
+      player: "emi",
+      card: "frog",
+      lane: 1,
+      creatureId: 2,
+      fromLane: 0,
+      fromIndex: 1,
+      toLane: 1,
+      toIndex: 1,
+    },
+  ]);
+});
+
+test("rich events: dragon emits evolve at power thresholds 5 (stage 1) and 10 (stage 2)", () => {
+  let s = createDuel(11);
+  s.energy = 10;
+  s.players.emi.hand = ["apple", "fox", "apple", "mirror", "cake"];
+  s.players.emi.lanes[0] = [{ ...c("dragon", 2), instanceId: 1 }];
+  s.nextCreatureId = 2;
+
+  // 2 -> 4: below threshold 5, no evolve.
+  const step1 = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 0 },
+  });
+  assert.equal(
+    step1.events.some((e) => e.type === "evolve"),
+    false,
+  );
+
+  // 4 -> 5 via fox boost: stage 1 evolve.
+  const step2 = reduceDuel(step1.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(step2.events, [
+    { type: "play", player: "emi", card: "fox", lane: 0, creatureId: 2 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 1,
+      newPower: 5,
+      cause: "boost",
+    },
+    { type: "evolve", player: "emi", lane: 0, creatureId: 1, stage: 1 },
+  ]);
+
+  // 5 -> 7 via apple: already stage 1, no duplicate evolve.
+  const step3 = reduceDuel(step2.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 0 },
+  });
+  assert.equal(
+    step3.events.some((e) => e.type === "evolve"),
+    false,
+  );
+
+  // 7 -> 9 via mirror (+2 base power): still below 10.
+  const step4 = reduceDuel(step3.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 0 },
+  });
+  assert.equal(
+    step4.events.some((e) => e.type === "evolve"),
+    false,
+  );
+
+  // 9 -> 13 via 4 cake taps: evolves once to stage 2 when crossing 10.
+  const step5 = reduceDuel(step4.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    targets: Array.from({ length: 4 }, () => ({
+      player: "emi" as const,
+      lane: 0,
+      index: 0,
+    })),
+  });
+  assert.deepEqual(
+    step5.events.filter((e) => e.type === "evolve"),
+    [{ type: "evolve", player: "emi", lane: 0, creatureId: 1, stage: 2 }],
+  );
+  const idxPower10 = step5.events.findIndex(
+    (e) => e.type === "power-change" && e.newPower === 10,
+  );
+  const idxEvolve2 = step5.events.findIndex((e) => e.type === "evolve");
+  assert.equal(idxEvolve2, idxPower10 + 1);
+
+  // Power decrease never emits evolve.
+  const drop = createDuel(12);
+  drop.currentPlayer = "mimi";
+  drop.energy = 10;
+  drop.players.mimi.hand = ["snowflake"];
+  drop.players.emi.lanes[0] = [{ ...c("dragon", 5), instanceId: 1 }];
+  drop.nextCreatureId = 2;
+  const rDrop = reduceDuel(drop, {
+    type: "play",
+    player: "mimi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 0 },
+  });
+  assert.equal(
+    rDrop.events.some((e) => e.type === "evolve"),
+    false,
+  );
+});

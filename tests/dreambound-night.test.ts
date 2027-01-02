@@ -279,3 +279,370 @@ test("orchard scores in old light and switches to the opposite edge", () => {
   s.round = 7;
   assert.equal(lightLane(s), 0);
 });
+
+test("rich events: sparks create, consume, power-change and shield-gain", () => {
+  // Swietlik creates a spark; second swietlik on already-sparked lane does not duplicate spark-create.
+  let s = ready(["swietlik", "swietlik", "cma", "pancernik"]);
+  const rSwietlik1 = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(rSwietlik1.events, [
+    { type: "play", player: "emi", card: "swietlik", lane: 0, creatureId: 1 },
+    { type: "spark-create", player: "emi", lane: 0, creatureId: 1 },
+  ]);
+
+  const rSwietlik2 = reduceDuel(rSwietlik1.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(rSwietlik2.events, [
+    { type: "play", player: "emi", card: "swietlik", lane: 0, creatureId: 2 },
+  ]);
+
+  // Cma consumes the spark and gains +1 power.
+  const rCma = reduceDuel(rSwietlik2.state, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(rCma.events, [
+    { type: "play", player: "emi", card: "cma", lane: 0, creatureId: 3 },
+    { type: "spark-consume", player: "emi", lane: 0, creatureId: 3 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 3,
+      delta: 1,
+      newPower: 2,
+      cause: "spark",
+    },
+  ]);
+
+  // Pancernik consumes spark for +1 power and shield-gain.
+  s = ready(["swietlik", "pancernik"]);
+  s = play(s, "swietlik", 1);
+  const rPancernik = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 1,
+  });
+  assert.deepEqual(rPancernik.events, [
+    { type: "play", player: "emi", card: "pancernik", lane: 1, creatureId: 2 },
+    { type: "spark-consume", player: "emi", lane: 1, creatureId: 2 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 1,
+      creatureId: 2,
+      delta: 1,
+      newPower: 3,
+      cause: "spark",
+    },
+    {
+      type: "shield-gain",
+      player: "emi",
+      lane: 1,
+      creatureId: 2,
+      cause: "spark",
+    },
+  ]);
+
+  // Strazniczka consumes spark: boosts and shields allies (skipping already-shielded) + self.
+  s = ready(["strazniczka"]);
+  s.sparks!.emi[0] = true;
+  s.players.emi.lanes[0] = [
+    { card: "bee", power: 1, shield: false, moved: false, instanceId: 1 },
+    { card: "panda", power: 4, shield: true, moved: false, instanceId: 2 },
+  ];
+  s.nextCreatureId = 3;
+  const rStraz = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(rStraz.events, [
+    {
+      type: "play",
+      player: "emi",
+      card: "strazniczka",
+      lane: 0,
+      creatureId: 3,
+    },
+    { type: "spark-consume", player: "emi", lane: 0, creatureId: 3 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      delta: 1,
+      newPower: 2,
+      cause: "spark",
+    },
+    {
+      type: "shield-gain",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      cause: "spark",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 2,
+      delta: 1,
+      newPower: 5,
+      cause: "spark",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 3,
+      delta: 1,
+      newPower: 4,
+      cause: "spark",
+    },
+    {
+      type: "shield-gain",
+      player: "emi",
+      lane: 0,
+      creatureId: 3,
+      cause: "spark",
+    },
+  ]);
+
+  // Kalamarz consumes spark only when it can draw.
+  s = ready(["kalamarz"]);
+  s.sparks!.emi[0] = true;
+  const rKalamarz = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.deepEqual(rKalamarz.events, [
+    { type: "play", player: "emi", card: "kalamarz", lane: 0, creatureId: 1 },
+    { type: "spark-consume", player: "emi", lane: 0, creatureId: 1 },
+  ]);
+});
+
+test("rich events: piorko, borsuk, kasztanek shield-break, kruk and night moves", () => {
+  // Piorko + Kruk spell trigger.
+  let s = ready(["kruk", "kasztanek", "piorko"]);
+  s = play(play(s, "kruk", 0), "kasztanek", 0);
+  const rPiorko = reduceDuel(s, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 1 },
+  });
+  assert.deepEqual(rPiorko.events, [
+    { type: "play", player: "emi", card: "piorko", lane: 0 },
+    {
+      type: "shield-gain",
+      player: "emi",
+      lane: 0,
+      creatureId: 2,
+      cause: "piorko",
+    },
+    { type: "spark-create", player: "emi", lane: 0, creatureId: 1 },
+  ]);
+
+  // Snowflake breaks Kasztanek's shield and triggers its +1 boost.
+  const next = rPiorko.state;
+  next.currentPlayer = "mimi";
+  next.energy = 2;
+  next.players.mimi.hand = ["snowflake"];
+  const rSnow = reduceDuel(next, {
+    type: "play",
+    player: "mimi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 1 },
+  });
+  assert.deepEqual(rSnow.events, [
+    { type: "play", player: "mimi", card: "snowflake", lane: 0 },
+    {
+      type: "shield-break",
+      player: "emi",
+      lane: 0,
+      creatureId: 2,
+      cause: "snowflake",
+    },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 0,
+      creatureId: 2,
+      delta: 1,
+      newPower: 2,
+      cause: "boost",
+    },
+  ]);
+
+  // Borsuk gives shield to an unshielded ally and Yuki weaken breaks it (boosting Kasztanek).
+  const b = ready(["kasztanek", "borsuk"]);
+  const b1 = play(b, "kasztanek", 0);
+  const rBorsuk = reduceDuel(b1, {
+    type: "play",
+    player: "emi",
+    cardIndex: 0,
+    lane: 0,
+    target: { player: "emi", lane: 0, index: 0 },
+  });
+  assert.deepEqual(rBorsuk.events, [
+    { type: "play", player: "emi", card: "borsuk", lane: 0, creatureId: 2 },
+    {
+      type: "shield-gain",
+      player: "emi",
+      lane: 0,
+      creatureId: 1,
+      cause: "borsuk",
+    },
+  ]);
+  const b2 = rBorsuk.state;
+  b2.currentPlayer = "mimi";
+  b2.energy = 3;
+  b2.players.mimi.hand = ["yuki"];
+  const rYukiKasztanek = reduceDuel(b2, {
+    type: "play",
+    player: "mimi",
+    cardIndex: 0,
+    lane: 0,
+  });
+  assert.ok(
+    rYukiKasztanek.events.some(
+      (e) =>
+        e.type === "shield-break" &&
+        e.player === "emi" &&
+        e.creatureId === 1 &&
+        e.cause === "weaken",
+    ),
+  );
+  assert.ok(
+    rYukiKasztanek.events.some(
+      (e) =>
+        e.type === "power-change" &&
+        e.player === "emi" &&
+        e.creatureId === 1 &&
+        e.delta === 1 &&
+        e.newPower === 2 &&
+        e.cause === "boost",
+    ),
+  );
+
+  // Labedz moves spark from lane 0 to lane 1 and triggers Bobr's +1 boost.
+  let m = ready(["swietlik", "labedz", "bobr"]);
+  m = play(m, "swietlik", 0);
+  m = play(m, "labedz", 0);
+  m = play(m, "bobr", 1);
+  const rMove = reduceDuel(m, {
+    type: "move",
+    player: "emi",
+    fromLane: 0,
+    index: 1,
+    toLane: 1,
+  });
+  assert.deepEqual(rMove.events, [
+    {
+      type: "move",
+      player: "emi",
+      card: "labedz",
+      lane: 1,
+      creatureId: 2,
+      fromLane: 0,
+      fromIndex: 1,
+      toLane: 1,
+      toIndex: 1,
+    },
+    { type: "spark-consume", player: "emi", lane: 0, creatureId: 2 },
+    { type: "spark-create", player: "emi", lane: 1, creatureId: 2 },
+    {
+      type: "power-change",
+      player: "emi",
+      lane: 1,
+      creatureId: 3,
+      delta: 1,
+      newPower: 3,
+      cause: "boost",
+    },
+  ]);
+
+  // Wydra creates a spark on departure lane.
+  let w = ready(["wydra"]);
+  w = play(w, "wydra", 0);
+  const rWydra = reduceDuel(w, {
+    type: "move",
+    player: "emi",
+    fromLane: 0,
+    index: 0,
+    toLane: 1,
+  });
+  assert.deepEqual(rWydra.events, [
+    {
+      type: "move",
+      player: "emi",
+      card: "wydra",
+      lane: 1,
+      creatureId: 1,
+      fromLane: 0,
+      fromIndex: 0,
+      toLane: 1,
+      toIndex: 0,
+    },
+    { type: "spark-create", player: "emi", lane: 0, creatureId: 1 },
+  ]);
+
+  // Night scoring emits spark-create (rosiczka/latarenka) and power-change (kret grow / senek spark).
+  let sc = ready(["rosiczka", "kret", "senek"], "rosiczka");
+  sc = play(play(play(sc, "rosiczka", 0), "kret", 1), "senek", 2);
+  sc.sparks!.emi[2] = true;
+  sc.round = 3;
+  sc.currentPlayer = "mimi";
+  sc.turnsThisRound = 1;
+  const rScore = reduceDuel(sc, { type: "end", player: "mimi" });
+  assert.ok(
+    rScore.events.some(
+      (e) =>
+        e.type === "spark-create" &&
+        e.player === "emi" &&
+        e.lane === 0 &&
+        e.creatureId === 1,
+    ),
+  );
+  assert.ok(
+    rScore.events.some(
+      (e) =>
+        e.type === "power-change" &&
+        e.player === "emi" &&
+        e.lane === 1 &&
+        e.creatureId === 2 &&
+        e.delta === 1 &&
+        e.newPower === 3 &&
+        e.cause === "grow",
+    ),
+  );
+  assert.ok(
+    rScore.events.some(
+      (e) =>
+        e.type === "power-change" &&
+        e.player === "emi" &&
+        e.lane === 2 &&
+        e.creatureId === 3 &&
+        e.delta === 1 &&
+        e.newPower === 3 &&
+        e.cause === "spark",
+    ),
+  );
+});
