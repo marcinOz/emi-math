@@ -12,6 +12,7 @@ import "./game-menu.css";
 import "./card-reveal.css";
 import "./vfx/vfx.css";
 import "./board-stage.css";
+import "./rival-banter.css";
 import {
   CARDS,
   ability,
@@ -32,6 +33,8 @@ import { revealPlayedCard } from "./card-reveal";
 import { playSfx } from "./sfx.ts";
 import { createVfxRunner } from "./vfx/runner.ts";
 import { toVfxRect } from "./vfx/types.ts";
+import { mountRivalBanter } from "./rival-banter.ts";
+import { mountIslandAmbient } from "./vfx/ambient.ts";
 import {
   buildPlayVfxPlan,
   buildPostCommitSteps,
@@ -162,6 +165,8 @@ export function mountBoard(
     registry: createFrostShieldRegistry(),
     playSfx,
   });
+  const banter = mountRivalBanter(app, () => state.opponent ?? "mimi");
+  const ambient = mountIslandAmbient(vfx.canvasStage, state.opponent ?? "mimi", app);
   const guide = state.tutorial
     ? createTutorialGuide(
         app,
@@ -274,6 +279,7 @@ export function mountBoard(
     veil.innerHTML = "";
     main.removeAttribute("inert");
     render();
+    if (!disposed) banter.react(result.events, scoringPending);
     if (options?.postCommitEvents?.length && !disposed) {
       const fresh = snapshotBoardGeometry(state, main);
       const steps = buildPostCommitSteps(options.postCommitEvents, fresh.rects);
@@ -642,6 +648,7 @@ export function mountBoard(
     syncFullscreen();
     if (scoringPending) app.querySelector(".db-tutorial")?.remove();
     else guide?.render();
+    banter.sync();
   }
   function showScore(done: () => void): void {
     const recap = () => {
@@ -1291,6 +1298,7 @@ export function mountBoard(
   document.addEventListener("keydown", onKeyDown);
   render();
   if (state.phase === "tiebreak") showTiebreak();
+  else if (state.phase !== "finished") banter.cue("start");
   scheduleAI();
   if (state.phase === "finished") showResult();
   return () => {
@@ -1300,6 +1308,8 @@ export function mountBoard(
     if (toastTimer) clearTimeout(toastTimer);
     disposed = true;
     cancelPlayAnimation?.();
+    banter.dispose();
+    ambient.dispose();
     vfx.dispose();
     stopVoice();
     veil.removeEventListener("click", onVeilClick);
