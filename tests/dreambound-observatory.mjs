@@ -16,26 +16,32 @@ try {
   const art = await table.evaluate(el => getComputedStyle(el).backgroundImage.match(/url\("(.*?)"\)/)?.[1]);
   assert(art?.includes("board-mimi"), "The first opponent should use the candy hills");
   assert((await page.request.get(art)).ok(), "The island painting should load");
+  const menuButton = page.getByTestId("exit");
+  await menuButton.tap();
   const toggle = page.getByTestId("fullscreen");
   await toggle.tap();
   await page.waitForFunction(() => document.fullscreenElement?.id === "dreambound" && document.querySelector(".db-fullscreen")?.getAttribute("aria-pressed") === "true");
   assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+  await page.locator(".db-veil.open [data-close-modal]").tap();
   await page.getByTestId("card-0").tap();
-  assert.equal(await toggle.getAttribute("aria-pressed"), "true", "Selection should preserve fullscreen");
+  assert.equal(await page.evaluate(() => document.fullscreenElement?.id), "dreambound", "Selection should preserve fullscreen");
   await page.evaluate(() => document.exitFullscreen());
-  await page.waitForFunction(() => document.querySelector(".db-fullscreen")?.getAttribute("aria-pressed") === "false");
+  await page.waitForFunction(() => !document.fullscreenElement);
   await page.setViewportSize({ width: 768, height: 1024 });
-  for (const id of ["energy", "end-turn", "card-0", "fullscreen"]) {
+  for (const id of ["energy", "end-turn", "card-0", "exit"]) {
     const rect = await page.getByTestId(id).boundingBox();
     assert(rect && rect.x >= 0 && rect.x + rect.width <= 769 && rect.y >= 0 && rect.y + rect.height <= 1025, id);
   }
   assert.equal(await page.getByTestId("card-0").getAttribute("aria-pressed"), "true");
-  await toggle.tap();
-  await page.getByTestId("exit").tap();
+  await menuButton.tap();
+  assert.equal(await page.getByTestId("fullscreen").getAttribute("aria-pressed"), "false");
+  await page.getByTestId("fullscreen").tap();
+  await page.waitForFunction(() => document.fullscreenElement?.id === "dreambound" && document.querySelector(".db-fullscreen")?.getAttribute("aria-pressed") === "true");
   await page.locator("[data-menu-exit]").tap();
   await page.locator('[data-dream="resume"]').waitFor();
   assert.equal(await page.evaluate(() => document.fullscreenElement?.id), "dreambound", "Menu should preserve fullscreen");
   await page.locator('[data-dream="resume"]').tap();
+  await menuButton.tap();
   assert.equal(await page.getByTestId("fullscreen").getAttribute("aria-pressed"), "true");
   await page.getByTestId("fullscreen").tap();
   await page.waitForFunction(() => !document.fullscreenElement);
