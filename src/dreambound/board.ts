@@ -38,6 +38,8 @@ import {
   createFrostShieldRegistry,
   snapshotBoardGeometry,
 } from "./vfx/effects-frost-shield.ts";
+import { buildBoardActionVfxSteps } from "./vfx/effects-abilities.ts";
+import { buildScoreVfxSteps, playLightLaneShift } from "./vfx/effects-scoring.ts";
 import { effects, hint, suggestedCard } from "./guidance";
 import { createTutorialGuide } from "./tutorial";
 import {
@@ -190,7 +192,11 @@ export function mountBoard(
     state.currentPlayer === "emi" ? legalActions(state, "emi") : [];
   const commitAction = (
     action: Action,
-    options?: { readonly animated?: boolean; readonly postCommitEvents?: readonly Event[] },
+    options?: {
+      readonly animated?: boolean;
+      readonly postCommitEvents?: readonly Event[];
+      readonly deferScore?: boolean;
+    },
   ) => {
     const before = state;
     const result = reduceDuel(state, action);
@@ -204,9 +210,9 @@ export function mountBoard(
     selected = null;
     cakeTargets = [];
     if (action.type === "move") {
-      playSfx("jump");
+      if (!options?.animated) playSfx("jump");
     } else if (action.type === "retreat") {
-      playSfx("vanish");
+      if (!options?.animated) playSfx("vanish");
     } else if (action.type === "play" && !options?.animated) {
       playSfx("card-play");
     }
@@ -312,9 +318,9 @@ export function mountBoard(
         showResult();
       }
     };
-    if (scored) showScore(afterScoring);
-    else afterScoring();
-    scheduleAI();
+    if (scored && !options?.deferScore) showScore(afterScoring);
+    else if (!options?.deferScore) afterScoring();
+    if (!options?.deferScore) scheduleAI();
     return true;
   };
   const apply = (action: Action) => {
@@ -324,6 +330,86 @@ export function mountBoard(
       return;
     }
     if (action.type !== "play") {
+      const scoringEnd =
+        action.type === "end" &&
+        state.turnsThisRound === 1 &&
+        state.phase === "duel" &&
+        [3, 6, 9].includes(state.round);
+      if (action.type === "move" || action.type === "retreat" || scoringEnd) {
+        const preview = reduceDuel(state, action);
+        if (preview.state === state || !preview.events.length) return;
+        animationBusy = true;
+        closeModal();
+        main.setAttribute("inert", "");
+        app.setAttribute("aria-busy", "true");
+        const before = snapshotBoardGeometry(state, main);
+        const lightBefore = lightLane(state);
+        void (async () => {
+          try {
+            if (action.type === "move" || action.type === "retreat") {
+              const steps = buildBoardActionVfxSteps({
+                action,
+                events: preview.events,
+                state,
+                rects: before.rects,
+                elements: before.elements,
+              });
+              if (steps.length > 0) {
+                const playback = vfx.play(steps, {
+                  rects: before.rects,
+                  elements: before.elements,
+                });
+                cancelPlayAnimation = playback.cancel;
+                await playback.finished;
+              }
+              if (disposed) return;
+              commitAction(action, { animated: true });
+            } else {
+              commitAction(action, { animated: true, deferScore: true });
+              const after = snapshotBoardGeometry(state, main);
+              const steps = buildScoreVfxSteps({
+                events: preview.events,
+                rects: after.rects,
+              });
+              if (steps.length > 0) {
+                const playback = vfx.play(steps, {
+                  rects: after.rects,
+                  elements: after.elements,
+                });
+                cancelPlayAnimation = playback.cancel;
+                await playback.finished;
+              }
+              const lightAfter = lightLane(state);
+              if (lightBefore !== lightAfter) {
+                await playLightLaneShift(
+                  main,
+                  lightBefore,
+                  lightAfter,
+                  window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+                );
+              }
+              if (disposed) return;
+              const afterScoring = () => {
+                if (state.phase === "tiebreak") showTiebreak();
+                else if (state.phase === "finished") {
+                  stopVoice();
+                  showResult();
+                }
+              };
+              showScore(afterScoring);
+            }
+          } finally {
+            cancelPlayAnimation = null;
+            if (!disposed) {
+              animationBusy = false;
+              app.removeAttribute("aria-busy");
+              main.removeAttribute("inert");
+              scheduleAI();
+            }
+          }
+        })();
+        return;
+      }
       commitAction(action);
       return;
     }
