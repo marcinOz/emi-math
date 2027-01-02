@@ -32,8 +32,8 @@ const spoken = {
   ...Object.fromEntries(
     Object.entries(lessons).map(([id, line]) => ["lesson-" + id, line]),
   ),
-  frog: "Żaba. Dwa kryształki, dwa punkty mocy. Raz na turę może skoczyć na wolne miejsce przy sąsiednim źródłe.",
-  fox: "Lis. Trzy kryształki, dwa punkty mocy. Gdy wchodzi, dodaje po jednym punkcie mocy twoim pozostałym przyjaciołom przy tym źródłe.",
+  frog: "Żaba. Dwa kryształki, dwa punkty mocy. Raz na turę może skoczyć na wolne miejsce przy sąsiednim źródle.",
+  fox: "Lis. Trzy kryształki, dwa punkty mocy. Gdy wchodzi, dodaje po jednym punkcie mocy twoim pozostałym przyjaciołom przy tym źródle.",
   rounds:
     "Mecz trwa dziewięć rund. Po trzeciej i szóstej zdobywasz po punkcie za każde wygrane źródło. Po dziewiątej po dwa!",
 };

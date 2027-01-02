@@ -31,13 +31,13 @@ export const lessons: Record<string, string> = {
     "Trzecia runda! Ty zaczynasz. Po tej rundzie policzymy pierwsze punkty.",
   dragon: "Wybierz Smoka i połóż go na Gwieździe. Potem zakończ turę.",
   scoring:
-    "Porównajmy moc przy każdym źródłe. Większa moc daje punkt. Przy remisie nikt go nie dostaje.",
+    "Porównajmy moc przy każdym źródle. Większa moc daje punkt. Przy remisie nikt go nie dostaje.",
   later: "Przyjaciele zostają na stole. Teraz ty wybierasz karty i miejsca!",
   scoreEmi: "Masz tu więcej mocy. Punkt dla ciebie!",
   scoreMimi: "Mam tu więcej mocy. Ten punkt wędruje do mnie!",
   scoreNone: "Tyle samo mocy! Tu żadna z nas nie dostaje punktu.",
   plan: "Zanim zagrasz, sprawdź, na które karty wystarczy ci many.",
-  full: "Przy każdym źródłe masz trzy miejsca dla swoich przyjaciół.",
+  full: "Przy każdym źródle masz trzy miejsca dla swoich przyjaciół.",
   move: "Żaba może raz w turze przeskoczyć na wolne miejsce obok.",
   retreat:
     "Możesz wycofać przyjaciela ze stołu. Zwolni miejsce, ale nie wróci do ręki.",

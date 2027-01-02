@@ -31,9 +31,9 @@ export const twistLines = {
   "twist-dancing-glow":
     "Tańczący Blask. Światło daje dwa punkty mocy, a po rundzie szóstej zmienia kierunek.",
   "twist-river-current":
-    "Rzeczny Prąd. Po punktowaniu w rundach trzeciej i szóstej jedno stworzenie spływa o źródło w prawo.",
+    "Rzeczny Prąd. Po punktowaniu w rundach trzeciej i szóstej jedno stworzenie spływa o jedno źródło w prawo.",
   "twist-blooming-dew":
-    "Kwitnąca Rosa. Pierwsze stworzenie na oświetlonym źródłe dostaje złotą bańkę.",
+    "Kwitnąca Rosa. Pierwsze stworzenie na oświetlonym źródle dostaje złotą bańkę.",
   "twist-golden-fortress":
     "Złota Twierdza. Stworzenia za trzy lub więcej many wchodzą od razu z tarczą.",
   "twist-spellbook":

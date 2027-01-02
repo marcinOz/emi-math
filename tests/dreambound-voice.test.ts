@@ -57,7 +57,7 @@ test("every extra card, token and island twist has narration and an MP3", () => 
       line?.includes(
         card.effect
           .replaceAll("+", "plus ")
-          .replaceAll("źródle", "źród\u0142e"),
+          .replaceAll("plus 1 stworzeniu", "plus 1 mocy stworzeniu"),
       ),
       id,
     );
@@ -90,6 +90,8 @@ test("every extra card, token and island twist has narration and an MP3", () => 
     assert.ok(text.trim().length > 0);
   assert.match(newLines.moon, /źróde\u0142/);
   assert.doesNotMatch(newLines.moon, /źrude/);
-  assert.match(newLines.mimi, /źród\u0142e/);
-  assert.doesNotMatch(newLines.mimi, /źródle/);
+  assert.match(newLines.mimi, /źródle/);
+  assert.doesNotMatch(newLines.mimi, /źród\u0142e/);
+  assert.match(lessons["scoring"] ?? "", /przy każdym źródle/);
+  assert.doesNotMatch(narrationSource, /źród\u0142e/);
 });

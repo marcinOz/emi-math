@@ -10,12 +10,12 @@ const descriptions = {
   chicken:
     "Kurczak. Kosztuje jeden kryształek i ma jeden punkt mocy. Po każdym liczeniu punktów jego moc rośnie o jeden.",
   rabbit: "Królik. Kosztuje dwa kryształki many i ma trzy punkty mocy.",
-  frog: "Żaba. Dwa kryształki, dwa punkty mocy. Raz na turę może skoczyć na wolne miejsce przy sąsiednim źródłe.",
+  frog: "Żaba. Dwa kryształki, dwa punkty mocy. Raz na turę może skoczyć na wolne miejsce przy sąsiednim źródle.",
   dragon:
     "Smok. Kosztuje dwa kryształki. Ma dwa punkty mocy. Przy pięciu i dziesięciu punktach mocy zmienia wygląd.",
   panda:
     "Panda. Trzy kryształki, cztery punkty mocy. Jej tarcza zatrzymuje pierwszą Śnieżynkę.",
-  fox: "Lis. Trzy kryształki, dwa punkty mocy. Gdy wchodzi, dodaje po jednym punkcie mocy twoim pozostałym przyjaciołom przy tym źródłe.",
+  fox: "Lis. Trzy kryształki, dwa punkty mocy. Gdy wchodzi, dodaje po jednym punkcie mocy twoim pozostałym przyjaciołom przy tym źródle.",
   bear: "Niedźwiedź. Kosztuje cztery kryształki many i ma aż sześć punktów mocy!",
   apple:
     "Jabłko. Za jeden kryształek many dodaje dwa punkty mocy twojemu przyjacielowi.",
