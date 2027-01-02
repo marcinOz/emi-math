@@ -188,7 +188,15 @@
   .db-board-app .db-score strong { font-size: 22px; }
   .db-board-app .db-track { min-height: 0; }
   .db-board-app .db-source { height: 100%; min-height: 72px; }
-  .db-board-app .db-socket { width: clamp(42px, 5vw, 56px); min-width: 42px; height: clamp(48px, 7vh, 60px); min-height: 48px; }
+  .db-board-app .db-socket {
+    width: clamp(42px, 5vw, 56px);
+    min-width: 42px;
+    height: clamp(48px, 7vh, 60px);
+    min-height: 48px;
+    overflow: visible;
+  }
+  .db-board-app .db-socketart { border-radius: inherit; overflow: hidden; }
+  .db-board-app .db-socketpower { z-index: 5; }
   .db-board-app .db-roundhud { height: 82%; }
   .db-board-app .db-feedback {
     grid-column: 1; position: static; width: auto; max-width: none; max-height: none;
@@ -214,14 +222,42 @@
   .db-board-app .db-card-description { font-size: clamp(9px, 1.1vw, 11px); line-height: 1.15; }
   .db-board-app .db-toolbar { grid-column: 1 / -1; grid-row: 5; min-height: 0; }
 }
+@media (min-width: 701px) and (max-width: 1180px) and (orientation: landscape) and (min-height: 701px) {
+  .db-board-app .db-board { padding: 6px 10px 6px 68px; gap: 4px; }
+  .db-board-app .db-player { gap: 3px 10px; grid-template-rows: minmax(28px, auto) minmax(0, 1fr); }
+  .db-board-app .db-source { min-height: 108px; justify-content: flex-start; }
+  .db-board-app .db-sourcehead { top: 2px; }
+  .db-board-app .db-sockets { padding-top: 38px; gap: clamp(8px, 1vw, 12px); }
+  .db-board-app .db-socket {
+    flex: 0 0 auto;
+    width: clamp(60px, 6.8vw, 76px);
+    min-width: 60px;
+    height: clamp(66px, 9.2vh, 80px);
+    min-height: 66px;
+  }
+}
+@media (min-width: 1181px) and (orientation: landscape) and (min-height: 701px) {
+  .db-board-app .db-sockets { padding-top: 32px; gap: clamp(8px, 1vw, 14px); }
+  .db-board-app .db-socket {
+    flex: 0 0 auto;
+    width: clamp(64px, 5.4vw, 80px);
+    min-width: 64px;
+    height: clamp(70px, 9.4vh, 88px);
+    min-height: 70px;
+  }
+}
 @media (min-width: 550px) and (orientation: portrait) {
   .db-board-app .db-app { grid-template-rows: 40px minmax(0, 1fr) auto auto 40px; }
   .db-board-app .db-board { padding-top: 12px; padding-bottom: 12px; }
   .db-board-app .db-player .db-track { align-self: stretch; }
   .db-board-app .db-source { justify-content: center; }
+  .db-board-app .db-sockets { padding-top: 36px; gap: clamp(6px, 1vw, 10px); }
   .db-board-app .db-socket {
-    width: clamp(48px, 7.5vw, 82px);
-    height: clamp(68px, 11vh, 112px);
+    flex: 0 0 auto;
+    width: clamp(56px, 7.8vw, 78px);
+    min-width: 56px;
+    height: clamp(68px, 9.8vh, 104px);
+    min-height: 68px;
   }
   .db-board-app .db-hands .db-card,
   .db-board-app .db-hands:has(> .db-card:nth-child(6)) .db-card { max-width: 150px; }

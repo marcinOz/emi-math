@@ -10,6 +10,7 @@ import "./duel-layout.css";
 import "./fullscreen.css";
 import "./game-menu.css";
 import "./card-reveal.css";
+import "./vfx/vfx.css";
 import {
   CARDS,
   ability,
@@ -19,14 +20,23 @@ import {
   type Action,
   type CardId,
   type Creature,
+  type Event,
   type Player,
   type State,
   type Target,
 } from "./engine";
 import { topHud, middleHud, helpStrip, manaHud } from "./hud";
 import { animateCreaturePlay } from "./creature-play-animation";
-import { spellFlight, type SpellImpact } from "./spell-fx";
 import { revealPlayedCard } from "./card-reveal";
+import { playSfx } from "./sfx.ts";
+import { createVfxRunner } from "./vfx/runner.ts";
+import { toVfxRect } from "./vfx/types.ts";
+import {
+  buildPlayVfxPlan,
+  buildPostCommitSteps,
+  createFrostShieldRegistry,
+  snapshotBoardGeometry,
+} from "./vfx/effects-frost-shield.ts";
 import { effects, hint, suggestedCard } from "./guidance";
 import { createTutorialGuide } from "./tutorial";
 import {
@@ -115,8 +125,6 @@ export function mountBoard(
   let animationBusy = false;
   let cancelPlayAnimation: (() => void) | null = null;
   let disposed = false;
-  const cardSound = new Audio(`${import.meta.env.BASE_URL}dreambound/card.mp3`);
-  cardSound.preload = "auto";
   let status = "Wybierz kartę";
   let scoreRound = 0;
   let previousScores = { emi: 0, mimi: 0 };
@@ -136,7 +144,23 @@ export function mountBoard(
   app.style.setProperty("--db-sky", `url("${asset("sky.webp")}")`);
   app.style.setProperty("--db-portraits", `url("${asset("portraits.webp")}")`);
   app.style.setProperty("--island-table", `url("${asset("board-" + (state.opponent ?? "mimi") + ".webp")}")`);
+  const stars = document.createElement("div");
+  stars.className = "db-stars";
+  const main = document.createElement("main");
+  main.className = "db-app";
+  const toast = document.createElement("div");
+  toast.className = "db-toast";
+  toast.dataset["testid"] = "toast";
+  toast.setAttribute("role", "status");
+  const veil = document.createElement("div");
+  veil.className = "db-veil";
+  veil.dataset["testid"] = "modal";
+  app.append(stars, main, toast, veil);
   root.replaceChildren(app);
+  const vfx = createVfxRunner(app, {
+    registry: createFrostShieldRegistry(),
+    playSfx,
+  });
   const guide = state.tutorial
     ? createTutorialGuide(
         app,
@@ -163,21 +187,27 @@ export function mountBoard(
     CARDS[id].power === undefined ? "zaklęcie" : "stworzenie";
   const currentLegal = () =>
     state.currentPlayer === "emi" ? legalActions(state, "emi") : [];
-  const commitAction = (action: Action) => {
+  const commitAction = (
+    action: Action,
+    options?: { readonly animated?: boolean; readonly postCommitEvents?: readonly Event[] },
+  ) => {
     const before = state;
     const result = reduceDuel(state, action);
     if (result.state === state || !result.events.length) return false;
     state = result.state;
     guide?.transition(before, state, action);
-    if (action.type === "undo") guide?.syncUndo(state);
+    if (action.type === "undo") {
+      vfx.cancelAll();
+      guide?.syncUndo(state);
+    }
     selected = null;
     cakeTargets = [];
-    const played = result.events.find(
-      (e) => e.type === "play" && e.player === "emi",
-    );
-    if (played && !audioMuted) {
-      cardSound.currentTime = 0;
-      void cardSound.play().catch(() => undefined);
+    if (action.type === "move") {
+      playSfx("jump");
+    } else if (action.type === "retreat") {
+      playSfx("vanish");
+    } else if (action.type === "play" && !options?.animated) {
+      playSfx("card-play");
     }
     status =
       result.events
@@ -239,7 +269,17 @@ export function mountBoard(
     save(state);
     modalOpen = false;
     modalKind = "";
+    veil.classList.remove("open", "db-score-recap");
+    veil.innerHTML = "";
+    main.removeAttribute("inert");
     render();
+    if (options?.postCommitEvents?.length && !disposed) {
+      const fresh = snapshotBoardGeometry(state, main);
+      const steps = buildPostCommitSteps(options.postCommitEvents, fresh.rects);
+      if (steps.length > 0) {
+        vfx.play(steps, { rects: fresh.rects, elements: fresh.elements });
+      }
+    }
     if (result.events.some(e => e.type === "intent-blocked")) {
       showToast("Plan udaremniony! Rywal zmienia ruch.");
       speak("intent-blocked");
@@ -289,68 +329,101 @@ export function mountBoard(
     const card = state.players[action.player].hand[action.cardIndex];
     const result = reduceDuel(state, action);
     if (!card || result.state === state || !result.events.length) return;
-    let source = app.querySelector<HTMLElement>(action.player === "emi"
+    let source = main.querySelector<HTMLElement>(action.player === "emi"
       ? `[data-card="${action.cardIndex}"]`
       : ".db-fanbacks");
     if (action.player === "mimi" && (!source || !source.getBoundingClientRect().width))
-      source = app.querySelector<HTMLElement>(".db-player:not(.bottom) .db-avatar");
-    const slot = (target: Target) => app.querySelector<HTMLElement>(
+      source = main.querySelector<HTMLElement>(".db-player:not(.bottom) .db-avatar");
+    const slot = (target: Target) => main.querySelector<HTMLElement>(
       `[data-testid="slot-${target.player}-${target.lane}-${target.index}"]`,
     );
-    const artwork = cardArt(card, CARDS[card].power === undefined,
-      CARDS[card].power === undefined
+    const isCreature = CARDS[card].power !== undefined;
+    const artwork = cardArt(card, !isCreature,
+      !isCreature
         ? `${(artIndex[card] % 2) * 100}% ${Math.floor(artIndex[card] / 2) * 100}%`
         : spritePos(artIndex[card]));
-    let startFlight: () => { finished: Promise<boolean | void>; cancel: () => void };
-    if (CARDS[card].power !== undefined) {
-      const target = slot({ player: action.player, lane: action.lane,
-        index: state.players[action.player].lanes[action.lane]?.length ?? 0 });
-      startFlight = () => animateCreaturePlay({ root: app, source, target,
-        card: { artStyle: artwork, power: CARDS[card].power! } });
-    } else {
-      const targets = action.targets ?? (action.target ? [action.target] : []);
-      const unique = new Map<string, { target: Target; count: number }>();
-      for (const target of targets) {
-        const key = `${target.player}-${target.lane}-${target.index}`;
-        const found = unique.get(key);
-        if (found) found.count++;
-        else unique.set(key, { target, count: 1 });
-      }
-      const impacts: SpellImpact[] = [];
-      for (const { target, count } of unique.values()) {
-        const element = slot(target);
-        const creature = state.players[target.player].lanes[target.lane]?.[target.index];
-        if (!element || !creature) continue;
-        const blocked = card === "snowflake" && creature.shield;
-        const powerDelta = card === "piorko" ? 0 : card === "cake" ? count : card === "apple" ? 2
-          : card === "snowflake" ? -2 : CARDS[creature.card].power ?? 0;
-        impacts.push({ target: element, blocked, powerDelta: blocked ? 0 : powerDelta });
-      }
-      if (!source) {
-        commitAction(action);
-        return;
-      }
-      startFlight = () => spellFlight(app, card, source, impacts);
+    const sourceBox = source?.getBoundingClientRect();
+    const originRect =
+      sourceBox && sourceBox.width > 0 && sourceBox.height > 0
+        ? toVfxRect(sourceBox)
+        : null;
+    const snapshot = snapshotBoardGeometry(state, main, {
+      action,
+      events: result.events,
+    });
+    const plan = buildPlayVfxPlan({
+      action,
+      card,
+      events: result.events,
+      originRect,
+      rects: snapshot.rects,
+    });
+    if (!isCreature && !originRect && plan.preCommitSteps.length === 0) {
+      commitAction(action);
+      return;
     }
     animationBusy = true;
-    app.querySelector<HTMLElement>(".db-app")?.setAttribute("inert", "");
+    main.setAttribute("inert", "");
     app.setAttribute("aria-busy", "true");
-    const reveal = action.player === "mimi" || CARDS[card].power === undefined
-      ? revealPlayedCard(app, source, names[card], artwork, CARDS[card].power === undefined)
-      : { finished: Promise.resolve(true), cancel: () => {} };
-    cancelPlayAnimation = reveal.cancel;
-    void reveal.finished.then(async (revealed) => {
-      if (!revealed || disposed) return false;
-      const flight = startFlight();
-      cancelPlayAnimation = flight.cancel;
-      return await flight.finished;
-    }).then((completed) => {
+    let cancelled = false;
+    let activeCancel: (() => void) | null = null;
+    cancelPlayAnimation = () => {
+      cancelled = true;
+      activeCancel?.();
+      vfx.cancelAll();
+    };
+    void (async () => {
+      try {
+        const reveal = action.player === "mimi" || !isCreature
+          ? revealPlayedCard(app, source, names[card], artwork, !isCreature)
+          : { finished: Promise.resolve(true), cancel: () => {} };
+        activeCancel = reveal.cancel;
+        const revealed = await reveal.finished;
+        if (!revealed || cancelled || disposed) return false;
+
+        if (isCreature) {
+          playSfx("card-play");
+          const target = slot({
+            player: action.player,
+            lane: action.lane,
+            index: state.players[action.player].lanes[action.lane]?.length ?? 0,
+          });
+          const flight = animateCreaturePlay({
+            root: app,
+            source,
+            target,
+            card: { artStyle: artwork, power: CARDS[card].power! },
+          });
+          activeCancel = flight.cancel;
+          const landed = await flight.finished;
+          if (!landed || cancelled || disposed) return false;
+        }
+
+        if (plan.preCommitSteps.length > 0) {
+          const playback = vfx.play(plan.preCommitSteps, {
+            rects: snapshot.rects,
+            elements: snapshot.elements,
+          });
+          activeCancel = playback.cancel;
+          await playback.finished;
+          if (cancelled || disposed) return false;
+        }
+        return true;
+      } finally {
+        activeCancel = null;
+      }
+    })().then((completed) => {
       cancelPlayAnimation = null;
       if (disposed) return;
       animationBusy = false;
       app.removeAttribute("aria-busy");
-      app.querySelector<HTMLElement>(".db-app")?.removeAttribute("inert");
-      if (completed !== false) commitAction(action);
+      main.removeAttribute("inert");
+      if (completed) {
+        commitAction(action, {
+          animated: true,
+          postCommitEvents: plan.postCommitEvents,
+        });
+      }
     });
   };
   const targetFor = (p: Player, lane: number, index: number): Target => ({
@@ -361,7 +434,6 @@ export function mountBoard(
   const modal = (title: string, body: string, footer = "", showClose = true) => {
     if (aiTimer) clearTimeout(aiTimer);
     modalOpen = true;
-    const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
     veil.innerHTML = `<section class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-modal-title"><h2 id="db-modal-title">${title}</h2><div>${body}</div><div class="db-modalfoot">${footer}${showClose ? '<button class="db-iconbutton" data-close-modal>Wróć do gry</button>' : ""}</div></section>`;
     veil.classList.add("open");
     (veil.querySelector<HTMLElement>("[data-close-modal]") || veil.querySelector<HTMLElement>("button"))?.focus();
@@ -369,11 +441,11 @@ export function mountBoard(
   const closeModal = () => {
     if (modalKind === "result") return;
     const wasGameMenu = modalKind === "game-menu";
-    const veil = app.querySelector<HTMLElement>('[data-testid="modal"]');
-    veil?.classList.remove("open");
+    veil.classList.remove("open", "db-score-recap");
+    main.removeAttribute("inert");
     modalKind = "";
     modalOpen = false;
-    if (wasGameMenu) app.querySelector<HTMLElement>('[data-testid="exit"]')?.focus();
+    if (wasGameMenu) main.querySelector<HTMLElement>('[data-testid="exit"]')?.focus();
     scheduleAI();
   };
   const showGameMenu = () => {
@@ -381,12 +453,10 @@ export function mountBoard(
     modal("Menu pojedynku", `<p class="db-game-menu-intro">Twoja przygoda czeka na Ciebie.</p><div class="db-game-menu-actions"><button class="db-action" data-close-modal>Wróć do gry</button><button class="db-iconbutton" data-menu-audio>${audioMuted ? "🔇 Włącz dźwięk" : "🔊 Wyłącz dźwięk"}</button><button class="db-iconbutton" data-menu-fullscreen>⛶ Pełny ekran</button><button class="db-iconbutton db-menu-exit" data-menu-exit>Wróć do menu głównego</button></div>`, "", false);
   };
   const showToast = (msg: string) => {
-    const t = app.querySelector<HTMLElement>('[data-testid="toast"]');
-    if (!t) return;
-    t.textContent = msg;
-    t.classList.add("show");
+    toast.textContent = msg;
+    toast.classList.add("show");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 1900);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1900);
   };
   const hideCardPreview = () => app.querySelector(".db-card-enlarged")?.remove();
   const showCardPreview = (el: HTMLElement) => {
@@ -486,14 +556,15 @@ export function mountBoard(
               const label = c
                 ? `${names[c.card]}, siła ${c.power}${c.shield ? ", tarcza aktywna" : ""}${c.moved ? ", ruch wykorzystany" : ""}`
                 : "wolne miejsce";
-              return `<button type="button" class="db-socket ${c ? "filled" : ""} ${c && p === "emi" && golden.includes(c.card) ? "db-golden" : ""} ${legal ? "legal" : ""}" data-side="${p}" data-lane="${l}" data-index="${i}" data-testid="slot-${p}-${l}-${i}" aria-label="${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}, ${laneNames[l] || "Źródło"}, ${label}" >${c ? `<span class="db-socketart" style="${cardArt(c.card, false, spritePos(art))}"></span><span class="db-socketpower">${c.power}</span>${c.shield ? '<span class="db-shield">🛡</span>' : ""}` : ""}</button>`;
+              return `<button type="button" class="db-socket ${c ? "filled" : ""} ${c?.shield ? "has-shield" : ""} ${c && p === "emi" && golden.includes(c.card) ? "db-golden" : ""} ${legal ? "legal" : ""}" data-side="${p}" data-lane="${l}" data-index="${i}" ${c?.instanceId !== undefined ? `data-creature-id="${c.instanceId}"` : ""} data-testid="slot-${p}-${l}-${i}" aria-label="${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}, ${laneNames[l] || "Źródło"}, ${label}" >${c ? `<span class="db-socketart" style="${cardArt(c.card, false, spritePos(art))}"></span><span class="db-socketpower">${c.power}</span>${c.shield ? '<span class="db-shield-bubble" aria-hidden="true"></span>' : ""}` : ""}</button>`;
             },
           ).join("")}</div></div>`;
         })
         .join("")}</div>`;
     };
     const active = state.currentPlayer === "emi" ? "Twoja tura" : `Ruch ${opponentName()}`;
-    app.innerHTML = `<div class="db-stars"></div><main class="db-app"><header class="db-top">${announcement}<div class="db-brand">Dreambound <em>POJEDYNEK</em></div><div class="db-topright">${topHud(state)}<button class="db-iconbutton db-fullscreen" data-testid="fullscreen" type="button"></button><button class="db-iconbutton" data-testid="audio" type="button" aria-label="Włącz lub wyłącz dźwięki">${audioMuted ? "🔇" : "🔊"}</button><button class="db-iconbutton" data-testid="exit" type="button" aria-label="Wróć do menu">Menu</button></div></header>
+    hideCardPreview();
+    main.innerHTML = `<header class="db-top">${announcement}<div class="db-brand">Dreambound <em>POJEDYNEK</em></div><div class="db-topright">${topHud(state)}<button class="db-iconbutton db-fullscreen" data-testid="fullscreen" type="button"></button><button class="db-iconbutton" data-testid="audio" type="button" aria-label="Włącz lub wyłącz dźwięki">${audioMuted ? "🔇" : "🔊"}</button><button class="db-iconbutton" data-testid="exit" type="button" aria-label="Wróć do menu">Menu</button></div></header>
       <div class="db-title"><div class="db-eyebrow">${state.phase === "tiebreak" ? "Jedno źródło rozstrzygnie remis" : "Przyjaźń ponad zwycięstwo"}</div><h1>Bitwa pod gwiazdami</h1><div class="db-subtitle" data-testid="${state.phase === "finished" ? "winner" : "player"}">${state.phase === "finished" ? winnerText() : active}</div></div>
       <section class="db-board" aria-label="Plansza pojedynku"><div class="db-player"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-image:url('${opponentArt(state.opponent ?? "mimi", import.meta.env.BASE_URL)}');background-size:cover;background-position:center"></div></div><div><div class="db-name">${names[state.opponent ?? "mimi"]}</div><div class="db-role">Rywal</div></div></div>${renderSide("mimi")}<div class="db-score"><strong data-testid="score-mimi">${String(state.scores.mimi).padStart(2, "0")}</strong><span>Punkty</span></div><div class="db-opponent-extra"><div class="db-mimi-deck" aria-label="Karty przeciwnika"><span class="db-fanbacks">${Array.from({ length: Math.min(3, state.players.mimi.hand.length) }, (_, i) => `<i class="db-card-back" style="--rot:${(i - 1) * 8}deg"></i>`).join("")}</span><span class="db-deck-stack"></span><b class="db-deck-count">${state.players.mimi.deck.length}</b></div>${manaHud(state, "mimi")}</div></div>
       ${middleHud(state)}
@@ -516,18 +587,18 @@ export function mountBoard(
           return `<button type="button" class="db-card ${c.power === undefined ? "db-card--spell" : ""} ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt many ${c.cost}, ${c.power === undefined ? `zaklęcie, efekt ${power}` : `moc ${power}`}. ${escape(effect(id))}" style="--rot:${(i - (me.hand.length - 1) / 2) * 5}deg;--y:${Math.abs(i - (me.hand.length - 1) / 2) * 4}px;${selected === null && suggestedCard(state) === id ? "outline:3px solid #f6c95d;outline-offset:3px;border-radius:14px;" : ""}" ${disabled ? "" : " "}><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost"><span class="db-stat-icon" aria-hidden="true">◆</span><strong>${c.cost}</strong></span><span class="db-badge ${c.power === undefined ? "db-badge--spell" : ""}"><span class="db-stat-icon" aria-hidden="true">${c.power === undefined ? "✦" : "✹"}</span><strong>${power}</strong></span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
         })
         .join("")}</div>${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
-      <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div></main><div class="db-toast" data-testid="toast" role="status"></div><div class="db-veil" data-testid="modal"></div>`;
+      <div class="db-toolbar"><button class="db-iconbutton" data-testid="undo" ${!legalActions(state, "emi").some((a) => a.type === "undo") ? "disabled" : ""}>↶ Cofnij ruch</button><button class="db-iconbutton" data-testid="help-hint" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu">💡 Podpowiedź</button><button class="db-iconbutton" data-testid="rules">Jak grać?</button></div>`;
     bind();
     syncFullscreen();
-    if (!scoringPending) guide?.render();
+    if (scoringPending) app.querySelector(".db-tutorial")?.remove();
+    else guide?.render();
   }
   function showScore(done: () => void): void {
     const recap = () => {
       if (aiTimer) clearTimeout(aiTimer);
       modalOpen = true;
       modalKind = "score-recap";
-      const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
-      const marker = app.querySelector<HTMLElement>(`[data-score-round="${scoreRound}"]`);
+      const marker = main.querySelector<HTMLElement>(`[data-score-round="${scoreRound}"]`);
       marker?.classList.add("db-recap-origin");
       const rect = marker?.getBoundingClientRect();
       if (rect) {
@@ -952,91 +1023,86 @@ export function mountBoard(
           `${state.opponent && Object.hasOwn(NIGHT_CARDS, state.opponent) ? "<p><b>Plan rywala.</b> Strzałka wskazuje pierwsze zagranie. Dotknij zapowiedzi, by ją odsłuchać. Możesz przeszkodzić rywalowi albo zdobyć inne źródła.</p>" : ""}${state.sparks ? "<p><b>Iskra ⚡</b> Przy każdym źródle możesz zachować jedną iskrę. Zagraj tu Świetlika, potem Ćmę, a zyskasz łącznie 3 mocy.</p>" : ""}${lightLane(state) !== null ? "<p><b>Światło ☀</b> Każde stworzenie w świetle daje o 1 więcej mocy. Po punktowaniu światło zmienia źródło. " + (state.opponent === "rosiczka" ? "Księżyc → Słońce → Księżyc." : "Księżyc → Gwiazda → Słońce.") + "</p>" : ""}<p><b>Cel i rundy.</b> Gracie 9 rund. W każdej rundzie Emi wykonuje turę jako pierwsza, a potem turę wykonuje ${opponentName()}. Wygrywa osoba z większą liczbą punktów.</p><p><b>Twoja tura.</b> Dobierasz kartę (maksymalnie 7 w ręce). Mana odnawia się od 2 w pierwszej rundzie do 10 w dziewiątej. Niewykorzystana mana przepada. Wybierz kartę i dotknij podświetlonego celu albo przeciągnij ją na niego. Możesz zagrać kilka kart, jeśli starczy many; potem zakończ turę.</p><p><b>Źródła i punkty.</b> Na każdym źródle mieszczą się trzy stworzenia, a ich moc się sumuje. Po rundach 3 i 6 większa moc na źródle daje 1 punkt, po rundzie 9 daje 2 punkty. Remis źródła nie daje punktów. Stworzenia i punkty zostają na kolejne rundy.</p><p><b>Ruchy.</b> Każde skaczące stworzenie może raz na turę zmienić źródło, jeśli ma wolne miejsce i spełnia warunek swojej karty. Dotknij stworzenia bez wybranej karty, by je obejrzeć lub wycofać. Przed końcem tury możesz cofnąć ostatnią akcję.</p><p><b>Dogrywka.</b> Przy remisie punktów po rundzie 9 każda osoba ma jedną dodatkową turę: na jednym Księżycu, z 5 punktami many i tym samym zestawem kart. Emi zaczyna, potem turę wykonuje ${opponentName()}. Większa moc wygrywa; przy remisie mocy zwyciężacie wspólnie.</p>`,
         ),
       );
-    const veil = app.querySelector<HTMLElement>('[data-testid="modal"]')!;
-    veil.addEventListener("click", (e) => {
-      const t = e.target as HTMLElement;
-      if (t.closest("[data-menu-exit]")) {
-        stopVoice();
-        exit();
-        return;
-      }
-      if (t.closest("[data-menu-audio]")) {
-        audioMuted = !audioMuted;
-        setMuted(audioMuted);
-        const audio = app.querySelector<HTMLElement>('[data-testid="audio"]');
-        if (audio) audio.textContent = audioMuted ? "🔇" : "🔊";
-        showGameMenu();
-        return;
-      }
-      if (t.closest("[data-menu-fullscreen]")) {
-        try { void Promise.resolve(changeFullscreen()).catch(() => showToast("Nie udało się zmienić trybu pełnego ekranu.")); }
-        catch { showToast("Nie udało się zmienić trybu pełnego ekranu."); }
-        return;
-      }
-      if (
-        (t === veil &&
-          modalKind !== "result" &&
-          modalKind !== "tiebreak" &&
-          modalKind !== "tutorial-score" &&
-          modalKind !== "score-recap") ||
-        t.closest("[data-close-modal]")
-      ) {
-        if (modalKind === "tiebreak") tiebreakAcknowledged = true;
-        closeModal();
-        return;
-      }
-      const listen = t.closest<HTMLElement>("[data-listen]");
-      if (listen) {
-        speak(listen.dataset["listen"] || "");
-        return;
-      }
-      if (t.closest("[data-modal-retreat]")) {
-        const m = modalKind.match(/creature:(\d+):(\d+)/);
-        if (m)
-          apply({
-            type: "retreat",
-            player: "emi",
-            lane: Number(m[1]),
-            index: Number(m[2]),
-          });
-        return;
-      }
-      if (t.closest("[data-modal-move]")) {
-        const m = modalKind.match(/creature:(\d+):(\d+)/);
-        if (m) {
-          const from = Number(m[1]),
-            idx = Number(m[2]);
-          closeModal();
-          modal(
-            "Przesuń stworzenie",
-            `<p>Wybierz dostępne źródło.</p>${currentLegal()
-              .flatMap(a => a.type === "move" && a.fromLane === from && a.index === idx ? [a.toLane] : [])
-              .map(
-                (l) =>
-                  `<button class="db-action" data-to-lane="${l}">${laneNames[l] || "Źródło"}</button>`,
-              )
-              .join("")}`,
-          );
-          app.querySelectorAll<HTMLElement>("[data-to-lane]").forEach(
-            (b) =>
-              (b.onclick = () =>
-                apply({
-                  type: "move",
-                  player: "emi",
-                  fromLane: from,
-                  index: idx,
-                  toLane: Number(b.dataset["toLane"]),
-                })),
-          );
-        }
-        return;
-      }
-    });
-    document.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerup", onUp);
-    document.addEventListener("pointercancel", onCancel);
-    document.addEventListener("keydown", onKeyDown);
   }
+  const onVeilClick = (e: MouseEvent) => {
+    const t = e.target as HTMLElement;
+    if (t.closest("[data-menu-exit]")) {
+      stopVoice();
+      exit();
+      return;
+    }
+    if (t.closest("[data-menu-audio]")) {
+      audioMuted = !audioMuted;
+      setMuted(audioMuted);
+      const audio = main.querySelector<HTMLElement>('[data-testid="audio"]');
+      if (audio) audio.textContent = audioMuted ? "🔇" : "🔊";
+      showGameMenu();
+      return;
+    }
+    if (t.closest("[data-menu-fullscreen]")) {
+      try { void Promise.resolve(changeFullscreen()).catch(() => showToast("Nie udało się zmienić trybu pełnego ekranu.")); }
+      catch { showToast("Nie udało się zmienić trybu pełnego ekranu."); }
+      return;
+    }
+    if (
+      (t === veil &&
+        modalKind !== "result" &&
+        modalKind !== "tiebreak" &&
+        modalKind !== "tutorial-score" &&
+        modalKind !== "score-recap") ||
+      t.closest("[data-close-modal]")
+    ) {
+      if (modalKind === "tiebreak") tiebreakAcknowledged = true;
+      closeModal();
+      return;
+    }
+    const listen = t.closest<HTMLElement>("[data-listen]");
+    if (listen) {
+      speak(listen.dataset["listen"] || "");
+      return;
+    }
+    if (t.closest("[data-modal-retreat]")) {
+      const m = modalKind.match(/creature:(\d+):(\d+)/);
+      if (m)
+        apply({
+          type: "retreat",
+          player: "emi",
+          lane: Number(m[1]),
+          index: Number(m[2]),
+        });
+      return;
+    }
+    if (t.closest("[data-modal-move]")) {
+      const m = modalKind.match(/creature:(\d+):(\d+)/);
+      if (m) {
+        const from = Number(m[1]),
+          idx = Number(m[2]);
+        closeModal();
+        modal(
+          "Przesuń stworzenie",
+          `<p>Wybierz dostępne źródło.</p>${currentLegal()
+            .flatMap(a => a.type === "move" && a.fromLane === from && a.index === idx ? [a.toLane] : [])
+            .map(
+              (l) =>
+                `<button class="db-action" data-to-lane="${l}">${laneNames[l] || "Źródło"}</button>`,
+            )
+            .join("")}`,
+        );
+        veil.querySelectorAll<HTMLElement>("[data-to-lane]").forEach(
+          (b) =>
+            (b.onclick = () =>
+              apply({
+                type: "move",
+                player: "emi",
+                fromLane: from,
+                index: idx,
+                toLane: Number(b.dataset["toLane"]),
+              })),
+        );
+      }
+      return;
+    }
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Tab" && modalOpen && modalKind === "game-menu") {
       const buttons = [...app.querySelectorAll<HTMLButtonElement>('.db-veil.open button:not([disabled])')];
@@ -1166,6 +1232,11 @@ export function mountBoard(
       if (action) apply(action);
     }, 620);
   };
+  veil.addEventListener("click", onVeilClick);
+  document.addEventListener("pointermove", onMove);
+  document.addEventListener("pointerup", onUp);
+  document.addEventListener("pointercancel", onCancel);
+  document.addEventListener("keydown", onKeyDown);
   render();
   if (state.phase === "tiebreak") showTiebreak();
   scheduleAI();
@@ -1177,7 +1248,9 @@ export function mountBoard(
     if (toastTimer) clearTimeout(toastTimer);
     disposed = true;
     cancelPlayAnimation?.();
+    vfx.dispose();
     stopVoice();
+    veil.removeEventListener("click", onVeilClick);
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerup", onUp);
     document.removeEventListener("pointercancel", onCancel);
