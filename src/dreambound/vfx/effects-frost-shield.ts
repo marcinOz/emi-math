@@ -1,5 +1,5 @@
 import type { Action, CardId, Event, Player, State } from "../engine.ts";
-import { CARDS } from "../engine.ts";
+import { cardStats } from "../engine.ts";
 import {
   animateSafe,
   bounceElement,
@@ -149,7 +149,7 @@ export interface BuildPlayVfxInput {
  */
 export function buildPlayVfxPlan(input: BuildPlayVfxInput): PlayVfxPlan {
   const { action, card, events, originRect, rects } = input;
-  const isSpell = CARDS[card].power === undefined;
+  const isSpell = cardStats(card).power === undefined;
   const preCommitSteps: VfxStep[] = [];
   const postCommitEvents: Event[] = [];
 
