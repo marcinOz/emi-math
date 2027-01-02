@@ -1,0 +1,326 @@
+/* Dreambound VFX overlay layers, persistent shield bubble, frost states, and WAAPI elements.
+ * Performance rules: animate ONLY transform and opacity (zero animated box-shadow or filter: blur).
+ */
+
+.db-fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10001;
+}
+
+.db-fx-dom {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10002;
+  overflow: hidden;
+}
+
+/* Floating power & status labels */
+.db-fx-pop {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font: 900 18px/1.15 "Nunito", "Avenir Next", system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #fffef8;
+  background: #271a3de6;
+  border: 1.5px solid #f7df9d;
+  text-shadow: 0 1px 2px #1a0f2b;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-pop--buff {
+  color: #fff8dc;
+  background: #5b3112eb;
+  border-color: #ffd67a;
+}
+
+.db-fx-pop--frost {
+  color: #f0fdff;
+  background: #143b5ceb;
+  border-color: #8ee5ff;
+}
+
+.db-fx-pop--shield {
+  color: #fff9df;
+  background: #5c4110eb;
+  border-color: #ffe285;
+}
+
+.db-fx-pop--spark {
+  color: #fffde3;
+  background: #4d3b0eeb;
+  border-color: #fff08c;
+}
+
+.db-fx-pop--neutral {
+  color: #f7f1ff;
+  background: #2d2144eb;
+  border-color: #c9b4eb;
+}
+
+/* Persistent Golden Shield Bubble around a creature tile (P2.1) */
+.db-shield-bubble {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50% / 46%;
+  pointer-events: none;
+  z-index: 4;
+  border: 2.5px solid #ffe48f;
+  background: radial-gradient(
+    circle at 32% 24%,
+    rgba(255, 253, 232, 0.34) 0%,
+    rgba(255, 231, 148, 0.14) 26%,
+    rgba(255, 210, 96, 0.04) 56%,
+    rgba(255, 198, 72, 0.24) 88%,
+    rgba(255, 236, 160, 0.42) 100%
+  );
+  box-shadow:
+    inset 0 0 10px rgba(255, 236, 162, 0.45),
+    0 0 10px rgba(246, 196, 83, 0.4);
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+
+.db-shield-bubble::before {
+  content: "";
+  position: absolute;
+  top: 8%;
+  left: 14%;
+  width: 34%;
+  height: 20%;
+  border-radius: 50%;
+  background: rgba(255, 255, 245, 0.62);
+  transform: rotate(-22deg);
+}
+
+.db-shield-bubble::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 248, 200, 0) 0deg,
+    rgba(255, 248, 200, 0.34) 36deg,
+    rgba(255, 215, 130, 0.14) 72deg,
+    rgba(255, 248, 200, 0) 120deg,
+    rgba(255, 248, 200, 0) 360deg
+  );
+  will-change: transform;
+  animation: db-shield-gleam 5.4s linear infinite;
+}
+
+@keyframes db-shield-gleam {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Transient shield inflate & golden crack SVG overlays */
+.db-fx-shield-inflate {
+  position: absolute;
+  border-radius: 50% / 46%;
+  border: 3px solid #ffe79a;
+  background: radial-gradient(
+    circle at 32% 24%,
+    rgba(255, 253, 232, 0.48) 0%,
+    rgba(255, 222, 122, 0.14) 55%,
+    rgba(255, 205, 86, 0.38) 100%
+  );
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-shield-crack {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-shield-crack svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Frost impact & persistent frozen ice shell */
+.db-fx-frost-hit,
+.db-fx-frozen {
+  position: absolute;
+  border-radius: 12px;
+  border: 2px solid #b6f1ff;
+  background: linear-gradient(
+    180deg,
+    rgba(218, 249, 255, 0.48) 0%,
+    rgba(116, 208, 250, 0.24) 52%,
+    rgba(72, 166, 232, 0.36) 100%
+  );
+  box-shadow: inset 0 0 12px rgba(208, 248, 255, 0.58);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.db-fx-frost-hit {
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+}
+
+.db-fx-frozen {
+  inset: -2px;
+  z-index: 4;
+}
+
+.db-fx-icicles {
+  position: absolute;
+  top: -3px;
+  left: -2px;
+  right: -2px;
+  height: 36%;
+  pointer-events: none;
+}
+
+/* Aura radial waves & lane sweeps */
+.db-fx-wave {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid #ffe49c;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-wave--gold {
+  border-color: #ffe38f;
+  background: radial-gradient(circle, rgba(255, 235, 160, 0.24) 0%, rgba(255, 215, 110, 0) 72%);
+}
+
+.db-fx-wave--frost {
+  border-color: #9be8ff;
+  background: radial-gradient(circle, rgba(168, 238, 255, 0.26) 0%, rgba(102, 202, 250, 0) 72%);
+}
+
+.db-fx-wave--magic {
+  border-color: #dcb8ff;
+  background: radial-gradient(circle, rgba(220, 184, 255, 0.26) 0%, rgba(168, 132, 255, 0) 72%);
+}
+
+.db-fx-wave--rose {
+  border-color: #ffc2dc;
+  background: radial-gradient(circle, rgba(255, 194, 220, 0.26) 0%, rgba(245, 150, 198, 0) 72%);
+}
+
+.db-fx-wave--moon {
+  border-color: #e2eeff;
+  background: radial-gradient(circle, rgba(226, 238, 255, 0.26) 0%, rgba(176, 204, 255, 0) 72%);
+}
+
+.db-fx-sweep {
+  position: absolute;
+  border-radius: 18px;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-sweep--frost {
+  background: linear-gradient(
+    90deg,
+    rgba(138, 226, 255, 0) 0%,
+    rgba(176, 240, 255, 0.52) 50%,
+    rgba(138, 226, 255, 0) 100%
+  );
+}
+
+.db-fx-sweep--gold {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 224, 130, 0) 0%,
+    rgba(255, 235, 165, 0.48) 50%,
+    rgba(255, 224, 130, 0) 100%
+  );
+}
+
+.db-fx-sweep--magic,
+.db-fx-sweep--rose,
+.db-fx-sweep--moon {
+  background: linear-gradient(
+    90deg,
+    rgba(215, 185, 255, 0) 0%,
+    rgba(232, 208, 255, 0.48) 50%,
+    rgba(215, 185, 255, 0) 100%
+  );
+}
+
+/* FLIP jump ghost */
+.db-fx-move-ghost {
+  position: absolute;
+  border-radius: 10px;
+  border: 1.5px solid #f0d39a;
+  background: #211d36;
+  overflow: hidden;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-move-ghost__art {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+
+.db-fx-move-ghost__power {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: #111426df;
+  color: #fff4d7;
+  font: 800 11px system-ui, sans-serif;
+}
+
+/* Live Spark Orb */
+.db-fx-spark-orb {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #fff7b8 38%,
+    rgba(255, 214, 92, 0.65) 72%,
+    rgba(255, 214, 92, 0) 100%
+  );
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+/* Respect prefers-reduced-motion: preserve clear static states, stop motion */
+@media (prefers-reduced-motion: reduce) {
+  .db-shield-bubble::after {
+    animation: none;
+    opacity: 0.45;
+  }
+
+  .db-fx-canvas {
+    display: none;
+  }
+}
