@@ -1,3 +1,10 @@
+import {
+  DREAM_CARDS,
+  TOKEN_CARDS,
+  type DreamId,
+  type TokenId,
+} from "./catalog.ts";
+
 /** Polish narration for the new cards and neutral source prompts. */
 export const newLines = {
   mimi: "Mimi. Kosztuje trzy kryształki many i ma trzy punkty mocy. Kiedy wchodzi, daje po jednym punkcie mocy każdemu innemu twojemu stworzeniu na tym źródłe.",
@@ -58,44 +65,28 @@ export const newLines = {
   moon: "Księżyc. To jedno z trzech źródeł. Możesz tu położyć swoje stworzenie, jeśli jest wolne miejsce.",
 } as const;
 
-/** Polish narration for P4.1 extra cards and tokens. Captions keep correct spelling. */
+function catalogLine(card: {
+  name: string;
+  cost: number;
+  power?: number;
+  effect: string;
+}): string {
+  const kind =
+    card.power !== undefined ? "Moc, " + card.power + "." : "Zaklęcie.";
+  // Catalog locatives still use ASCII l; captions keep the Polish ł.
+  const effect = card.effect
+    .replaceAll("źródle", "źród\u0142e")
+    .replaceAll("Źródle", "Źród\u0142e")
+    .replaceAll("+", "plus ");
+  return `${card.name}. Koszt many, ${card.cost}. ${kind} ${effect}`;
+}
+
+/** Polish narration for the 18 dream cards and board tokens, from catalog names and effects. */
 export const extraLines = {
-  lodek:
-    "Kryształek Lodu. Kosztuje dwa. Zaklęcie. Zabiera wrogowi jeden punkt mocy i zamraża go na turę. Tarcza pęka.",
-  banka:
-    "Złota Bańka. Kosztuje dwa. Zaklęcie. Daje przyjacielowi tarczę i jeden punkt mocy.",
-  most: "Tęczowy Most. Kosztuje jeden. Zaklęcie. Przesuwa przyjaciela na sąsiednie wolne źródło i daje mu jeden punkt mocy.",
-  zyczko:
-    "Gwiazdka Życzeń. Kosztuje dwa. Zaklęcie. Wybierz: dwa punkty mocy albo dwie karty.",
-  kakao:
-    "Ciepłe Kakao. Kosztuje dwa. Zaklęcie. Odmraża przyjaciela, daje mu dwa punkty mocy i po jednym sąsiadom.",
-  wicher:
-    "Wicher Chmurek. Kosztuje trzy. Zaklęcie. Przesuwa wroga na sąsiednie źródło i zabiera mu jeden punkt mocy. Tarcza chroni.",
-  latarnia:
-    "Latarnia Świetlików. Kosztuje jeden. Zaklęcie. Zapala twoją iskrę. Jeśli już świeci, dobierasz kartę i wzmacniasz przyjaciela.",
-  kolysanka:
-    "Księżycowa Kołysanka. Kosztuje trzy. Zaklęcie. Daje jeden punkt mocy wszystkim twoim stworzeniom.",
-  chomik:
-    "Chomik Skarbnik. Kosztuje dwa i ma dwa punkty mocy. Daje ci Mini Jabłuszko.",
-  biedronka:
-    "Biedronka Szczęściara. Kosztuje jeden i ma jeden punkt mocy. Przy trzech przyjaciołach staje się Złotą Biedronką i dostaje trzy punkty mocy.",
-  balwanek:
-    "Śnieżny Bałwanek. Kosztuje dwa i ma dwa punkty mocy. Zamraża wroga przy tym źródłe na jedną turę.",
-  plaszczka:
-    "Płaszczka Snów. Kosztuje trzy i ma trzy punkty mocy. Przywołuje obok siebie Kropelkę.",
-  feniks:
-    "Feniks Pisklak. Kosztuje trzy i ma dwa punkty mocy. Gdy znika, wraca do ręki silniejszy o jeden.",
-  zolwik:
-    "Żółwik Kryształowy. Kosztuje trzy i ma trzy punkty mocy. Wchodzi z tarczą i odnawia ją po punktowaniu.",
-  jelonek:
-    "Świetlny Jelonek. Kosztuje cztery i ma cztery punkty mocy. Zapala światło na swoim źródłe.",
-  sowka:
-    "Sówka Mądrala. Kosztuje dwa i ma dwa punkty mocy. Dobierasz kartę i widzisz jedną kartę rywala.",
-  myszka:
-    "Myszka Cukierniczka. Kosztuje dwa i ma jeden punkt mocy. Na początku tury wzmacnia przyjaciela obok.",
-  lisek:
-    "Lisek Zamieniacz. Kosztuje trzy i ma trzy punkty mocy. Zamienia miejscami dwóch przyjaciół i daje im po jednym punkcie mocy.",
-  "mini-apple": "Mini Jabłuszko. Nic nie kosztuje. Daje jeden punkt mocy.",
-  kropelka: "Kropelka. Ma jeden punkt mocy.",
-  odbicie: "Lustrzane Odbicie. Ma jeden punkt mocy.",
-} as const;
+  ...(Object.fromEntries(
+    Object.entries(DREAM_CARDS).map(([id, card]) => [id, catalogLine(card)]),
+  ) as Record<DreamId, string>),
+  ...(Object.fromEntries(
+    Object.entries(TOKEN_CARDS).map(([id, card]) => [id, catalogLine(card)]),
+  ) as Record<TokenId, string>),
+};

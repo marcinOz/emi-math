@@ -5,6 +5,7 @@ import { CARDS, EXTRA_CARDS } from "../src/dreambound/engine.ts";
 import { lessons } from "../src/dreambound/lessons.ts";
 
 import { extraLines, newLines } from "../src/dreambound/card-lines.ts";
+import { DREAM_CARDS, TOKEN_CARDS } from "../src/dreambound/catalog.ts";
 import { twistLines } from "../src/dreambound/night-lines.ts";
 import { ALL_TWISTS } from "../src/dreambound/twists.ts";
 import { hasCardVoice } from "../src/dreambound/voice-registry.ts";
@@ -25,14 +26,7 @@ function assertClip(id: string) {
 test("every voiced lesson, card and source has a bundled Polish recording", () => {
   for (const id of [
     ...Object.keys(lessons).map((k) => "lesson-" + k),
-    ...Object.keys(CARDS).filter((id) => {
-      try {
-        readFileSync(new URL("../public/dreambound/pl/" + id + ".mp3", import.meta.url));
-        return true;
-      } catch {
-        return false;
-      }
-    }),
+    ...Object.keys(CARDS),
     "moon",
     "star",
     "sun",
@@ -42,31 +36,41 @@ test("every voiced lesson, card and source has a bundled Polish recording", () =
   }
 });
 
-test("all collectible cards are registered and original recordings stay bundled", () => {
+test("all collectible cards are registered and recordings stay bundled", () => {
   assert.equal(Object.keys(CARDS).length, 96);
-  const voiced = Object.keys(CARDS).filter((id) => {
-    try {
-      readFileSync(new URL("../public/dreambound/pl/" + id + ".mp3", import.meta.url));
-      return true;
-    } catch {
-      return false;
-    }
-  });
-  assert.equal(voiced.length, 78);
-  for (const id of voiced as (keyof typeof CARDS)[]) {
+  for (const id of Object.keys(CARDS) as (keyof typeof CARDS)[]) {
     assert.equal(hasCardVoice(id), true, id);
+    assertClip(id);
   }
   for (const text of Object.values(newLines)) assert.ok(text.trim().length > 0);
 });
 
 test("every extra card, token and island twist has narration and an MP3", () => {
-  const collectible = Object.keys(EXTRA_CARDS).filter(
-    (id) => id !== "mini-apple" && id !== "kropelka" && id !== "odbicie",
-  );
-  assert.equal(collectible.length, 18);
-  assert.equal(Object.keys(CARDS).length + collectible.length, 96);
+  assert.equal(Object.keys(DREAM_CARDS).length, 18);
   assert.match(narrationSource, /\.\.\.extraLines/);
   assert.match(narrationSource, /\.\.\.twistLines/);
+  for (const [id, card] of Object.entries(DREAM_CARDS)) {
+    assert.equal(hasCardVoice(id), true, id);
+    const line = extraLines[id as keyof typeof extraLines];
+    assert.ok(line?.includes(card.name), id);
+    assert.ok(
+      line?.includes(
+        card.effect
+          .replaceAll("+", "plus ")
+          .replaceAll("źródle", "źród\u0142e"),
+      ),
+      id,
+    );
+    assertClip(id);
+  }
+  for (const [id, card] of Object.entries(TOKEN_CARDS)) {
+    assert.equal(hasCardVoice(id), true, id);
+    assert.ok(
+      extraLines[id as keyof typeof extraLines]?.includes(card.name),
+      id,
+    );
+    assertClip(id);
+  }
   for (const id of Object.keys(EXTRA_CARDS)) {
     assert.equal(hasCardVoice(id), true, id);
     assert.ok(extraLines[id as keyof typeof extraLines]?.trim(), id);
