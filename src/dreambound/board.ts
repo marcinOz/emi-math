@@ -16,6 +16,7 @@ import "./rival-banter.css";
 import {
   CARDS,
   ability,
+  cardStats,
   chooseAiAction,
   legalActions, lanePower, lightLane,
   reduceDuel,
@@ -86,6 +87,20 @@ const artIndex: Record<CardId, number> = {
   mirror: 3,
   mimi: 0, cupcake: 0, kitten: 0, butterfly: 0,
 };
+const tokenNames: Record<string, string> = {
+  odbicie: "Lustrzane Odbicie",
+  kropelka: "Kropelka",
+  "mini-apple": "Mini-Jabłuszko",
+  zyczko: "Życzko",
+};
+const tokenEffects: Record<string, string> = {
+  odbicie: "Słodkie lustrzane odbicie o mocy 1.",
+  kropelka: "Mała kropelka o mocy 1.",
+  "mini-apple": "Daje +1 mocy jednemu twojemu stworzeniu.",
+  zyczko: "Wybierz: +2 mocy jednemu stworzeniu albo dobierz 2 karty.",
+};
+const displayName = (id: string) =>
+  (names as Record<string, string>)[id] ?? tokenNames[id] ?? id;
 const laneNames = ["Księżyc", "Gwiazda", "Słońce"];
 const laneIcons = ["☾", "✦", "☼"];
 const spritePos = (i: number) =>
@@ -110,8 +125,14 @@ export function mountBoard(
   let state = initial;
   const opponentName = () => names[state.opponent ?? "mimi"];
   const speak = rawSpeak;
-  const effect = (id: CardId) => effects[id].replaceAll("Mimi", opponentName());
+  const effect = (id: string) =>
+    (
+      (effects as Record<string, string>)[id] ??
+      tokenEffects[id] ??
+      "Karta z pojedynku."
+    ).replaceAll("Mimi", opponentName());
   let selected: number | null = null;
+  let pendingChoice: 0 | 1 | null = null;
   let cakeTargets: Target[] = [];
   let modalKind = "";
   let pointer: {
@@ -186,13 +207,13 @@ export function mountBoard(
         : c.power >= 5
           ? 8
           : 4
-      : artIndex[c.card];
-  const cardArt = (id: CardId, spell: boolean, position: string) => {
+      : (artIndex[c.card] ?? 0);
+  const cardArt = (id: string, spell: boolean, position: string) => {
     const url = cardArtUrl(id, import.meta.env.BASE_URL);
     return url ? `background-image:url('${url}');background-size:cover;background-position:center` : `background-image:url('${asset(spell ? "spells.webp" : "portraits.webp")}');background-size:${spell ? spellAtlasSize(id === "apple" || id === "snowflake" ? 0 : 2) : "400% 300%"};background-position:${position}`;
   };
-  const cardKind = (id: CardId) =>
-    CARDS[id].power === undefined ? "zaklęcie" : "stworzenie";
+  const cardKind = (id: string) =>
+    cardStats(id).power === undefined ? "zaklęcie" : "stworzenie";
   const currentLegal = () =>
     state.currentPlayer === "emi" ? legalActions(state, "emi") : [];
   const commitAction = (
@@ -213,6 +234,7 @@ export function mountBoard(
       guide?.syncUndo(state);
     }
     selected = null;
+    pendingChoice = null;
     cakeTargets = [];
     if (action.type === "move") {
       if (!options?.animated) playSfx("jump");
@@ -227,7 +249,7 @@ export function mountBoard(
           e.type === "score"
             ? "Punktowanie źródła"
             : e.message ||
-              (e.card ? `${names[e.card]} — ` : "") +
+              (e.card ? `${displayName(e.card)} — ` : "") +
                 ({
                   play: "zagrano",
                   move: "Skok na inne źródło",
@@ -430,11 +452,11 @@ export function mountBoard(
     const slot = (target: Target) => main.querySelector<HTMLElement>(
       `[data-testid="slot-${target.player}-${target.lane}-${target.index}"]`,
     );
-    const isCreature = CARDS[card].power !== undefined;
+    const isCreature = cardStats(card).power !== undefined;
     const artwork = cardArt(card, !isCreature,
       !isCreature
-        ? `${(artIndex[card] % 2) * 100}% ${Math.floor(artIndex[card] / 2) * 100}%`
-        : spritePos(artIndex[card]));
+        ? `${((artIndex[card] ?? 0) % 2) * 100}% ${Math.floor((artIndex[card] ?? 0) / 2) * 100}%`
+        : spritePos(artIndex[card] ?? 0));
     const sourceBox = source?.getBoundingClientRect();
     const originRect =
       sourceBox && sourceBox.width > 0 && sourceBox.height > 0
@@ -468,7 +490,7 @@ export function mountBoard(
     void (async () => {
       try {
         const reveal = action.player === "mimi" || !isCreature
-          ? revealPlayedCard(app, source, names[card], artwork, !isCreature)
+          ? revealPlayedCard(app, source, displayName(card), artwork, !isCreature)
           : { finished: Promise.resolve(true), cancel: () => {} };
         activeCancel = reveal.cancel;
         const revealed = await reveal.finished;
@@ -485,7 +507,7 @@ export function mountBoard(
             root: app,
             source,
             target,
-            card: { artStyle: artwork, power: CARDS[card].power! },
+            card: { artStyle: artwork, power: cardStats(card).power! },
           });
           activeCancel = flight.cancel;
           const landed = await flight.finished;
@@ -628,7 +650,10 @@ export function mountBoard(
       selected === null
         ? []
         : legalNow.filter(
-            (action) => action.type === "play" && action.cardIndex === selected,
+            (action) =>
+              action.type === "play" &&
+              action.cardIndex === selected &&
+              (pendingChoice === null || action.choice === pendingChoice),
           );
     const hasPlayableCard =
       state.currentPlayer === "emi" &&
@@ -639,7 +664,7 @@ export function mountBoard(
     const destination = plan?.type === "move" ? plan.toLane : plan?.type === "play" ? plan.lane : null;
     const plannedCard = state.intentCard;
     const announcement = destination !== null && plannedCard
-      ? `<button class="db-intent" data-intent type="button" aria-label="Posłuchaj planu rywala. ${names[plannedCard]}, ${laneNames[destination]}">🔊 ${plan?.type === "move" ? "Skok · " : ""}${names[plannedCard]} → ${laneNames[destination]}</button>` : "";
+      ? `<button class="db-intent" data-intent type="button" aria-label="Posłuchaj planu rywala. ${displayName(plannedCard)}, ${laneNames[destination]}">🔊 ${plan?.type === "move" ? "Skok · " : ""}${displayName(plannedCard)} → ${laneNames[destination]}</button>` : "";
     const renderSide = (p: Player) => {
       const side = state.players[p];
       return `<div class="db-track" data-testid="track-${p}">${side.lanes
@@ -675,7 +700,7 @@ export function mountBoard(
               );
               const art = c ? creatureArt(c) : 0;
               const label = c
-                ? `${names[c.card]}, siła ${c.power}${c.shield ? ", tarcza aktywna" : ""}${c.moved ? ", ruch wykorzystany" : ""}`
+                ? `${displayName(c.card)}, siła ${c.power}${c.shield ? ", tarcza aktywna" : ""}${c.moved ? ", ruch wykorzystany" : ""}`
                 : "wolne miejsce";
               return `<button type="button" class="db-socket ${c ? "filled" : ""} ${c?.shield ? "has-shield" : ""} ${c && p === "emi" && golden.includes(c.card) ? "db-golden" : ""} ${legal ? "legal" : ""}" data-side="${p}" data-lane="${l}" data-index="${i}" ${c?.instanceId !== undefined ? `data-creature-id="${c.instanceId}"` : ""} data-testid="slot-${p}-${l}-${i}" aria-label="${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]}, ${laneNames[l] || "Źródło"}, ${label}" >${c ? `<span class="db-socketart" style="${cardArt(c.card, false, spritePos(art))}"></span><span class="db-socketpower">${c.power}</span>${c.shield ? '<span class="db-shield-bubble" aria-hidden="true"></span>' : ""}` : ""}</button>`;
             },
@@ -705,12 +730,12 @@ export function mountBoard(
           ${renderSide("emi")}
           <div class="db-quicktools"><button class="db-tool-orb" data-testid="undo" type="button" ${!canUndo ? "disabled" : ""} aria-label="Cofnij ruch" title="Cofnij ruch">${undoIcon}</button><button class="db-tool-orb" data-testid="help-hint" type="button" ${guide?.paused() ? "hidden" : ""} ${state.currentPlayer !== "emi" || state.phase === "finished" ? "disabled" : ""} aria-label="Pokaż podpowiedź do ruchu" title="Podpowiedź">${hintIcon}</button><div class="db-mydeck" aria-label="Karty w talii Emi"><span class="db-deck-stack"></span><b class="db-deck-count">${me.deck.length}</b></div></div>
           <div class="db-hero-plaque"><div class="db-identity"><div class="db-avatar"><div class="db-portrait" style="background-position:${spritePos(10)}"></div></div><div><div class="db-name">Emi</div><div class="db-role">Wędrowniczka</div></div></div><div class="db-score"><strong data-testid="score-emi">${String(state.scores.emi).padStart(2, "0")}</strong><span>Pkt</span></div></div>
-          <div class="db-emi-mana-wrap">${manaHud(state, "emi", selected === null ? undefined : CARDS[me.hand[selected]!]?.cost)}</div>
+          <div class="db-emi-mana-wrap">${manaHud(state, "emi", selected === null ? undefined : cardStats(me.hand[selected]!).cost)}</div>
         </div>
       </section>
       <div class="db-hand-area"><div class="db-hands" data-testid="hand" aria-label="Twoje karty" style="--count:${me.hand.length}">${me.hand
         .map((id, i) => {
-          const c = CARDS[id];
+          const c = cardStats(id);
           const power =
             c.power ??
             (id === "apple"
@@ -720,14 +745,14 @@ export function mountBoard(
                 : id === "cake"
                   ? "+4"
                   : id === "piorko" ? "🛡" : "↗");
-          const art = artIndex[id];
+          const art = artIndex[id] ?? 0;
           const unaffordable = c.cost > state.energy && state.phase !== "tiebreak";
           const playable = state.currentPlayer === "emi" && state.phase !== "finished" && legalNow.some((a) => a.type === "play" && a.cardIndex === i);
           const suggested = selected === null && suggestedCard(state) === id;
           const spread = me.hand.length > 5 ? 1.6 : 2.6;
           const drop = me.hand.length > 5 ? 1.5 : 2.5;
           const offset = i - (me.hand.length - 1) / 2;
-          return `<button type="button" class="db-card ${c.power === undefined ? "db-card--spell" : ""} ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""} ${playable ? "is-playable" : ""} ${unaffordable ? "is-unaffordable" : ""} ${suggested ? "is-suggested" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${names[id]}, koszt many ${c.cost}, ${c.power === undefined ? `zaklęcie, efekt ${power}` : `moc ${power}`}. ${escape(effect(id))}" style="--rot:${offset * spread}deg;--y:${Math.abs(offset) * drop}px;"><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, CARDS[id].power === undefined, CARDS[id].power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost"><span class="db-stat-icon" aria-hidden="true">◆</span><strong>${c.cost}</strong></span><span class="db-badge ${c.power === undefined ? "db-badge--spell" : ""}"><span class="db-stat-icon" aria-hidden="true">${c.power === undefined ? "✦" : "✹"}</span><strong>${power}</strong></span><span class="db-ribbon">${names[id]}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
+          return `<button type="button" class="db-card ${c.power === undefined ? "db-card--spell" : ""} ${golden.includes(id) ? "db-golden" : ""} ${selected === i ? "selected" : ""} ${playable ? "is-playable" : ""} ${unaffordable ? "is-unaffordable" : ""} ${suggested ? "is-suggested" : ""}" data-card="${i}" data-testid="card-${i}" aria-pressed="${selected === i}" aria-label="${displayName(id)}, koszt many ${c.cost}, ${c.power === undefined ? `zaklęcie, efekt ${power}` : `moc ${power}`}. ${escape(effect(id))}" style="--rot:${offset * spread}deg;--y:${Math.abs(offset) * drop}px;"><span class="db-cardinner"><span class="db-cardportrait" style="${cardArt(id, c.power === undefined, c.power === undefined ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%` : spritePos(art))}"></span><span class="db-cost"><span class="db-stat-icon" aria-hidden="true">◆</span><strong>${c.cost}</strong></span><span class="db-badge ${c.power === undefined ? "db-badge--spell" : ""}"><span class="db-stat-icon" aria-hidden="true">${c.power === undefined ? "✦" : "✹"}</span><strong>${power}</strong></span><span class="db-ribbon">${displayName(id)}</span></span><span class="db-tag">${cardKind(id)}</span><span class="db-card-description">${escape(effect(id))}</span></button>`;
         })
         .join("")}</div></div>`;
     bind();
@@ -850,36 +875,67 @@ export function mountBoard(
     if (guide && !guide.allows("card", card)) return;
     guide?.performed("card");
     if (selected === index) {
-      const spell = CARDS[card].power === undefined;
-      const art = artIndex[card];
+      const spell = cardStats(card).power === undefined;
+      const art = artIndex[card] ?? 0;
       const position = spell
         ? `${(art % 2) * 100}% ${Math.floor(art / 2) * 100}%`
         : spritePos(art);
-      speak(card);
+      if (Object.hasOwn(CARDS, card)) speak(card);
       modal(
-        `${names[card]} · koszt ${CARDS[card].cost}`,
+        `${displayName(card)} · koszt ${cardStats(card).cost}`,
         `<div class="db-inspect-card ${golden.includes(card) ? "db-golden" : ""}"><span class="db-inspect-art" style="${cardArt(card, spell, position)}"></span><p>${effect(card)}</p></div>`,
-        !hasCardVoice(card) ? "" : listenButton(card),
+        Object.hasOwn(CARDS, card) && hasCardVoice(card) ? listenButton(card) : "",
       );
       return;
     }
     selected = index;
-    if (!guide?.paused()) speak(card);
+    pendingChoice = null;
+    if (!guide?.paused() && Object.hasOwn(CARDS, card)) speak(card);
     cakeTargets = [];
     const legal = legalActions(state, "emi").filter(
       (a) => a.type === "play" && a.cardIndex === index,
     );
-    if (!legal.length) status = `${names[card]}: za mało many albo brak celu`;
+    if (!legal.length) status = `${displayName(card)}: za mało many albo brak celu`;
     else
       status =
         card === "cake"
           ? "Tort: wybierz cztery punkty wśród swoich stworzeń"
-          : CARDS[card].power !== undefined
+          : cardStats(card).power !== undefined
             ? legal.some(a => a.type === "play" && a.target && a.target.index >= 0) ? "Dotknij sojusznika albo pustego źródła" : "Wybierz wolne miejsce Emi"
             : card === "snowflake"
               ? `Wybierz stworzenie ${opponentName()}`
-              : `${names[card]}: wybierz swoje stworzenie`;
+              : `${displayName(card)}: wybierz swoje stworzenie`;
     render();
+    if (legal.some((a) => a.type === "play" && a.choice !== undefined))
+      showChoiceModal(index);
+  }
+  function showChoiceModal(cardIndex: number): void {
+    const plays = currentLegal().filter(
+      (a): a is Extract<Action, { type: "play" }> =>
+        a.type === "play" && a.cardIndex === cardIndex,
+    );
+    const canBuff = plays.some((a) => a.choice === 0);
+    const canDraw = plays.some((a) => a.choice === 1);
+    modalKind = "choose";
+    modal(
+      "Wybierz życzenie",
+      `${canBuff ? '<button class="db-action" data-choose="0" type="button">+2 mocy</button>' : ""}${canDraw ? '<button class="db-action" data-choose="1" type="button">Dobierz 2 karty</button>' : ""}`,
+    );
+    veil.querySelectorAll<HTMLElement>("[data-choose]").forEach((button) => {
+      button.onclick = () => {
+        const choice = Number(button.dataset["choose"]) as 0 | 1;
+        if (choice === 1) {
+          const action = plays.find((a) => a.choice === 1);
+          closeModal();
+          if (action) apply(action);
+          return;
+        }
+        pendingChoice = 0;
+        closeModal();
+        status = "Dotknij swoje stworzenie, które ma dostać +2 mocy";
+        render();
+      };
+    });
   }
   function winnerText(): string {
     return state.winner === "shared"
@@ -925,12 +981,14 @@ export function mountBoard(
     if (selected === null) {
       const c = state.players[p].lanes[lane]?.[index];
       if (c) {
-        speak(c.card);
+        if (Object.hasOwn(CARDS, c.card)) speak(c.card);
         modalKind = `creature:${lane}:${index}`;
         modal(
-          `${names[c.card]} · siła ${c.power}`,
+          `${displayName(c.card)} · siła ${c.power}`,
           `<p>${p === "emi" ? "Emi" : names[state.opponent ?? "mimi"]} na źródle ${laneNames[lane] || "Snu"}. ${effect(c.card)} ${c.shield ? "Tarcza jest aktywna." : ""} ${ability(c.card) === "move" && !c.moved ? "Sprawdź dostępne skoki." : ""}</p>`,
-          (hasCardVoice(c.card) ? listenButton(c.card) : "") +
+          (Object.hasOwn(CARDS, c.card) && hasCardVoice(c.card)
+            ? listenButton(c.card)
+            : "") +
             (p === "emi"
               ? `<button class="db-action secondary" data-modal-retreat>Wycofaj stworzenie</button>${ability(c.card) === "move" && !c.moved ? '<button class="db-action" data-modal-move>Przesuń stworzenie</button>' : ""}`
               : ""),
@@ -981,10 +1039,21 @@ export function mountBoard(
       } else render();
       return;
     }
+    const choicePlays = legalActions(state, "emi").filter(
+      (a) =>
+        a.type === "play" &&
+        a.cardIndex === cardIndex &&
+        a.choice !== undefined,
+    );
+    if (choicePlays.length && pendingChoice === null) {
+      showChoiceModal(cardIndex);
+      return;
+    }
     const action = legalActions(state, "emi").find(
       (a) =>
         a.type === "play" &&
         a.cardIndex === cardIndex &&
+        (pendingChoice === null || a.choice === pendingChoice) &&
         ((a.target?.player === p &&
           a.target.lane === lane &&
           a.target.index === index) ||
@@ -1003,7 +1072,7 @@ export function mountBoard(
       const c = state.players.emi.lanes[lane][index]!;
       modalKind = `creature:${lane}:${index}`;
       modal(
-        `${names[c.card]} · siła ${c.power}`,
+        `${displayName(c.card)} · siła ${c.power}`,
         `<p>${effect(c.card)} Źródło ${laneNames[lane] || "Snu"} · ${c.shield ? "tarcza aktywna" : "bez tarczy"}${ability(c.card) === "move" && !c.moved ? " · stworzenie może jeszcze przeskoczyć" : ""}</p>`,
         `<button class="db-action secondary" data-modal-retreat>Wycofaj stworzenie</button>${ability(c.card) === "move" && !c.moved ? '<button class="db-action" data-modal-move>Przesuń stworzenie</button>' : ""}`,
       );
@@ -1012,6 +1081,7 @@ export function mountBoard(
   function showLegalHint(): void {
     if (state.currentPlayer !== "emi" || state.phase === "finished") return;
     selected = null;
+    pendingChoice = null;
     cakeTargets = [];
     render();
     const action = currentLegal().find(
@@ -1036,8 +1106,8 @@ export function mountBoard(
       .querySelector(`[data-testid="slot-${side}-${lane}-${index}"]`)
       ?.classList.add("db-legal-hint");
     if (card) {
-      showToast(`Spróbuj: ${names[card]} i podświetlone miejsce.`);
-      speak(card);
+      showToast(`Spróbuj: ${displayName(card)} i podświetlone miejsce.`);
+      if (Object.hasOwn(CARDS, card)) speak(card);
     }
   }
   function bind(): void {
@@ -1296,7 +1366,7 @@ export function mountBoard(
       }
       const cardId = state.players.emi.hand[pointer.index];
       const source = app.querySelector<HTMLElement>(`[data-card="${pointer.index}"]`);
-      if (cardId && CARDS[cardId].power === undefined && source) {
+      if (cardId && cardStats(cardId).power === undefined && source) {
         if (!aimLine?.isConnected) {
           aimLine = document.createElement("div");
           aimLine.className = "db-spell-aim";

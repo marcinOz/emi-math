@@ -283,6 +283,43 @@ test("duels round-trip per slot, survive ordinary progress and disappear with th
   assert.equal(loadBook(storage).slots[0], null);
 });
 
+test("legacy duels without twist fields still load beside the adventure", () => {
+  const storage = memoryStorage();
+  const book = writeSlot(emptyBook(), 0, filledSave(), storage);
+  const duel = createDuel(77);
+  const legacy = JSON.parse(JSON.stringify(duel)) as Record<string, unknown>;
+  delete legacy["twistFlags"];
+  delete legacy["customLightLane"];
+  const raw = JSON.parse(serializeBook(book));
+  raw.slots[0].dreambound = legacy;
+  storage.setItem(SLOTS_STORE, JSON.stringify(raw));
+  const restored = loadBook(storage);
+  assert.ok(restored.slots[0]?.dreambound);
+  assert.equal(restored.slots[0]?.dreambound?.round, duel.round);
+  assert.deepEqual(restored.slots[0]?.character, book.slots[0]?.character);
+});
+
+test("duels with frozen creatures and a custom light lane round-trip", () => {
+  const storage = memoryStorage();
+  let book = writeSlot(emptyBook(), 0, filledSave(), storage);
+  const duel = createDuel(88, undefined, "rudek");
+  duel.customLightLane = 2;
+  duel.players.emi.lanes[0] = [
+    {
+      card: "bee",
+      power: 1,
+      shield: false,
+      moved: false,
+      frozen: true,
+      instanceId: 1,
+    },
+  ];
+  book = writeActiveDuel(book, activeSave(book), duel, storage);
+  const loaded = loadBook(storage).slots[0]?.dreambound;
+  assert.equal(loaded?.customLightLane, 2);
+  assert.equal(loaded?.players.emi.lanes[0]?.[0]?.frozen, true);
+});
+
 test("invalid duel data is ignored without losing the adventure", () => {
   const storage = memoryStorage();
   const book = writeSlot(emptyBook(), 0, filledSave(), storage);

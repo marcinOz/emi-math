@@ -1,5 +1,5 @@
 import { EXPANSION, NIGHT_CARDS, ABILITY_TEXT } from "./catalog.ts";
-import { CARDS, legalActions, type CardId, type State } from "./engine";
+import { cardStats, legalActions, type CardId, type State } from "./engine";
 
 export const effects: Record<CardId, string> = {
   ...Object.fromEntries(Object.entries(NIGHT_CARDS).map(([id, card]) => [id, card.effect])) as Record<keyof typeof NIGHT_CARDS, string>,
@@ -59,7 +59,7 @@ export function hint(state: State, selected: number | null): string {
   if (selected !== null) {
     const id = state.players.emi.hand[selected];
     if (!id) return "Wybierz kartę z ręki.";
-    if (CARDS[id].cost > state.energy)
+    if (cardStats(id).cost > state.energy)
       return "Ta karta kosztuje więcej many, niż masz teraz. Wybierz inną lub zakończ turę.";
     if (
       !legalActions(state, "emi").some(
