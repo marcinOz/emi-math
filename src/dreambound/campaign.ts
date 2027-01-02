@@ -7,7 +7,14 @@ import {
   type OpponentId,
   type State,
 } from "./engine.ts";
-import { EXPANSION, NIGHT_CARDS, type NightId } from "./catalog.ts";
+import {
+  DREAM_CARDS,
+  DREAM_SPELLS,
+  EXPANSION,
+  NIGHT_CARDS,
+  type DreamId,
+  type NightId,
+} from "./catalog.ts";
 
 export const STARTER_PATTERNS = [...new Set(STARTER_DECK)];
 export const FIRST_CHOICES: CardId[] = ["cupcake", "kitten", "butterfly"];
@@ -22,15 +29,41 @@ export const NIGHT_REWARDS = Object.fromEntries(
   ]),
 ) as Record<NightOpponent, CardId[]>;
 export const NIGHT_PATTERNS = Object.keys(NIGHT_CARDS) as CardId[];
+export const DREAM_PATTERNS = Object.keys(DREAM_CARDS) as CardId[];
+export const CHAPTER1_DREAM_PATTERNS = DREAM_PATTERNS.filter(
+  (id) => !isNight(DREAM_CARDS[id as DreamId].source),
+);
+export const CHAPTER2_DREAM_PATTERNS = DREAM_PATTERNS.filter((id) =>
+  isNight(DREAM_CARDS[id as DreamId].source),
+);
+export const DREAM_REWARDS = Object.fromEntries(
+  [...new Set(DREAM_PATTERNS.map((id) => DREAM_CARDS[id as DreamId].source))].map(
+    (source) => [
+      source,
+      DREAM_PATTERNS.filter(
+        (card) => DREAM_CARDS[card as DreamId].source === source,
+      ),
+    ],
+  ),
+) as Record<string, CardId[]>;
 export function isNight(id: string | null | undefined): id is NightOpponent {
   return NIGHT_REALMS.includes(id as NightOpponent);
+}
+function isDreamSpell(id: CardId): boolean {
+  return (DREAM_SPELLS as readonly string[]).includes(id);
+}
+function dreamCardsFor(opponent: OpponentId | null): CardId[] {
+  if (!opponent) return [];
+  return DREAM_REWARDS[opponent] ?? [];
 }
 export function chapterOf(id: OpponentId): 1 | 2 {
   return isNight(id) ? 2 : 1;
 }
 export function islandCardCount(c: Campaign, id: OpponentId): number {
   return isNight(id)
-    ? NIGHT_REWARDS[id].filter((card) => c.owned.includes(card)).length
+    ? [...NIGHT_REWARDS[id], ...dreamCardsFor(id)].filter((card) =>
+        c.owned.includes(card),
+      ).length
     : [
         ...new Set([
           id as CardId,
@@ -44,6 +77,7 @@ export const REGULAR_PATTERNS: CardId[] = [
   ...(Object.keys(EXPANSION).filter(
     (id) => !SIGNATURES.includes(id as CardId),
   ) as CardId[]),
+  ...CHAPTER1_DREAM_PATTERNS,
 ];
 export interface Reward {
   id: string;
@@ -140,6 +174,8 @@ export function nightUnlockHint(c: Campaign, id: OpponentId): string {
   return requirements[id];
 }
 export function regionOf(id: CardId): OpponentId | null {
+  if (Object.hasOwn(DREAM_CARDS, id))
+    return DREAM_CARDS[id as DreamId].source as OpponentId;
   if (Object.hasOwn(NIGHT_CARDS, id))
     return NIGHT_CARDS[id as NightId].source as OpponentId;
   if (FIRST_CHOICES.includes(id)) return "mimi";
@@ -163,7 +199,7 @@ export function materialize(c: Campaign): Campaign {
   const head = c.pending[0]!;
   if (head.nightBonus) {
     const cards = shuffled(
-      NIGHT_PATTERNS.filter(
+      [...NIGHT_PATTERNS, ...CHAPTER2_DREAM_PATTERNS].filter(
         (id) => c.owned.includes(id) && !c.golden.includes(id),
       ),
       head.seed,
@@ -176,11 +212,12 @@ export function materialize(c: Campaign): Campaign {
     };
   }
   if (isNight(head.opponent)) {
-    // The signature is granted immediately. The first reward selects a partner;
-    // a won rematch grants the one remaining partner automatically.
-    const partners = NIGHT_REWARDS[head.opponent].filter(
-      (id) => !c.owned.includes(id),
-    );
+    // The signature is granted immediately. New island magic is offered first,
+    // then the original partners; a last remaining card is granted automatically.
+    const partners = [
+      ...dreamCardsFor(head.opponent),
+      ...NIGHT_REWARDS[head.opponent],
+    ].filter((id) => !c.owned.includes(id));
     if (partners.length === 1) {
       const card = partners[0]!;
       return materialize({
@@ -194,13 +231,14 @@ export function materialize(c: Campaign): Campaign {
       return {
         ...c,
         pending: [
-          { ...head, cards: partners.slice(0, 2), gold: false },
+          { ...head, cards: partners.slice(0, 3), gold: false },
           ...c.pending.slice(1),
         ],
       };
-    const goldCards = NIGHT_REWARDS[head.opponent].filter(
-      (id) => !c.golden.includes(id),
-    );
+    const goldCards = [
+      ...dreamCardsFor(head.opponent),
+      ...NIGHT_REWARDS[head.opponent],
+    ].filter((id) => !c.golden.includes(id));
     if (goldCards.length)
       return {
         ...c,
@@ -215,14 +253,37 @@ export function materialize(c: Campaign): Campaign {
   let cards: CardId[],
     gold = false;
   if (pool.length) {
+    const localDream = shuffled(
+      pool.filter(
+        (id) =>
+          CHAPTER1_DREAM_PATTERNS.includes(id) &&
+          regionOf(id) === head.opponent,
+      ),
+      head.seed,
+    );
+    const dreamSpells = shuffled(
+      pool.filter(
+        (id) => isDreamSpell(id) && !localDream.includes(id),
+      ),
+      head.seed ^ 0x85ebca6b,
+    );
     const local = shuffled(
-      pool.filter((id) => regionOf(id) === head.opponent),
+      pool.filter(
+        (id) => regionOf(id) === head.opponent && !localDream.includes(id),
+      ),
       head.seed,
     ).slice(0, 2);
     cards = [
+      ...localDream,
+      ...dreamSpells,
       ...local,
       ...shuffled(
-        pool.filter((id) => !local.includes(id)),
+        pool.filter(
+          (id) =>
+            !localDream.includes(id) &&
+            !dreamSpells.includes(id) &&
+            !local.includes(id),
+        ),
         head.seed ^ 0x9e3779b9,
       ),
     ].slice(0, 3);

@@ -1,16 +1,17 @@
-import { EXPANSION, NIGHT_CARDS } from './catalog.ts';
+import { DREAM_CARDS, EXPANSION, NIGHT_CARDS, TOKEN_CARDS } from './catalog.ts';
 import type { CardId, OpponentId } from './engine.ts';
 
 // Standalone card illustrations override the expansion's original SVGs.
 const EXTRA_CARDS: readonly CardId[] = ['mimi', 'cupcake', 'kitten', 'butterfly'];
-/** Tokens that can appear on the live board before P5.1 registers them in CARDS. */
-const TOKEN_ART = new Set(['odbicie', 'kropelka', 'mini-apple', 'zyczko']);
+const EVOLUTION_ART = new Set(['biedronka-gold']);
 export function cardArt(id: string, base: string): string | null {
   if (
     Object.hasOwn(NIGHT_CARDS, id) ||
     Object.hasOwn(EXPANSION, id) ||
+    Object.hasOwn(DREAM_CARDS, id) ||
+    Object.hasOwn(TOKEN_CARDS, id) ||
     EXTRA_CARDS.includes(id as CardId) ||
-    TOKEN_ART.has(id)
+    EVOLUTION_ART.has(id)
   )
     return `${base}dreambound/${id}.webp`;
   return null;

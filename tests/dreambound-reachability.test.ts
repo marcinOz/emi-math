@@ -7,8 +7,26 @@ import {
   createDuel,
   reduceDuel,
 } from "../src/dreambound/engine.ts";
+import { cardArt } from "../src/dreambound/art.ts";
 
-const BOARD_TOKENS = new Set(["odbicie", "kropelka"]);
+const BOARD_TOKENS = new Set(["odbicie", "kropelka", "mini-apple"]);
+const LEGACY_ATLAS = new Set([
+  "bee",
+  "chicken",
+  "rabbit",
+  "frog",
+  "dragon",
+  "panda",
+  "fox",
+  "bear",
+  "apple",
+  "snowflake",
+  "cake",
+  "mirror",
+]);
+const canRender = (id: string) =>
+  Object.hasOwn(CARDS, id) || BOARD_TOKENS.has(id);
+const hasArt = (id: string) => Boolean(cardArt(id, "/")) || LEGACY_ATLAS.has(id);
 
 test("every chapter 1-2 duel only exposes cards the live board can render", () => {
   for (const opponent of OPPONENT_IDS) {
@@ -17,25 +35,37 @@ test("every chapter 1-2 duel only exposes cards the live board can render", () =
     while (state.phase !== "finished" && steps++ < 500) {
       for (const player of ["emi", "mimi"] as const) {
         const side = state.players[player];
-        for (const id of [...side.deck, ...side.hand])
+        for (const id of [...side.deck, ...side.hand]) {
           assert.equal(
-            Object.hasOwn(CARDS, id),
+            canRender(id),
             true,
             `${opponent}: unregistered card ${id} reached a hand or deck`,
           );
-        for (const id of side.discard)
+          assert.ok(
+            hasArt(id),
+            `${opponent}: missing art for reachable card ${id}`,
+          );
+        }
+        for (const id of side.discard) {
           assert.equal(
-            Object.hasOwn(CARDS, id) || BOARD_TOKENS.has(id),
+            canRender(id),
             true,
             `${opponent}: unregistered discard card ${id}`,
           );
+          assert.ok(hasArt(id), `${opponent}: missing discard art ${id}`);
+        }
         for (const lane of side.lanes)
-          for (const creature of lane)
+          for (const creature of lane) {
             assert.equal(
-              Object.hasOwn(CARDS, creature.card) || BOARD_TOKENS.has(creature.card),
+              canRender(creature.card),
               true,
               `${opponent}: unregistered board card ${creature.card}`,
             );
+            assert.ok(
+              hasArt(creature.card),
+              `${opponent}: missing board art ${creature.card}`,
+            );
+          }
       }
       const action = chooseAiAction(state, (steps * 17 + 3) >>> 0);
       assert.ok(action, `${opponent} stalled at step ${steps}`);
@@ -62,4 +92,5 @@ test("Labedz mirror token is the only live summon and stays inspectable", () => 
   });
   assert.equal(played.state.players.emi.lanes[1]![1]!.card, "odbicie");
   assert.equal(Object.hasOwn(CARDS, "odbicie"), false);
+  assert.equal(cardArt("odbicie", "/"), "/dreambound/odbicie.webp");
 });

@@ -9,6 +9,8 @@ import {
   NIGHT_REALMS,
   NIGHT_REWARDS,
   NIGHT_PATTERNS,
+  DREAM_PATTERNS,
+  CHAPTER2_DREAM_PATTERNS,
   newCampaign,
   parseCampaign,
   settleDuel,
@@ -77,45 +79,64 @@ test("all four shortest night routes unlock only the required branches", () => {
       c = claim(win(c, "strazniczka", "first-strazniczka"));
       assert.equal(
         NIGHT_PATTERNS.filter((id) => c.owned.includes(id)).length,
-        16,
+        8,
+      );
+      assert.equal(
+        CHAPTER2_DREAM_PATTERNS.filter((id) => c.owned.includes(id)).length,
+        8,
       );
       for (const id of NIGHT_REALMS) {
         if (!c.defeated.includes(id)) c = claim(win(c, id, `first-${id}`));
       }
       assert.equal(
         NIGHT_PATTERNS.filter((id) => c.owned.includes(id)).length,
-        20,
+        10,
+      );
+      assert.equal(
+        CHAPTER2_DREAM_PATTERNS.filter((id) => c.owned.includes(id)).length,
+        10,
       );
       for (const id of NIGHT_REALMS) {
         assert.equal(isOpen(c, id), true);
-        c = win(c, id, `rematch-${id}`);
-        assert.equal(islandCardCount(c, id), 3);
+        c = claim(win(c, id, `rematch-${id}`));
+        c = win(c, id, `finale-${id}`);
+        assert.equal(islandCardCount(c, id), 4);
         assert.equal(c.pending.length, 0);
-        const duplicate = win(c, id, `rematch-${id}`);
+        const duplicate = win(c, id, `finale-${id}`);
         assert.equal(duplicate, c);
       }
       assert.equal(
         NIGHT_PATTERNS.filter((id) => c.owned.includes(id)).length,
         30,
       );
+      assert.equal(
+        DREAM_PATTERNS.filter((id) => c.owned.includes(id)).length,
+        10,
+      );
     }
   }
 });
 
-test("every night island has its own three-card reward and choice survives reload", () => {
+test("every night island has its own reward pool and choice survives reload", () => {
   assert.equal(NIGHT_PATTERNS.length, 30);
+  assert.equal(CHAPTER2_DREAM_PATTERNS.length, 10);
   for (const id of NIGHT_REALMS) {
     assert.equal(NIGHT_REWARDS[id].length, 3);
     for (const card of NIGHT_REWARDS[id]) assert.equal(regionOf(card), id);
-    for (const choice of [0, 1]) {
+    for (const choice of [0, 1, 2]) {
       let c = win(newCampaign(), id, "win");
       assert.ok(c.owned.includes(id));
-      assert.equal(c.pending[0]!.cards!.length, 2);
+      assert.equal(c.pending[0]!.cards!.length, 3);
+      assert.ok(
+        c.pending[0]!.cards!.some((card) => CHAPTER2_DREAM_PATTERNS.includes(card)),
+      );
       c = parseCampaign(JSON.parse(JSON.stringify(c)));
       c = claim(c, choice);
       assert.equal(islandCardCount(c, id), 2);
-      c = win(c, id, "rematch");
+      c = claim(win(c, id, "rematch"));
       assert.equal(islandCardCount(c, id), 3);
+      c = win(c, id, "finale");
+      assert.equal(islandCardCount(c, id), 4);
       assert.equal(c.pending.length, 0);
     }
   }
@@ -205,7 +226,9 @@ test("night draws and fragments give only gold from the owned night collection",
     assert.equal(c.pending[0]?.gold, true);
     assert.ok(
       c.pending[0]?.cards?.every(
-        (id) => owned.includes(id) && NIGHT_PATTERNS.includes(id),
+        (id) =>
+          owned.includes(id) &&
+          (NIGHT_PATTERNS.includes(id) || CHAPTER2_DREAM_PATTERNS.includes(id)),
       ),
     );
     c = claim(c);

@@ -1,6 +1,8 @@
 import {
+  DREAM_CARDS,
   EXPANSION,
   NIGHT_CARDS,
+  type DreamId,
   type ExpansionId,
   type NightId,
   type Ability,
@@ -66,10 +68,23 @@ export type CardId =
   | "kitten"
   | "butterfly"
   | ExpansionId
-  | NightId;
+  | NightId
+  | DreamId;
 export type CreatureId = Exclude<
   CardId,
-  "apple" | "snowflake" | "cake" | "mirror" | "piorko"
+  | "apple"
+  | "snowflake"
+  | "cake"
+  | "mirror"
+  | "piorko"
+  | "lodek"
+  | "banka"
+  | "most"
+  | "zyczko"
+  | "kakao"
+  | "wicher"
+  | "latarnia"
+  | "kolysanka"
 >;
 export interface Creature {
   card: CreatureId;
@@ -268,8 +283,9 @@ export const CARDS: Record<CardId, { cost: number; power?: number }> = {
   butterfly: { cost: 3, power: 4 },
   ...EXPANSION,
   ...NIGHT_CARDS,
+  ...DREAM_CARDS,
 };
-/** Engine-ready cards and tokens for P4.1. Collection registration is P5.1. */
+/** Tokens created during a duel. Collectible dream cards live in CARDS. */
 export const EXTRA_CARDS = {
   lodek: { cost: 2 },
   banka: { cost: 2 },
@@ -316,13 +332,20 @@ export function ability(id: CardId): Ability {
   if (id === "chicken") return "grow";
   return "plain";
 }
-/** Registered spells only, so island gifts stay renderable until P5.1. */
 const SPELL_POOL: readonly string[] = [
   "apple",
   "snowflake",
   "cake",
   "mirror",
   "piorko",
+  "banka",
+  "most",
+  "lodek",
+  "zyczko",
+  "kakao",
+  "wicher",
+  "latarnia",
+  "kolysanka",
 ];
 const CHEAP_SPELL_POOL: readonly string[] = SPELL_POOL.filter(
   (id) => cardStats(id).cost >= 1 && cardStats(id).cost <= 2,
@@ -459,11 +482,11 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "mimi",
       "mimi",
       "honeycake",
-      "honeycake",
+      "biedronka",
+      "biedronka",
+      "chomik",
       "butterfly",
-      "butterfly",
-      "breeze",
-      "apple",
+      "banka",
       "cake",
       "snowflake",
     ],
@@ -477,7 +500,7 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "swietlik",
       "swietlik",
       "cma",
-      "hatchling",
+      "latarnia",
       "iskierka",
       "iskierka",
       "volcano",
@@ -493,15 +516,15 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "promyk",
       "promyk",
       "kret",
-      "kret",
+      "jelonek",
       "owl",
       "comet",
-      "comet",
       "luna",
       "luna",
+      "lodek",
       "snowflake",
       "mirror",
-      "mirror",
+      "kolysanka",
     ],
     wydra: [
       "wydra",
@@ -513,9 +536,9 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "dolphin",
       "dolphin",
       "piko",
-      "piko",
+      "lisek",
       "nori",
-      "nori",
+      "most",
       "coral",
       "gruszka",
       "frog",
@@ -531,11 +554,11 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "swietlik",
       "latarenka",
       "bubu",
-      "bubu",
-      "honeycake",
+      "myszka",
+      "myszka",
       "honeycake",
       "nori",
-      "acorn",
+      "plaszczka",
       "apple",
       "cake",
     ],
@@ -549,9 +572,9 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "swietlik",
       "kitten",
       "beehive",
-      "beehive",
+      "zolwik",
       "aurora",
-      "aurora",
+      "banka",
       "panda",
       "panda",
       "cake",
@@ -569,10 +592,10 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "starlight",
       "owl",
       "owl",
-      "book",
+      "sowka",
       "apple",
       "snowflake",
-      "cake",
+      "zyczko",
       "mirror",
     ],
     labedz: [
@@ -588,7 +611,7 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "dolphin",
       "coral",
       "coral",
-      "butterfly",
+      "wicher",
       "mirror",
       "mirror",
       "snowflake",
@@ -607,7 +630,7 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "kite",
       "yuki",
       "yuki",
-      "icefox",
+      "balwanek",
       "bear",
       "snowflake",
     ],
@@ -619,14 +642,14 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
       "senek",
       "senek",
       "luna",
-      "luna",
+      "jelonek",
       "lunetka",
       "salamandra",
       "borsuk",
       "labedz",
-      "rosiczka",
+      "kakao",
       "swietlik",
-      "cake",
+      "kolysanka",
       "snowflake",
     ],
   };
@@ -634,17 +657,29 @@ const CHAPTER_TWO_DECKS: Record<(typeof NIGHT_IDS)[number], readonly CardId[]> =
 export function opponentDeck(opponent: OpponentId): CardId[] {
   if (Object.hasOwn(CHAPTER_TWO_DECKS, opponent))
     return [...CHAPTER_TWO_DECKS[opponent as (typeof NIGHT_IDS)[number]]];
-  if (opponent === "mimi") return [...STARTER_DECK];
+  if (opponent === "mimi")
+    return [...STARTER_DECK.slice(0, 14), "banka", "biedronka"];
   if (opponent === "luna")
-    return [...STARTER_DECK.slice(0, 12), "luna", "cloud", "honeybee", "ember"];
+    return [
+      ...STARTER_DECK.slice(0, 11),
+      "luna",
+      "cloud",
+      "honeybee",
+      "kolysanka",
+      "feniks",
+    ];
   const regional = (Object.keys(EXPANSION) as ExpansionId[]).filter(
     (id) => EXPANSION[id].source === opponent,
   );
+  const dream = (Object.keys(DREAM_CARDS) as DreamId[]).filter(
+    (id) => DREAM_CARDS[id].source === opponent,
+  );
   if (!regional.length) return [...STARTER_DECK];
+  const extras = [...dream, ...regional].slice(0, 5);
   return [
     ...STARTER_DECK.slice(0, 11),
-    ...regional.slice(0, 5),
-    ...STARTER_DECK.slice(11 + regional.slice(0, 5).length),
+    ...extras,
+    ...STARTER_DECK.slice(11 + extras.length),
   ];
 }
 export function createDuel(

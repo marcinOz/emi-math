@@ -3,7 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { cardArt, opponentArt } from '../src/dreambound/art.ts';
-import { EXPANSION, NIGHT_CARDS } from '../src/dreambound/catalog.ts';
+import { DREAM_CARDS, EXPANSION, NIGHT_CARDS, TOKEN_CARDS } from '../src/dreambound/catalog.ts';
 import { CARDS, OPPONENT_IDS, type CardId } from '../src/dreambound/engine.ts';
 
 const P42_NEW_ART_IDS = [
@@ -45,12 +45,15 @@ function webpDimensions(buf: Buffer): [number, number] {
 }
 
 test('all cards and opponents use their intended art at both base paths', () => {
-  const standalone = [...Object.keys(NIGHT_CARDS), ...Object.keys(EXPANSION), 'mimi', 'cupcake', 'kitten', 'butterfly'];
+  const standalone = [...Object.keys(NIGHT_CARDS), ...Object.keys(EXPANSION), ...Object.keys(DREAM_CARDS), 'mimi', 'cupcake', 'kitten', 'butterfly'];
   const legacy = ['bee', 'chicken', 'rabbit', 'frog', 'dragon', 'panda', 'fox', 'bear', 'apple', 'snowflake', 'cake', 'mirror'];
-  assert.equal(standalone.length, 66);
+  assert.equal(standalone.length, 84);
+  assert.equal(Object.keys(CARDS).length, 96);
   assert.deepEqual(new Set(Object.keys(CARDS)), new Set([...legacy, ...standalone]));
   for (const base of ['/', '/emi-math/']) {
     for (const id of standalone) assert.equal(cardArt(id as CardId, base), `${base}dreambound/${id}.webp`);
+    for (const id of [...Object.keys(TOKEN_CARDS), 'biedronka-gold'])
+      assert.equal(cardArt(id, base), `${base}dreambound/${id}.webp`);
     for (const id of legacy) assert.equal(cardArt(id as CardId, base), null);
     for (const id of OPPONENT_IDS) assert.equal(opponentArt(id, base), `${base}dreambound/${id}-portrait.webp`);
   }

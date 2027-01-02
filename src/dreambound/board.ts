@@ -1,5 +1,5 @@
 import { cardArt as cardArtUrl, opponentArt, spellAtlasSize } from "./art.ts";
-import { EXPANSION, NIGHT_CARDS } from "./catalog.ts";
+import { DREAM_CARDS, EXPANSION, NIGHT_CARDS } from "./catalog.ts";
 import { listenButton } from "./listen-ui.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import "./board.css";
@@ -54,7 +54,7 @@ import {
   isMuted,
 } from "./narration";
 
-const catalog = { ...EXPANSION, ...NIGHT_CARDS };
+const catalog = { ...EXPANSION, ...NIGHT_CARDS, ...DREAM_CARDS };
 const names: Record<CardId, string> = {
   bee: "Pszczoła",
   chicken: "Kurczak",
