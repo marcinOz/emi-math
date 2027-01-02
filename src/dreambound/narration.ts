@@ -1,7 +1,7 @@
-import { nightLines, nightCues } from "./night-lines.ts";
+import { nightLines, nightCues, twistLines } from "./night-lines.ts";
 import { lessons } from "./lessons";
-import { CARDS, type CardId } from "./engine";
-import { newLines } from "./card-lines.ts";
+import { isKnownCard, type CardId } from "./engine";
+import { extraLines, newLines } from "./card-lines.ts";
 
 const descriptions = {
   ...newLines,
@@ -10,12 +10,12 @@ const descriptions = {
   chicken:
     "Kurczak. Kosztuje jeden kryształek i ma jeden punkt mocy. Po każdym liczeniu punktów jego moc rośnie o jeden.",
   rabbit: "Królik. Kosztuje dwa kryształki many i ma trzy punkty mocy.",
-  frog: "Żaba. Dwa kryształki, dwa punkty mocy. Raz na turę może skoczyć na wolne miejsce przy sąsiednim źródle.",
+  frog: "Żaba. Dwa kryształki, dwa punkty mocy. Raz na turę może skoczyć na wolne miejsce przy sąsiednim źródłe.",
   dragon:
     "Smok. Kosztuje dwa kryształki. Ma dwa punkty mocy. Przy pięciu i dziesięciu punktach mocy zmienia wygląd.",
   panda:
     "Panda. Trzy kryształki, cztery punkty mocy. Jej tarcza zatrzymuje pierwszą Śnieżynkę.",
-  fox: "Lis. Trzy kryształki, dwa punkty mocy. Gdy wchodzi, dodaje po jednym punkcie mocy twoim pozostałym przyjaciołom przy tym źródle.",
+  fox: "Lis. Trzy kryształki, dwa punkty mocy. Gdy wchodzi, dodaje po jednym punkcie mocy twoim pozostałym przyjaciołom przy tym źródłe.",
   bear: "Niedźwiedź. Kosztuje cztery kryształki many i ma aż sześć punktów mocy!",
   apple:
     "Jabłko. Za jeden kryształek many dodaje dwa punkty mocy twojemu przyjacielowi.",
@@ -25,6 +25,8 @@ const descriptions = {
 } satisfies Partial<Record<CardId | "moon", string>>;
 export const lines: Record<string, string> = {
   ...descriptions,
+  ...extraLines,
+  ...twistLines,
   ...nightCues,
   ...{
     star: "Gwiazda. Po każdej stronie mogą tu stać trzy stworzenia. Dodaj ich moc.",
@@ -70,7 +72,7 @@ export function stopVoice() {
   updateButtons();
 }
 export function speak(id: string) {
-  if (Object.hasOwn(CARDS, id) && active === id) {
+  if (isKnownCard(id) && active === id) {
     stopVoice();
     return;
   }
