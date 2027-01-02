@@ -34,11 +34,13 @@ async function setup(page, patch) {
   }, patch);
 }
 
-async function startVfxRecorder(page) {
-  await page.evaluate(() => {
+async function startVfxRecorder(page, targets = {}) {
+  await page.evaluate((targets) => {
     window.__vfxObs?.disconnect();
-    const rec = { cues: [], seen: {} };
+    const rec = { cues: [], seen: {}, alignments: {} };
     window.__vfxRec = rec;
+    const centerOf = (rect) => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const record = () => {
       const dom = document.querySelector(".db-fx-dom");
       if (dom?.dataset.vfxCue && !rec.cues.includes(dom.dataset.vfxCue)) {
@@ -57,7 +59,52 @@ async function startVfxRecorder(page) {
         ".db-fx-pop--buff",
         ".db-spark",
       ]) {
-        if (document.querySelector(sel) && !rec.seen[sel]) rec.seen[sel] = true;
+        const el = document.querySelector(sel);
+        if (el && !rec.seen[sel]) rec.seen[sel] = true;
+      }
+
+      const ghost = document.querySelector("[data-testid='vfx-creature-move']");
+      if (ghost && targets.jumpTo && rec.alignments.jumpTo === undefined) {
+        const dest = document.querySelector(targets.jumpTo)?.getBoundingClientRect();
+        if (dest) {
+          rec.alignments.jumpTo = dist(
+            { x: parseFloat(ghost.style.left), y: parseFloat(ghost.style.top) },
+            { x: dest.left, y: dest.top },
+          );
+          rec.alignments.jumpSize = Math.hypot(
+            ghost.getBoundingClientRect().width - dest.width,
+            ghost.getBoundingClientRect().height - dest.height,
+          );
+        }
+      }
+
+      const ring = document.querySelector(".db-fx-wave--gold, .db-fx-wave--boost");
+      if (ring && targets.boostOrigin && rec.alignments.boostOrigin === undefined) {
+        const origin = document.querySelector(targets.boostOrigin)?.getBoundingClientRect();
+        if (origin) rec.alignments.boostOrigin = dist(centerOf(ring.getBoundingClientRect()), centerOf(origin));
+      }
+
+      const spark = document.querySelector("[data-testid='vfx-spark-orb']");
+      if (spark && targets.sparkLane && rec.alignments.sparkLane === undefined) {
+        const lane = document.querySelector(targets.sparkLane)?.getBoundingClientRect();
+        if (lane) {
+          const sparkBox = spark.getBoundingClientRect();
+          rec.alignments.sparkLane = Math.abs(centerOf(sparkBox).x - centerOf(lane).x);
+          rec.alignments.sparkInsideLane =
+            sparkBox.top >= lane.top - 24 && sparkBox.bottom <= lane.bottom + 24;
+        }
+      }
+
+      const swirl = document.querySelector("[data-testid='vfx-evolve']");
+      if (swirl && targets.evolveTarget && rec.alignments.evolveTarget === undefined) {
+        const slot = document.querySelector(targets.evolveTarget)?.getBoundingClientRect();
+        if (slot) rec.alignments.evolveTarget = dist(centerOf(swirl.getBoundingClientRect()), centerOf(slot));
+      }
+
+      const crystal = document.querySelector("[data-testid='vfx-score-crystal']");
+      if (crystal && targets.scoreFrom && rec.alignments.scoreFrom === undefined) {
+        const lane = document.querySelector(targets.scoreFrom)?.getBoundingClientRect();
+        if (lane) rec.alignments.scoreFrom = dist(centerOf(crystal.getBoundingClientRect()), centerOf(lane));
       }
     };
     record();
@@ -69,7 +116,7 @@ async function startVfxRecorder(page) {
       attributeFilter: ["data-vfx-cue"],
     });
     window.__vfxObs = obs;
-  });
+  }, targets);
 }
 
 async function readVfxRecorder(page) {
@@ -101,7 +148,15 @@ try {
     energy: 4,
     emiLanes: [[{ card: "frog", power: 2, shield: false, moved: false, instanceId: 1 }], [], []],
   });
-  await startVfxRecorder(page);
+  const layersOk = await page.evaluate(() => {
+    const boardApp = document.querySelector(".db-board-app");
+    const main = boardApp?.querySelector(":scope > .db-app");
+    const canvas = boardApp?.querySelector(":scope > .db-fx-canvas");
+    const dom = boardApp?.querySelector(":scope > .db-fx-dom");
+    return Boolean(main && canvas && dom);
+  });
+  assert.equal(layersOk, true, "VFX canvas and DOM layers must stay siblings of the centered .db-app stage");
+  await startVfxRecorder(page, { jumpTo: '[data-testid="slot-emi-1-0"]' });
   await page.locator('[data-testid="slot-emi-0-0"]').click();
   await page.locator("[data-modal-move]").click();
   await page.locator('[data-to-lane="1"]').click();
@@ -118,6 +173,10 @@ try {
     jumpRec.cues.includes("creature-move") || jumpRec.seen["[data-testid='vfx-creature-move']"],
     `Frog jump must play FLIP move VFX: ${JSON.stringify(jumpRec)}`,
   );
+  assert(
+    jumpRec.alignments.jumpTo < 3,
+    `Jump ghost must land on the destination slot in the centered stage: ${JSON.stringify(jumpRec.alignments)}`,
+  );
   assert.equal(await page.evaluate(() => window.testState.players.emi.lanes[0].length), 0);
 
   // 2. Fox entry sends a golden boost ring to neighbours.
@@ -126,7 +185,7 @@ try {
     hand: ["fox"],
     emiLanes: [[{ card: "rabbit", power: 3, shield: false, moved: false, instanceId: 1 }], [], []],
   });
-  await startVfxRecorder(page);
+  await startVfxRecorder(page, { boostOrigin: '[data-testid="slot-emi-0-1"]' });
   await page.locator('[data-testid="card-0"]').click();
   await page.locator('[data-testid="slot-emi-0-1"]').click();
   await page.waitForFunction(() => window.testState.players.emi.lanes[0][0]?.power === 4);
@@ -144,6 +203,10 @@ try {
   assert(
     boostRec.seen[".db-fx-pop--buff"] || boostRec.seen[".db-fx-wave--gold"] || boostRec.seen[".db-fx-wave--boost"],
     "Boosted neighbour must show a +1 power pop or golden ring",
+  );
+  assert(
+    boostRec.alignments.boostOrigin < 24,
+    `Golden boost ring must sit on the fox slot: ${JSON.stringify(boostRec.alignments)}`,
   );
 
   // 3. Cake still lands sweet stars / buffs.
@@ -174,7 +237,7 @@ try {
     hand: ["swietlik", "cma"],
     sparks: { emi: [false, false, false], mimi: [false, false, false] },
   });
-  await startVfxRecorder(page);
+  await startVfxRecorder(page, { sparkLane: '[data-testid="lane-emi-0"]' });
   await page.locator('[data-testid="card-0"]').click();
   await page.locator('[data-testid="slot-emi-0-0"]').click();
   await page.waitForFunction(() => window.testState.sparks?.emi?.[0] === true);
@@ -189,6 +252,12 @@ try {
     sparkCreateRec.cues.includes("spark-orb:create") || sparkCreateRec.seen["[data-testid='vfx-spark-orb']"] || sparkCreateRec.seen[".db-spark"],
     `Firefly must create a living spark: ${JSON.stringify(sparkCreateRec)}`,
   );
+  if (sparkCreateRec.alignments.sparkLane !== undefined) {
+    assert(
+      sparkCreateRec.alignments.sparkLane < 24 && sparkCreateRec.alignments.sparkInsideLane,
+      `Spark orb must appear on the firefly lane: ${JSON.stringify(sparkCreateRec.alignments)}`,
+    );
+  }
   await startVfxRecorder(page);
   await page.locator('[data-testid="card-0"]').click();
   await page.locator('[data-testid="slot-emi-0-1"]').click();
@@ -205,7 +274,7 @@ try {
     hand: ["apple"],
     emiLanes: [[{ card: "dragon", power: 4, shield: false, moved: false, instanceId: 1 }], [], []],
   });
-  await startVfxRecorder(page);
+  await startVfxRecorder(page, { evolveTarget: '[data-testid="slot-emi-0-0"]' });
   await page.locator('[data-testid="card-0"]').click();
   await page.locator('[data-testid="slot-emi-0-0"]').click();
   await page.waitForFunction(() => window.testState.players.emi.lanes[0][0]?.power === 6);
@@ -220,6 +289,10 @@ try {
     evolveRec.cues.includes("evolve") || evolveRec.seen["[data-testid='vfx-evolve']"],
     `Dragon must play evolve VFX at 5 power: ${JSON.stringify(evolveRec)}`,
   );
+  assert(
+    evolveRec.alignments.evolveTarget < 8,
+    `Evolve swirl must sit on the dragon slot: ${JSON.stringify(evolveRec.alignments)}`,
+  );
 
   // 6. Scoring sends crystals from won lanes to the score counter before the recap.
   await setup(page, {
@@ -229,7 +302,7 @@ try {
     emiLanes: [[{ card: "chicken", power: 3, shield: false, moved: false, instanceId: 1 }], [], []],
     mimiLanes: [[{ card: "bee", power: 1, shield: false, moved: false, instanceId: 2 }], [], []],
   });
-  await startVfxRecorder(page);
+  await startVfxRecorder(page, { scoreFrom: '[data-testid="lane-emi-0"]' });
   await page.locator('[data-testid="end-turn"]').click();
   await page.waitForFunction(() => window.testState.scores.emi >= 1);
   await page.waitForFunction(() =>
@@ -242,6 +315,10 @@ try {
   assert(
     scoreRec.cues.includes("score-crystal") || scoreRec.seen["[data-testid='vfx-score-crystal']"],
     `Scoring must fly crystals to the score: ${JSON.stringify(scoreRec)}`,
+  );
+  assert(
+    scoreRec.alignments.scoreFrom < 36,
+    `Scoring crystal must launch from the winning lane: ${JSON.stringify(scoreRec.alignments)}`,
   );
   await page.locator('[data-testid="score-recap"]').waitFor();
 
