@@ -768,3 +768,164 @@
     gap: 12px;
   }
 }
+
+/* One-click magic deck presets in the deck editor. */
+.dream-presets {
+  margin: 14px auto 18px;
+  padding: 14px;
+  border: 1px solid #e6c68a88;
+  border-radius: 20px;
+  background: linear-gradient(155deg, #2d234ad9, #1b1734d9);
+  box-shadow: inset 0 1px #ffffff26;
+}
+.dream-presets__head {
+  margin-bottom: 10px;
+}
+.dream-presets__head h2 {
+  margin: 0;
+  color: #ffe6af;
+  font: 800 20px "Baloo 2", Nunito, sans-serif;
+}
+.dream-presets__head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #f0dff5;
+}
+.dream-presets__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.dream-preset {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid #fff6;
+  border-radius: 16px;
+  text-align: left;
+  color: #2f2040;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #1f173580, inset 0 1px #fff9;
+  transition: transform 0.12s ease;
+}
+.dream-preset:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1f173580;
+}
+.dream-preset:focus-visible {
+  outline: 3px solid #ffe9ad;
+  outline-offset: 2px;
+}
+.dream-preset[aria-pressed="true"] {
+  border-color: #fff6d1;
+  box-shadow:
+    0 0 0 3px #ffe08a,
+    0 4px 0 #1f173580,
+    inset 0 1px #fffc;
+}
+.dream-preset__icon {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #ffffff7a;
+  font-size: 20px;
+  line-height: 1;
+}
+.dream-preset__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dream-preset__text strong {
+  font-size: 14px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+.dream-preset__text small {
+  font-size: 11px;
+  line-height: 1.15;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.dream-preset--sparks {
+  background: linear-gradient(135deg, #ffe7a3, #f6b65e);
+  border-color: #ffe39a;
+}
+.dream-preset--shields {
+  background: linear-gradient(135deg, #fff5cf, #e8c76f);
+  border-color: #ffeaad;
+}
+.dream-preset--magic {
+  background: linear-gradient(135deg, #e7d4ff, #b898f2);
+  border-color: #dfd0ff;
+}
+.dream-preset--fresh {
+  background: linear-gradient(135deg, #c8f5df, #7fd4b3);
+  border-color: #baf0d6;
+}
+.dream-presets__preview {
+  margin-top: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #ffe08a99;
+  border-radius: 14px;
+  background: #20183dcc;
+  color: #fff3d6;
+  text-align: left;
+}
+.dream-presets__preview p {
+  margin: 0;
+  flex: 1 1 260px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.dream-presets__undo {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #e6c68a;
+  border-radius: 12px;
+  background: #3d2f63;
+  color: #ffe8b5;
+  font: 800 13px Nunito, sans-serif;
+  cursor: pointer;
+}
+.dream-presets__undo:focus-visible {
+  outline: 3px solid #ffe9ad;
+  outline-offset: 2px;
+}
+.dream-collection__card--preview-new {
+  outline: 3px solid #9ff0c8;
+  outline-offset: 2px;
+}
+.dream-deck-list .dream-deck-list__added span {
+  color: #b7ffd9;
+  font-weight: 800;
+}
+@media (max-width: 860px) {
+  .dream-presets__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .dream-presets__grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dream-preset {
+    transition: none;
+  }
+  .dream-preset:active {
+    transform: none;
+  }
+}

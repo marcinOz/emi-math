@@ -1,3 +1,8 @@
+import {
+  DECK_PRESETS,
+  buildPresetDeck,
+  type DeckPresetId,
+} from "./deck-presets.ts";
 import { FIRST_REALMS } from "./campaign.ts";
 import { resultNoticeText, resultReward } from "./reward-flow.ts";
 import { cardArt, opponentArt, spellAtlasSize } from "./art.ts";
@@ -133,6 +138,8 @@ export function createDreamboundPlay(
     `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
   let selectedOpponent: OpponentId = "mimi";
   let deckError = false;
+  let activePreset: DeckPresetId | null = null;
+  let presetDiff: { added: CardId[]; removed: CardId[] } | null = null;
   let difficulty: Difficulty = "easy";
   try {
     const saved = localStorage.getItem("dreambound:difficulty");
@@ -293,6 +300,8 @@ export function createDreamboundPlay(
     root.querySelector<HTMLButtonElement>('[data-dream="deck"]')!.onclick =
       () => {
         draft = [...deck];
+        activePreset = null;
+        presetDiff = null;
         collection(true);
       };
     root.querySelector<HTMLButtonElement>('[data-dream="tutorial"]')!.onclick =
@@ -431,6 +440,8 @@ export function createDreamboundPlay(
           campaign = next;
           rewardView = null;
           draft = [...deck];
+          activePreset = null;
+          presetDiff = null;
           type = "all";
           mana = "all";
           deckError = false;
@@ -594,9 +605,31 @@ export function createDreamboundPlay(
     root.querySelector<HTMLButtonElement>('[data-dream="edit"]')!.onclick =
       () => {
         draft = [...deck];
+        activePreset = null;
+        presetDiff = null;
         collection(true, true);
       };
     root.querySelector<HTMLButtonElement>('[data-dream="back"]')!.onclick = map;
+  }
+  function diffDecks(
+    before: readonly CardId[],
+    after: readonly CardId[],
+  ): { added: CardId[]; removed: CardId[] } {
+    const countMap = (list: readonly CardId[]) => {
+      const m = new Map<CardId, number>();
+      for (const id of list) m.set(id, (m.get(id) ?? 0) + 1);
+      return m;
+    };
+    const b = countMap(before);
+    const a = countMap(after);
+    const added: CardId[] = [];
+    const removed: CardId[] = [];
+    for (const id of ids) {
+      const delta = (a.get(id) ?? 0) - (b.get(id) ?? 0);
+      for (let i = 0; i < delta; i++) added.push(id);
+      for (let i = 0; i > delta; i--) removed.push(id);
+    }
+    return { added, removed };
   }
   function collection(edit: boolean, fromDuels = false) {
     const scrollTop = root.scrollTop;
@@ -611,15 +644,51 @@ export function createDreamboundPlay(
         (mana === "all" || CARDS[id].cost === Number(mana)),
     );
     const problems = deckProblems(draft);
+    const activeMeta = activePreset
+      ? DECK_PRESETS.find((preset) => preset.id === activePreset) ?? null
+      : null;
+    const presetBar = edit
+      ? `<section class="dream-presets" aria-label="Magiczne talie">
+          <div class="dream-presets__head">
+            <h2>Magiczne talie</h2>
+            <p>Dotknij stylu, aby zobaczyć podgląd przed zapisaniem.</p>
+          </div>
+          <div class="dream-presets__grid">
+            ${DECK_PRESETS.map(
+              (preset) =>
+                `<button type="button" class="dream-preset dream-preset--${preset.id}" data-preset="${preset.id}" aria-pressed="${activePreset === preset.id}">
+                  <span class="dream-preset__icon" aria-hidden="true">${preset.icon}</span>
+                  <span class="dream-preset__text">
+                    <strong>${preset.label}</strong>
+                    <small>${preset.shortHint}</small>
+                  </span>
+                </button>`,
+            ).join("")}
+          </div>
+          ${
+            activeMeta
+              ? `<div class="dream-presets__preview" role="status">
+                  <p><strong>Podgląd: ${activeMeta.label}</strong> · ${
+                    presetDiff && presetDiff.added.length
+                      ? `Nowe (${presetDiff.added.length}): ${presetDiff.added.map((id) => names[id]).join(", ")}.`
+                      : "Talia już pasuje do tego stylu."
+                  } Kliknij „Zapisz talię”, aby zachować.</p>
+                  <button type="button" class="dream-presets__undo" data-preset-undo>Cofnij podgląd</button>
+                </div>`
+              : ""
+          }
+        </section>`
+      : "";
+    const addedSet = new Set(presetDiff?.added ?? []);
     root.innerHTML = shell(
       edit ? "Moja talia" : "Atlas kart",
-      `${deckError ? `<p role="alert">Nie udało się zapisać talii. Sprawdź miejsce na zapis i spróbuj ponownie.</p>` : ""}<p class="dream-menu__subtitle">${edit ? `Ułóż 16 kart · ${draft.length}/16` : `Wzory: ${campaign.owned.length}/${ids.length} · Złote: ${campaign.golden.length}/${ids.length}`}</p><div class="dream-filters"><label>Rodzaj <select data-filter="type"><option value="all">Wszystkie</option><option value="creature">Stworzenia</option><option value="spell">Zaklęcia</option></select></label><label>Mana <select data-filter="mana"><option value="all">Każda</option>${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label></div>${edit ? `<div class="dream-chart" aria-label="Liczba kart według kosztu many">${[1, 2, 3, 4].map((n) => `<span>${n} ✦ <b>${draft.filter((id) => CARDS[id].cost === n).length}</b></span>`).join("")}</div>` : ""}<div class="dream-collection-layout ${edit ? "dream-collection-layout--edit" : ""}"><div class="dream-collection">${visible.map((id) => (!campaign.owned.includes(id) ? `<button class="dream-collection__card dream-locked" data-inspect-locked="${id}" aria-label="Nieodkryta karta, źródło: ${regionOf(id) ? names[regionOf(id)!] : names.mimi}">${image(id)}<strong>Nieodkryta</strong><small>Kraina: ${regionOf(id) ? names[regionOf(id)!] : names.mimi}</small></button>` : `<article class="dream-collection__card ${campaign.golden.includes(id) ? "dream-golden" : ""}"><button class="dream-collection__inspect" data-inspect="${id}" aria-label="Obejrzyj kartę ${names[id]}">${image(id)}<strong>${names[id]}${campaign.newCards.includes(id) ? " · Nowa" : ""}${campaign.golden.includes(id) ? " ✨ Złota" : ""}</strong><small class="${CARDS[id].power === undefined ? "dream-spell-stat" : ""}">◆ Mana ${CARDS[id].cost} ${CARDS[id].power !== undefined ? `· ★ Moc ${CARDS[id].power}` : "· Zaklęcie"}</small><small>W talii: ${counts(id)}/2</small></button>${edit ? `<div class="dream-collection__controls"><button data-remove="${id}" ${counts(id) === 0 ? "disabled" : ""} aria-label="Usuń ${names[id]}">−</button><button data-add="${id}" ${counts(id) >= 2 || draft.length >= 16 ? "disabled" : ""} aria-label="Dodaj ${names[id]}">+</button></div>` : ""}</article>`)).join("")}</div>${
+      `${deckError ? `<p role="alert">Nie udało się zapisać talii. Sprawdź miejsce na zapis i spróbuj ponownie.</p>` : ""}<p class="dream-menu__subtitle">${edit ? `Ułóż 16 kart · ${draft.length}/16` : `Wzory: ${campaign.owned.length}/${ids.length} · Złote: ${campaign.golden.length}/${ids.length}`}</p>${presetBar}<div class="dream-filters"><label>Rodzaj <select data-filter="type"><option value="all">Wszystkie</option><option value="creature">Stworzenia</option><option value="spell">Zaklęcia</option></select></label><label>Mana <select data-filter="mana"><option value="all">Każda</option>${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label></div>${edit ? `<div class="dream-chart" aria-label="Liczba kart według kosztu many">${[1, 2, 3, 4].map((n) => `<span>${n} ✦ <b>${draft.filter((id) => CARDS[id].cost === n).length}</b></span>`).join("")}</div>` : ""}<div class="dream-collection-layout ${edit ? "dream-collection-layout--edit" : ""}"><div class="dream-collection">${visible.map((id) => (!campaign.owned.includes(id) ? `<button class="dream-collection__card dream-locked" data-inspect-locked="${id}" aria-label="Nieodkryta karta, źródło: ${regionOf(id) ? names[regionOf(id)!] : names.mimi}">${image(id)}<strong>Nieodkryta</strong><small>Kraina: ${regionOf(id) ? names[regionOf(id)!] : names.mimi}</small></button>` : `<article class="dream-collection__card ${campaign.golden.includes(id) ? "dream-golden" : ""}${edit && activePreset && addedSet.has(id) ? " dream-collection__card--preview-new" : ""}"><button class="dream-collection__inspect" data-inspect="${id}" aria-label="Obejrzyj kartę ${names[id]}">${image(id)}<strong>${names[id]}${campaign.newCards.includes(id) ? " · Nowa" : ""}${campaign.golden.includes(id) ? " ✨ Złota" : ""}</strong><small class="${CARDS[id].power === undefined ? "dream-spell-stat" : ""}">◆ Mana ${CARDS[id].cost} ${CARDS[id].power !== undefined ? `· ★ Moc ${CARDS[id].power}` : "· Zaklęcie"}</small><small>W talii: ${counts(id)}/2</small></button>${edit ? `<div class="dream-collection__controls"><button data-remove="${id}" ${counts(id) === 0 ? "disabled" : ""} aria-label="Usuń ${names[id]}">−</button><button data-add="${id}" ${counts(id) >= 2 || draft.length >= 16 ? "disabled" : ""} aria-label="Dodaj ${names[id]}">+</button></div>` : ""}</article>`)).join("")}</div>${
         edit
           ? `<aside class="dream-deck-list"><h2>Twoja talia</h2><p>${draft.length} / 16 kart</p>${ids
               .filter((id) => counts(id))
               .map(
                 (id) =>
-                  `<div><span>${names[id]}</span><b>✦ ${CARDS[id].cost} · ${counts(id)}×</b></div>`,
+                  `<div${activePreset && addedSet.has(id) ? ' class="dream-deck-list__added"' : ""}><span>${names[id]}</span><b>✦ ${CARDS[id].cost} · ${counts(id)}×</b></div>`,
               )
               .join("")}</aside>`
           : ""
@@ -673,6 +742,8 @@ export function createDreamboundPlay(
       (button) =>
         (button.onclick = () => {
           draft.push(button.dataset["add"] as CardId);
+          activePreset = null;
+          presetDiff = null;
           collection(edit, fromDuels);
         }),
     );
@@ -680,15 +751,40 @@ export function createDreamboundPlay(
       (button) =>
         (button.onclick = () => {
           draft.splice(draft.indexOf(button.dataset["remove"] as CardId), 1);
+          activePreset = null;
+          presetDiff = null;
           collection(edit, fromDuels);
         }),
     );
     if (edit) {
+      root.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach(
+        (button) => {
+          button.onclick = () => {
+            const presetId = button.dataset["preset"] as DeckPresetId;
+            const next = buildPresetDeck(presetId, campaign.owned, draft);
+            activePreset = presetId;
+            presetDiff = diffDecks(deck, next);
+            draft = next;
+            deckError = false;
+            collection(true, fromDuels);
+          };
+        },
+      );
+      root
+        .querySelector<HTMLButtonElement>("[data-preset-undo]")
+        ?.addEventListener("click", () => {
+          draft = [...deck];
+          activePreset = null;
+          presetDiff = null;
+          collection(true, fromDuels);
+        });
       root.querySelector<HTMLButtonElement>('[data-dream="save"]')!.onclick =
         () => {
           if (isValidDeck(draft)) {
             if (saveDeck(draft)) {
               deck = [...draft];
+              activePreset = null;
+              presetDiff = null;
               deckError = false;
               fromDuels ? duels() : menu();
             } else {
@@ -700,11 +796,17 @@ export function createDreamboundPlay(
       root.querySelector<HTMLButtonElement>('[data-dream="reset"]')!.onclick =
         () => {
           draft = [...STARTER_DECK];
+          activePreset = null;
+          presetDiff = null;
           collection(true, fromDuels);
         };
     }
     root.querySelector<HTMLButtonElement>('[data-dream="back"]')!.onclick =
-      () => (fromDuels ? duels() : menu());
+      () => {
+        activePreset = null;
+        presetDiff = null;
+        fromDuels ? duels() : menu();
+      };
   }
   function inspect(id: CardId) {
     if (campaign.newCards.includes(id)) {
