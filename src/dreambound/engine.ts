@@ -5,6 +5,23 @@ import {
   type NightId,
   type Ability,
 } from "./catalog.ts";
+import {
+  isAllLanesLit,
+  isBloomingDewActive,
+  isFireflySwarmRound,
+  lightBonusForOpponent,
+  naturalLightLane,
+  pearlLaneForRound,
+  twistActive,
+  type TwistId,
+} from "./twists.ts";
+export {
+  ALL_TWISTS,
+  ISLAND_TWISTS,
+  getIslandTwist,
+  type IslandTwist,
+  type TwistId,
+} from "./twists.ts";
 export const NIGHT_IDS = [
   "rudek",
   "salamandra",
@@ -63,12 +80,23 @@ export interface Creature {
   jumpedInto?: boolean;
   spellUsed?: boolean;
   instanceId?: number;
+  frozen?: boolean;
+  thawAtEnd?: boolean;
+  evolved?: boolean;
+  rebornBonus?: number;
 }
 export interface Side {
   deck: CardId[];
   hand: CardId[];
   discard: CardId[];
   lanes: Creature[][];
+  reborn?: number[];
+}
+export interface TwistFlags {
+  spellDiscountUsed: boolean;
+  tailwindUsed: boolean;
+  dew: Record<Player, boolean>;
+  mirror: Record<Player, boolean>;
 }
 export interface Target {
   player: Player;
@@ -83,6 +111,7 @@ export type Action =
       lane: number;
       target?: Target;
       targets?: Target[];
+      choice?: 0 | 1;
     }
   | {
       type: "move";
@@ -100,6 +129,8 @@ export interface Snapshot {
   sparks?: Record<Player, boolean[]>;
   rng?: number;
   nextCreatureId?: number;
+  customLightLane?: number | null;
+  twistFlags?: TwistFlags;
 }
 export interface State {
   version: 1;
@@ -127,6 +158,8 @@ export interface State {
   intentTargetId?: number;
   intentTargetIds?: number[];
   nextCreatureId?: number;
+  customLightLane?: number | null;
+  twistFlags?: TwistFlags;
 }
 export type EventType =
   | "play"
@@ -145,7 +178,15 @@ export type EventType =
   | "shield-break"
   | "spark-create"
   | "spark-consume"
-  | "evolve";
+  | "evolve"
+  | "freeze-apply"
+  | "freeze-thaw"
+  | "summon"
+  | "gift"
+  | "creature-rebirth"
+  | "lane-light-shift"
+  | "twist-trigger"
+  | "reveal";
 export type PowerChangeCause =
   | "apple"
   | "cake"
@@ -155,11 +196,37 @@ export type PowerChangeCause =
   | "boost"
   | "grow"
   | "magic"
-  | "spark";
+  | "spark"
+  | "twist"
+  | "lodek"
+  | "banka"
+  | "most"
+  | "kakao"
+  | "wicher"
+  | "latarnia"
+  | "kolysanka"
+  | "mini-apple"
+  | "choose"
+  | "myszka"
+  | "lisek"
+  | "biedronka";
 export type ShieldGainCause =
-  "shield" | "royal" | "piorko" | "borsuk" | "spark";
-export type ShieldBreakCause = "snowflake" | "weaken";
-export type RemovalCause = "snowflake" | "weaken";
+  | "shield"
+  | "royal"
+  | "piorko"
+  | "borsuk"
+  | "spark"
+  | "twist"
+  | "banka"
+  | "zolwik";
+export type ShieldBreakCause =
+  | "snowflake"
+  | "weaken"
+  | "twist"
+  | "lodek"
+  | "freeze"
+  | "wicher";
+export type RemovalCause = "snowflake" | "weaken" | "lodek" | "wicher" | "twist";
 export type EventCause =
   PowerChangeCause | ShieldGainCause | ShieldBreakCause | RemovalCause;
 export interface Event {
@@ -177,6 +244,8 @@ export interface Event {
   newPower?: number;
   cause?: EventCause;
   stage?: 1 | 2;
+  twistId?: TwistId;
+  choice?: 0 | 1;
 }
 export type RichEvent = Event;
 
@@ -200,6 +269,43 @@ export const CARDS: Record<CardId, { cost: number; power?: number }> = {
   ...EXPANSION,
   ...NIGHT_CARDS,
 };
+/** Engine-ready cards and tokens for P4.1. Collection registration is P5.1. */
+export const EXTRA_CARDS = {
+  lodek: { cost: 2 },
+  banka: { cost: 2 },
+  most: { cost: 1 },
+  zyczko: { cost: 2 },
+  kakao: { cost: 2 },
+  wicher: { cost: 3 },
+  latarnia: { cost: 1 },
+  kolysanka: { cost: 3 },
+  chomik: { cost: 2, power: 2 },
+  biedronka: { cost: 1, power: 1 },
+  balwanek: { cost: 2, power: 2 },
+  plaszczka: { cost: 3, power: 3 },
+  feniks: { cost: 3, power: 2 },
+  zolwik: { cost: 3, power: 3 },
+  jelonek: { cost: 4, power: 4 },
+  sowka: { cost: 2, power: 2 },
+  myszka: { cost: 2, power: 1 },
+  lisek: { cost: 3, power: 3 },
+  "mini-apple": { cost: 0 },
+  kropelka: { cost: 0, power: 1 },
+  odbicie: { cost: 0, power: 1 },
+} as const;
+export type ExtraCardId = keyof typeof EXTRA_CARDS;
+export function isKnownCard(id: string): boolean {
+  return Object.hasOwn(CARDS, id) || Object.hasOwn(EXTRA_CARDS, id);
+}
+export function cardStats(id: string): { cost: number; power?: number } {
+  if (Object.hasOwn(CARDS, id)) return CARDS[id as CardId];
+  if (Object.hasOwn(EXTRA_CARDS, id))
+    return EXTRA_CARDS[id as ExtraCardId];
+  return { cost: 99 };
+}
+export function isSpellCard(id: string): boolean {
+  return cardStats(id).power === undefined;
+}
 export function ability(id: CardId): Ability {
   if (["lunetka", "wydra", "pliszka", "labedz", "kozica"].includes(id))
     return "move";
@@ -209,6 +315,29 @@ export function ability(id: CardId): Ability {
   if (id === "frog") return "move";
   if (id === "chicken") return "grow";
   return "plain";
+}
+/** Registered spells only, so island gifts stay renderable until P5.1. */
+const SPELL_POOL: readonly string[] = [
+  "apple",
+  "snowflake",
+  "cake",
+  "mirror",
+  "piorko",
+];
+const CHEAP_SPELL_POOL: readonly string[] = SPELL_POOL.filter(
+  (id) => cardStats(id).cost >= 1 && cardStats(id).cost <= 2,
+);
+function emptyTwistFlags(): TwistFlags {
+  return {
+    spellDiscountUsed: false,
+    tailwindUsed: false,
+    dew: { emi: false, mimi: false },
+    mirror: { emi: false, mimi: false },
+  };
+}
+function flags(state: State): TwistFlags {
+  state.twistFlags ??= emptyTwistFlags();
+  return state.twistFlags;
 }
 export const STARTER_DECK: CardId[] = [
   "bee",
@@ -279,6 +408,40 @@ const emptySide = (): Side => ({
   discard: [],
   lanes: [[], [], []],
 });
+function pickCard(state: State, pool: readonly string[]): CardId {
+  return pool[random(state) % pool.length]! as CardId;
+}
+function giftCard(
+  events: Event[],
+  state: State,
+  player: Player,
+  card: string,
+  twistId?: TwistId,
+): boolean {
+  const side = state.players[player];
+  if (side.hand.length >= 7) return false;
+  side.hand.push(card as CardId);
+  events.push({
+    type: "gift",
+    player,
+    card: card as CardId,
+    ...(twistId ? { twistId } : {}),
+  });
+  return true;
+}
+function emitTwist(
+  events: Event[],
+  twistId: TwistId,
+  message: string,
+  lane?: number,
+): void {
+  events.push({
+    type: "twist-trigger",
+    twistId,
+    message,
+    ...(lane !== undefined ? { lane } : {}),
+  });
+}
 function draw(state: State, player: Player): void {
   const side = state.players[player];
   if (side.hand.length < 7 && side.deck.length)
@@ -524,7 +687,7 @@ export function createDuel(
     );
     // The opening four cards plus the first turn draw must allow a creature.
     const deployable = (card: CardId) =>
-      CARDS[card].power !== undefined && CARDS[card].cost <= 2;
+      cardStats(card).power !== undefined && cardStats(card).cost <= 2;
     if (!deck.slice(0, 5).some(deployable)) {
       const index = deck.findIndex(deployable);
       [deck[4], deck[index]] = [deck[index]!, deck[4]!];
@@ -533,6 +696,8 @@ export function createDuel(
     for (let i = 0; i < 4; i++) draw(state, p);
   }
   draw(state, "emi");
+  state.twistFlags = emptyTwistFlags();
+  applyMatchStartTwists(state);
   prepareIntent(state);
   return state;
 }
@@ -574,27 +739,78 @@ function cakeTargets(
     i < start ? [] : cakeTargets(targets, i, [...prefix, target]),
   );
 }
-/** The active light exists only on the four moonlit islands. */
+/** The active light exists on moonlit islands, or wherever a lantern shifted it. */
 export function lightLane(state: State): number | null {
+  if (state.phase !== "duel") return null;
+  if (state.customLightLane !== undefined && state.customLightLane !== null)
+    return state.customLightLane;
+  return naturalLightLane(state.opponent, state.phase, state.round);
+}
+export function laneIsLit(state: State, lane: number): boolean {
+  if (state.phase !== "duel") return false;
+  if (state.customLightLane !== undefined && state.customLightLane !== null)
+    return state.customLightLane === lane;
   if (
-    state.phase !== "duel" ||
-    !state.opponent ||
-    !["lunetka", "rosiczka", "rys", "strazniczka"].includes(state.opponent)
+    isAllLanesLit(state.opponent, state.phase, state.round, state.tutorial)
   )
-    return null;
-  const step = Math.min(2, Math.floor((state.round - 1) / 3));
-  return (state.opponent === "rosiczka" ? [0, 2, 0] : [0, 1, 2])[step]!;
+    return true;
+  return lightLane(state) === lane;
 }
 export function lanePower(state: State, player: Player, lane: number): number {
-  const light = lightLane(state);
-  return state.players[player].lanes[lane]!.reduce(
-    (sum, c) =>
-      sum +
+  const lit = laneIsLit(state, lane);
+  const anyLight =
+    lightLane(state) !== null ||
+    isAllLanesLit(state.opponent, state.phase, state.round, state.tutorial);
+  const bonus = lightBonusForOpponent(
+    state.opponent,
+    state.phase,
+    state.tutorial,
+  );
+  const creatures = state.players[player].lanes[lane]!;
+  let sum = creatures.reduce(
+    (total, c) =>
+      total +
       c.power +
       (c.card === "jezyk" && state.sparks?.[player]?.[lane] ? 1 : 0) +
-      (c.card === "spioszek" && light !== null && light !== lane ? 1 : 0) +
-      (light === lane ? 1 : 0),
+      (c.card === "spioszek" && anyLight && !lit ? 1 : 0) +
+      (lit ? bonus : 0),
     0,
+  );
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "honey-hive") &&
+    creatures.length === 3
+  )
+    sum += 1;
+  const pearl = pearlLaneForRound(
+    state.opponent,
+    state.phase,
+    state.round,
+    state.tutorial,
+  );
+  if (pearl === lane && creatures.length >= 2) sum += 2;
+  return sum;
+}
+function effectiveCost(state: State, _player: Player, card: string): number {
+  const base = cardStats(card).cost;
+  if (
+    isSpellCard(card) &&
+    twistActive(
+      state.opponent,
+      state.phase,
+      state.tutorial,
+      "magic-current",
+    ) &&
+    !flags(state).spellDiscountUsed
+  )
+    return Math.max(1, base - 1);
+  return base;
+}
+function canJump(state: State, creature: Creature): boolean {
+  if (creature.frozen || creature.moved) return false;
+  if (ability(creature.card) === "move") return true;
+  return (
+    twistActive(state.opponent, state.phase, state.tutorial, "nimble-paws") &&
+    cardStats(creature.card).cost <= 2
   );
 }
 function sparks(state: State, player: Player): boolean[] {
@@ -722,7 +938,8 @@ function prepareIntent(state: State): void {
       ? legalActions(preview, "mimi").filter(
           (a) =>
             a.type === "play" &&
-            CARDS[preview.players.mimi.hand[a.cardIndex]!].power !== undefined,
+            cardStats(preview.players.mimi.hand[a.cardIndex]!).power !==
+              undefined,
         )
       : [];
   const action = creatures.length
@@ -800,6 +1017,571 @@ function intentIsLegal(state: State): boolean {
     return false;
   return true;
 }
+function applyFreeze(
+  events: Event[],
+  player: Player,
+  lane: number,
+  c: Creature,
+  cause: ShieldBreakCause,
+): void {
+  if (c.shield) {
+    c.shield = false;
+    events.push({
+      type: "shield-break",
+      player,
+      lane,
+      creatureId: c.instanceId!,
+      cause,
+    });
+    if (c.card === "kasztanek") changePower(events, player, lane, c, 1, "boost");
+    return;
+  }
+  if (c.frozen) return;
+  c.frozen = true;
+  events.push({
+    type: "freeze-apply",
+    player,
+    lane,
+    creatureId: c.instanceId!,
+    card: c.card,
+  });
+}
+function thawCreature(
+  events: Event[],
+  player: Player,
+  lane: number,
+  c: Creature,
+): void {
+  if (!c.frozen) return;
+  delete c.frozen;
+  delete c.thawAtEnd;
+  events.push({
+    type: "freeze-thaw",
+    player,
+    lane,
+    creatureId: c.instanceId!,
+    card: c.card,
+  });
+}
+function thawReadyCreatures(state: State, player: Player, events: Event[]): void {
+  for (const [lane, creatures] of state.players[player].lanes.entries())
+    for (const c of creatures)
+      if (c.thawAtEnd) thawCreature(events, player, lane, c);
+}
+function findCreature(
+  state: State,
+  player: Player,
+  instanceId: number,
+): { lane: number; index: number; creature: Creature } | null {
+  for (const [lane, creatures] of state.players[player].lanes.entries()) {
+    const index = creatures.findIndex((c) => c.instanceId === instanceId);
+    if (index >= 0) return { lane, index, creature: creatures[index]! };
+  }
+  return null;
+}
+function dismissCreature(
+  events: Event[],
+  state: State,
+  player: Player,
+  lane: number,
+  index: number,
+  cause: RemovalCause,
+): void {
+  const side = state.players[player];
+  const c = side.lanes[lane]![index]!;
+  side.lanes[lane]!.splice(index, 1);
+  events.push({
+    type: "removed",
+    player,
+    card: c.card,
+    lane,
+    creatureId: c.instanceId!,
+    cause,
+  });
+  if (c.card === ("feniks" as CreatureId)) {
+    const bonus = (c.rebornBonus ?? 0) + 1;
+    events.push({
+      type: "creature-rebirth",
+      player,
+      lane,
+      creatureId: c.instanceId!,
+      card: c.card,
+    });
+    if (side.hand.length < 7) {
+      side.hand.push(c.card);
+      side.reborn ??= [];
+      side.reborn.push(bonus);
+    } else side.discard.push(c.card);
+  } else side.discard.push(c.card);
+}
+function summonToken(
+  events: Event[],
+  state: State,
+  player: Player,
+  lane: number,
+  card: ExtraCardId,
+): Creature | null {
+  const here = state.players[player].lanes[lane]!;
+  if (here.length >= 3) return null;
+  const token: Creature = {
+    card: card as CreatureId,
+    power: cardStats(card).power ?? 1,
+    shield: false,
+    moved: false,
+    instanceId: state.nextCreatureId!++,
+  };
+  here.push(token);
+  events.push({
+    type: "summon",
+    player,
+    card: card as CardId,
+    lane,
+    creatureId: token.instanceId!,
+  });
+  return token;
+}
+function checkBiedronka(events: Event[], state: State, player: Player): void {
+  for (const [lane, creatures] of state.players[player].lanes.entries()) {
+    if (creatures.length < 3) continue;
+    for (const c of creatures)
+      if (c.card === ("biedronka" as CreatureId) && !c.evolved) {
+        c.evolved = true;
+        changePower(events, player, lane, c, 3, "biedronka");
+        events.push({
+          type: "evolve",
+          player,
+          lane,
+          creatureId: c.instanceId!,
+          stage: 1,
+        });
+      }
+  }
+}
+function applyMyszka(state: State, player: Player, events: Event[]): void {
+  for (const [lane, creatures] of state.players[player].lanes.entries())
+    for (const mouse of creatures) {
+      if (mouse.card !== ("myszka" as CreatureId) || mouse.frozen) continue;
+      const ally = creatures.find((c) => c !== mouse);
+      if (ally) changePower(events, player, lane, ally, 1, "myszka");
+    }
+}
+function strongestCreature(
+  state: State,
+  player: Player,
+): { lane: number; index: number; creature: Creature } | null {
+  let best: { lane: number; index: number; creature: Creature } | null = null;
+  for (const [lane, creatures] of state.players[player].lanes.entries())
+    for (const [index, creature] of creatures.entries())
+      if (!best || creature.power > best.creature.power)
+        best = { lane, index, creature };
+  return best;
+}
+function applyMatchStartTwists(state: State): void {
+  if (state.tutorial) return;
+  if (twistActive(state.opponent, state.phase, state.tutorial, "spellbook"))
+    for (const p of PLAYERS)
+      if (state.players[p].hand.length < 7)
+        state.players[p].hand.push(pickCard(state, SPELL_POOL));
+}
+function applyRoundStartTwists(state: State, events: Event[]): void {
+  if (state.tutorial || state.phase !== "duel") return;
+  flags(state).dew = { emi: false, mimi: false };
+  flags(state).mirror = { emi: false, mimi: false };
+  if (
+    isFireflySwarmRound(
+      state.opponent,
+      state.phase,
+      state.round,
+      state.tutorial,
+    )
+  ) {
+    const lane = random(state) % 3;
+    const twistId =
+      state.opponent === "strazniczka" ? "three-lantern-phases" : "firefly-swarm";
+    emitTwist(events, twistId, "Rój Świetlików", lane);
+    for (const p of PLAYERS) createSpark(events, state, p, lane);
+  }
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "tide-chest") &&
+    state.round === 4
+  ) {
+    emitTwist(events, "tide-chest", "Skrzynia Przypływu");
+    for (const p of PLAYERS)
+      giftCard(events, state, p, pickCard(state, CHEAP_SPELL_POOL), "tide-chest");
+  }
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "spellbook") &&
+    state.round === 6
+  ) {
+    emitTwist(events, "spellbook", "Księga Czarów");
+    for (const p of PLAYERS)
+      giftCard(events, state, p, pickCard(state, SPELL_POOL), "spellbook");
+  }
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "dragon-ember") &&
+    state.round === 7
+  ) {
+    emitTwist(events, "dragon-ember", "Smoczy Żar");
+    for (const p of PLAYERS)
+      for (const [lane, creatures] of state.players[p].lanes.entries())
+        for (const c of creatures)
+          changePower(events, p, lane, c, 1, "twist");
+  }
+  if (
+    state.opponent === "strazniczka" &&
+    (state.round === 4 || state.round === 7)
+  )
+    emitTwist(
+      events,
+      "three-lantern-phases",
+      state.round === 4 ? "Kwitnąca Rosa" : "Blask Latarni",
+    );
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "dancing-glow") &&
+    state.round === 7
+  )
+    emitTwist(events, "dancing-glow", "Tańczący Blask", lightLane(state) ?? 0);
+}
+function applyPostScoreTwists(state: State, events: Event[]): void {
+  if (state.tutorial || state.phase !== "duel") return;
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "snow-gust") &&
+    (state.round === 3 || state.round === 6)
+  ) {
+    emitTwist(events, "snow-gust", "Śnieżny Podmuch");
+    for (const p of PLAYERS) {
+      const hit = strongestCreature(state, p);
+      if (!hit) continue;
+      if (hit.creature.shield) {
+        hit.creature.shield = false;
+        events.push({
+          type: "shield-break",
+          player: p,
+          lane: hit.lane,
+          creatureId: hit.creature.instanceId!,
+          cause: "twist",
+        });
+        if (hit.creature.card === "kasztanek")
+          changePower(events, p, hit.lane, hit.creature, 1, "boost");
+      } else {
+        changePower(events, p, hit.lane, hit.creature, -1, "twist");
+        if (hit.creature.power <= 0)
+          dismissCreature(events, state, p, hit.lane, hit.index, "twist");
+      }
+    }
+  }
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "river-current") &&
+    (state.round === 3 || state.round === 6)
+  ) {
+    emitTwist(events, "river-current", "Rzeczny Prąd");
+    for (const p of PLAYERS) {
+      const candidates: { lane: number; index: number }[] = [];
+      for (const [lane, creatures] of state.players[p].lanes.entries()) {
+        if (lane >= 2) continue;
+        if ((state.players[p].lanes[lane + 1]?.length ?? 3) >= 3) continue;
+        creatures.forEach((c, index) => {
+          if (!c.frozen) candidates.push({ lane, index });
+        });
+      }
+      if (!candidates.length) continue;
+      const pick = candidates[random(state) % candidates.length]!;
+      const [moved] = state.players[p].lanes[pick.lane]!.splice(pick.index, 1);
+      const dest = state.players[p].lanes[pick.lane + 1]!;
+      const toIndex = dest.length;
+      dest.push(moved!);
+      events.push({
+        type: "move",
+        player: p,
+        card: moved!.card,
+        lane: pick.lane + 1,
+        creatureId: moved!.instanceId!,
+        fromLane: pick.lane,
+        fromIndex: pick.index,
+        toLane: pick.lane + 1,
+        toIndex,
+      });
+    }
+  }
+}
+function applyPlayTwists(
+  events: Event[],
+  state: State,
+  player: Player,
+  lane: number,
+  creature: Creature,
+): void {
+  if (state.tutorial) return;
+  if (
+    isBloomingDewActive(
+      state.opponent,
+      state.phase,
+      state.round,
+      state.tutorial,
+    ) &&
+    laneIsLit(state, lane) &&
+    !flags(state).dew[player]
+  ) {
+    flags(state).dew[player] = true;
+    const twistId =
+      state.opponent === "strazniczka" ? "three-lantern-phases" : "blooming-dew";
+    emitTwist(events, twistId, "Kwitnąca Rosa", lane);
+    gainShield(events, player, lane, creature, "twist");
+  }
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "golden-fortress") &&
+    cardStats(creature.card).cost >= 3
+  ) {
+    emitTwist(events, "golden-fortress", "Złota Twierdza", lane);
+    gainShield(events, player, lane, creature, "twist");
+  }
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "mirror-lake") &&
+    state.round === 5 &&
+    !flags(state).mirror[player]
+  ) {
+    flags(state).mirror[player] = true;
+    emitTwist(events, "mirror-lake", "Lustrzana Tafla", lane);
+    summonToken(events, state, player, lane, "odbicie");
+  }
+  if (
+    twistActive(state.opponent, state.phase, state.tutorial, "honey-hive") &&
+    state.players[player].lanes[lane]!.length === 3
+  )
+    emitTwist(events, "honey-hive", "Miodowy Ul", lane);
+}
+function applyCreatureMechanics(
+  events: Event[],
+  state: State,
+  player: Player,
+  lane: number,
+  creature: Creature,
+  action: Extract<Action, { type: "play" }>,
+): void {
+  const card = creature.card as string;
+  if (card === "chomik") giftCard(events, state, player, "mini-apple");
+  if (card === "plaszczka") summonToken(events, state, player, lane, "kropelka");
+  if (card === "zolwik") gainShield(events, player, lane, creature, "shield");
+  if (card === "jelonek") {
+    const fromLane = lightLane(state);
+    state.customLightLane = lane;
+    events.push({
+      type: "lane-light-shift",
+      player,
+      lane,
+      creatureId: creature.instanceId!,
+      ...(fromLane !== null ? { fromLane } : {}),
+      toLane: lane,
+    });
+  }
+  if (card === "sowka") {
+    draw(state, player);
+    const rival = state.players[other(player)].hand;
+    if (rival.length)
+      events.push({
+        type: "reveal",
+        player: other(player),
+        card: rival[random(state) % rival.length]!,
+      });
+  }
+  if (card === "balwanek") {
+    const enemies = state.players[other(player)].lanes[lane]!;
+    if (enemies.length) {
+      const index = random(state) % enemies.length;
+      applyFreeze(events, other(player), lane, enemies[index]!, "freeze");
+    }
+  }
+  if (card === "lisek" && action.targets && action.targets.length === 2) {
+    const [a, b] = action.targets;
+    const left = state.players[player].lanes[a!.lane]![a!.index];
+    const right = state.players[player].lanes[b!.lane]![b!.index];
+    if (left && right && a!.lane !== b!.lane) {
+      state.players[player].lanes[a!.lane]![a!.index] = right;
+      state.players[player].lanes[b!.lane]![b!.index] = left;
+      events.push({
+        type: "move",
+        player,
+        card: left.card,
+        lane: b!.lane,
+        creatureId: left.instanceId!,
+        fromLane: a!.lane,
+        fromIndex: a!.index,
+        toLane: b!.lane,
+        toIndex: b!.index,
+      });
+      events.push({
+        type: "move",
+        player,
+        card: right.card,
+        lane: a!.lane,
+        creatureId: right.instanceId!,
+        fromLane: b!.lane,
+        fromIndex: b!.index,
+        toLane: a!.lane,
+        toIndex: a!.index,
+      });
+      changePower(events, player, b!.lane, left, 1, "lisek");
+      changePower(events, player, a!.lane, right, 1, "lisek");
+    }
+  }
+  if (card === "feniks") {
+    const bonus = state.players[player].reborn?.shift();
+    if (bonus) {
+      creature.rebornBonus = bonus;
+      changePower(events, player, lane, creature, bonus, "boost");
+    }
+  }
+  checkBiedronka(events, state, player);
+}
+function applySpellMechanics(
+  events: Event[],
+  state: State,
+  player: Player,
+  card: string,
+  action: Extract<Action, { type: "play" }>,
+): boolean {
+  if (card === "mini-apple" && action.target) {
+    const t = action.target;
+    const c = state.players[t.player].lanes[t.lane]![t.index]!;
+    changePower(events, t.player, t.lane, c, 1, "mini-apple");
+    return true;
+  }
+  if (card === "lodek" && action.target) {
+    const t = action.target;
+    const c = state.players[t.player].lanes[t.lane]![t.index]!;
+    if (c.shield) applyFreeze(events, t.player, t.lane, c, "lodek");
+    else {
+      changePower(events, t.player, t.lane, c, -1, "lodek");
+      if (c.power <= 0)
+        dismissCreature(events, state, t.player, t.lane, t.index, "lodek");
+      else applyFreeze(events, t.player, t.lane, c, "lodek");
+    }
+    return true;
+  }
+  if (card === "banka" && action.target) {
+    const t = action.target;
+    const c = state.players[t.player].lanes[t.lane]![t.index]!;
+    gainShield(events, t.player, t.lane, c, "banka");
+    changePower(events, t.player, t.lane, c, 1, "banka");
+    return true;
+  }
+  if (card === "kakao" && action.target) {
+    const t = action.target;
+    const lane = state.players[t.player].lanes[t.lane]!;
+    const c = lane[t.index]!;
+    thawCreature(events, t.player, t.lane, c);
+    changePower(events, t.player, t.lane, c, 2, "kakao");
+    for (const ally of lane)
+      if (ally !== c) changePower(events, t.player, t.lane, ally, 1, "kakao");
+    return true;
+  }
+  if (card === "most" && action.target) {
+    const t = action.target;
+    const free = adjacentFree(state, player, t.lane);
+    if (!free.length) return true;
+    const toLane = free[random(state) % free.length]!;
+    const [moved] = state.players[player].lanes[t.lane]!.splice(t.index, 1);
+    const dest = state.players[player].lanes[toLane]!;
+    const toIndex = dest.length;
+    dest.push(moved!);
+    events.push({
+      type: "move",
+      player,
+      card: moved!.card,
+      lane: toLane,
+      creatureId: moved!.instanceId!,
+      fromLane: t.lane,
+      fromIndex: t.index,
+      toLane,
+      toIndex,
+    });
+    changePower(events, player, toLane, moved!, 1, "most");
+    checkBiedronka(events, state, player);
+    return true;
+  }
+  if (card === "wicher" && action.target) {
+    const t = action.target;
+    const c = state.players[t.player].lanes[t.lane]![t.index]!;
+    if (c.shield) {
+      c.shield = false;
+      events.push({
+        type: "shield-break",
+        player: t.player,
+        lane: t.lane,
+        creatureId: c.instanceId!,
+        cause: "wicher",
+      });
+      if (c.card === "kasztanek")
+        changePower(events, t.player, t.lane, c, 1, "boost");
+      return true;
+    }
+    const free = adjacentFree(state, t.player, t.lane);
+    if (free.length) {
+      const toLane = free[random(state) % free.length]!;
+      const [moved] = state.players[t.player].lanes[t.lane]!.splice(t.index, 1);
+      const dest = state.players[t.player].lanes[toLane]!;
+      const toIndex = dest.length;
+      dest.push(moved!);
+      events.push({
+        type: "move",
+        player: t.player,
+        card: moved!.card,
+        lane: toLane,
+        creatureId: moved!.instanceId!,
+        fromLane: t.lane,
+        fromIndex: t.index,
+        toLane,
+        toIndex,
+      });
+      changePower(events, t.player, toLane, moved!, -1, "wicher");
+      if (moved!.power <= 0) {
+        const found = findCreature(state, t.player, moved!.instanceId!);
+        if (found)
+          dismissCreature(
+            events,
+            state,
+            t.player,
+            found.lane,
+            found.index,
+            "wicher",
+          );
+      }
+    }
+    return true;
+  }
+  if (card === "latarnia") {
+    const lane = action.lane;
+    if (sparks(state, player)[lane]) {
+      draw(state, player);
+      const ally = state.players[player].lanes[lane]![0];
+      if (ally) changePower(events, player, lane, ally, 1, "latarnia");
+    } else createSpark(events, state, player, lane);
+    return true;
+  }
+  if (card === "kolysanka") {
+    for (const [lane, creatures] of state.players[player].lanes.entries())
+      for (const c of creatures)
+        changePower(events, player, lane, c, 1, "kolysanka");
+    return true;
+  }
+  if (card === "zyczko") {
+    if (action.choice === 1) {
+      draw(state, player);
+      draw(state, player);
+    } else if (action.target) {
+      const t = action.target;
+      const c = state.players[t.player].lanes[t.lane]![t.index]!;
+      changePower(events, t.player, t.lane, c, 2, "choose");
+    }
+    return true;
+  }
+  return false;
+}
+function adjacentFree(state: State, player: Player, lane: number): number[] {
+  return [lane - 1, lane + 1].filter(
+    (l) => state.players[player].lanes[l] && state.players[player].lanes[l]!.length < 3,
+  );
+}
 export function legalActions(state: State, player: Player): Action[] {
   if (state.phase === "finished" || player !== state.currentPlayer) return [];
   const actions: Action[] = [];
@@ -807,15 +1589,30 @@ export function legalActions(state: State, player: Player): Action[] {
   const friends = allTargets(state, player);
   const enemies = allTargets(state, other(player));
   side.hand.forEach((card, cardIndex) => {
-    if (CARDS[card].cost > state.energy) return;
-    if (CARDS[card].power !== undefined)
+    if (effectiveCost(state, player, card) > state.energy) return;
+    if (cardStats(card).power !== undefined)
       side.lanes.forEach((lane, n) => {
         if (lane.length < 3) {
           const needingFriend = ["promyk", "gruszka", "borsuk"].includes(card);
           const targets = needingFriend
             ? friends.filter((t) => t.lane === n)
             : [];
-          if (targets.length)
+          if ((card as string) === "lisek") {
+            const others = friends.filter((t) => t.lane !== n);
+            if (others.length >= 2)
+              for (let i = 0; i < others.length; i++)
+                for (let j = i + 1; j < others.length; j++)
+                  if (others[i]!.lane !== others[j]!.lane)
+                    actions.push({
+                      type: "play",
+                      player,
+                      cardIndex,
+                      lane: n,
+                      targets: [others[i]!, others[j]!],
+                    });
+            if (!others.length || others.every((t, _, arr) => arr.every((u) => u.lane === t.lane)))
+              actions.push({ type: "play", player, cardIndex, lane: n });
+          } else if (targets.length)
             targets.forEach((target) =>
               actions.push({
                 type: "play",
@@ -852,8 +1649,51 @@ export function legalActions(state: State, player: Player): Action[] {
           lane: targets[0]!.lane,
           targets,
         });
-    else
-      for (const target of card === "snowflake"
+    else if ((card as string) === "zyczko") {
+      for (const target of friends)
+        actions.push({
+          type: "play",
+          player,
+          cardIndex,
+          lane: target.lane,
+          target,
+          choice: 0,
+        });
+      actions.push({
+        type: "play",
+        player,
+        cardIndex,
+        lane: 0,
+        choice: 1,
+      });
+    } else if ((card as string) === "kolysanka") {
+      if (friends.length)
+        actions.push({ type: "play", player, cardIndex, lane: 0 });
+    } else if ((card as string) === "latarnia") {
+      for (let lane = 0; lane < side.lanes.length; lane++)
+        actions.push({ type: "play", player, cardIndex, lane });
+    } else if ((card as string) === "most") {
+      for (const target of friends)
+        if (adjacentFree(state, player, target.lane).length)
+          actions.push({
+            type: "play",
+            player,
+            cardIndex,
+            lane: target.lane,
+            target,
+          });
+    } else if ((card as string) === "wicher") {
+      for (const target of enemies)
+        if (adjacentFree(state, other(player), target.lane).length)
+          actions.push({
+            type: "play",
+            player,
+            cardIndex,
+            lane: target.lane,
+            target,
+          });
+    } else
+      for (const target of card === "snowflake" || (card as string) === "lodek"
         ? enemies
         : card === "piorko"
           ? friends.filter((t) => !side.lanes[t.lane]![t.index]!.shield)
@@ -869,7 +1709,7 @@ export function legalActions(state: State, player: Player): Action[] {
   side.lanes.forEach((lane, l) =>
     lane.forEach((creature, index) => {
       actions.push({ type: "retreat", player, lane: l, index });
-      if (ability(creature.card) === "move" && !creature.moved)
+      if (canJump(state, creature))
         for (const toLane of creature.card === "lunetka"
           ? [0, 1, 2]
           : [l - 1, l + 1])
@@ -877,11 +1717,11 @@ export function legalActions(state: State, player: Player): Action[] {
             toLane !== l &&
             side.lanes[toLane] &&
             side.lanes[toLane]!.length < 3 &&
-            (creature.card !== "lunetka" || lightLane(state) === toLane) &&
+            (creature.card !== "lunetka" || laneIsLit(state, toLane)) &&
             (creature.card !== "pliszka" ||
               !!state.sparks?.[player]?.[toLane]) &&
             (creature.card !== "kozica" ||
-              (lightLane(state) !== null && lightLane(state) !== toLane))
+              (lightLane(state) !== null && !laneIsLit(state, toLane)))
           )
             actions.push({ type: "move", player, fromLane: l, index, toLane });
     }),
@@ -899,12 +1739,14 @@ function same(a: Action, b: Action): boolean {
         return false;
       const key = (t: Target) => `${t.player}:${t.lane}:${t.index}`;
       return (
+        a.choice === b.choice &&
         a.targets.map(key).sort().join("|") ===
-        b.targets.map(key).sort().join("|")
+          b.targets.map(key).sort().join("|")
       );
     }
     return (
       a.lane === b.lane &&
+      a.choice === b.choice &&
       ((!a.target && !b.target) ||
         (!!a.target &&
           !!b.target &&
@@ -959,49 +1801,90 @@ function rememberMana(state: State, player: Player): void {
   };
   state.mana[player] = { amount: state.energy, max: manaLimit(state) };
 }
-function startTurn(state: State, player: Player): void {
+function startTurn(state: State, player: Player, events?: Event[]): void {
   state.currentPlayer = player;
   state.history = [];
   state.players[player].lanes.flat().forEach((c) => {
     c.moved = false;
     c.spellUsed = false;
+    if (c.frozen) c.thawAtEnd = true;
   });
+  flags(state).spellDiscountUsed = false;
+  flags(state).tailwindUsed = false;
   state.energy = manaLimit(state);
   rememberMana(state, player);
   if (state.phase === "duel") draw(state, player);
+  if (events) applyMyszka(state, player, events);
   if (player === "emi") prepareIntent(state);
 }
 function score(state: State, points: number, events: Event[]): void {
-  const light = lightLane(state);
   const sparksBefore = {
     emi: [...sparks(state, "emi")],
     mimi: [...sparks(state, "mimi")],
   };
+  const goldenMoon = twistActive(
+    state.opponent,
+    state.phase,
+    state.tutorial,
+    "golden-moon",
+  );
   for (let lane = 0; lane < state.players.emi.lanes.length; lane++) {
     const sums = PLAYERS.map((p) => lanePower(state, p, lane));
     if (sums[0] !== sums[1]) {
       const p = sums[0]! > sums[1]! ? "emi" : "mimi";
-      state.scores[p] += points;
-      events.push({ type: "score", player: p, lane, message: String(points) });
+      const awarded =
+        goldenMoon && state.round === 9 && lane === 0 ? 3 : points;
+      state.scores[p] += awarded;
+      events.push({
+        type: "score",
+        player: p,
+        lane,
+        message: String(awarded),
+      });
+      if (goldenMoon && state.round === 9 && lane === 0)
+        emitTwist(events, "golden-moon", "Złoty Księżyc", lane);
     }
   }
   for (const p of PLAYERS)
     for (const [lane, creatures] of state.players[p].lanes.entries())
       for (const c of creatures) {
-        if (ability(c.card) === "grow")
-          changePower(events, p, lane, c, 1, "grow");
-        if (c.card === "latarenka" && !c.scored)
-          createSpark(events, state, p, lane, c.instanceId!);
-        if (c.card === "rosiczka" && lane === light)
-          createSpark(events, state, p, lane, c.instanceId!);
-        if (c.card === "kret" && light !== null && lane !== light)
-          changePower(events, p, lane, c, 1, "grow");
-        if (c.card === "senek" && !c.scored) {
-          const count = sparksBefore[p].filter(Boolean).length;
-          if (count > 0) changePower(events, p, lane, c, count, "spark");
+        if (!c.frozen) {
+          if (ability(c.card) === "grow")
+            changePower(events, p, lane, c, 1, "grow");
+          if (c.card === "latarenka" && !c.scored)
+            createSpark(events, state, p, lane, c.instanceId!);
+          if (c.card === "rosiczka" && laneIsLit(state, lane))
+            createSpark(events, state, p, lane, c.instanceId!);
+          if (
+            c.card === "kret" &&
+            (lightLane(state) !== null ||
+              isAllLanesLit(
+                state.opponent,
+                state.phase,
+                state.round,
+                state.tutorial,
+              )) &&
+            !laneIsLit(state, lane)
+          )
+            changePower(events, p, lane, c, 1, "grow");
+          if (c.card === "senek" && !c.scored) {
+            const count = sparksBefore[p].filter(Boolean).length;
+            if (count > 0) changePower(events, p, lane, c, count, "spark");
+          }
+          if ((c.card as string) === "zolwik" && !c.shield)
+            gainShield(events, p, lane, c, "zolwik");
         }
         c.scored = true;
       }
+  if (state.customLightLane !== undefined && state.customLightLane !== null) {
+    const fromLane = state.customLightLane;
+    state.customLightLane = null;
+    events.push({
+      type: "lane-light-shift",
+      fromLane,
+      toLane: lightLane(state) ?? fromLane,
+    });
+  }
 }
 function finish(state: State): void {
   state.phase = "finished";
@@ -1055,6 +1938,12 @@ export function reduceDuel(
     if (snapshot.rng !== undefined) next.rng = snapshot.rng;
     if (snapshot.nextCreatureId !== undefined)
       next.nextCreatureId = snapshot.nextCreatureId;
+    if (snapshot.customLightLane !== undefined)
+      next.customLightLane = snapshot.customLightLane;
+    else delete next.customLightLane;
+    next.twistFlags = snapshot.twistFlags
+      ? snapshot.twistFlags
+      : emptyTwistFlags();
     rememberMana(next, p);
     events.push({ type: "undo", player: p });
   } else if (action.type === "end") {
@@ -1064,14 +1953,19 @@ export function reduceDuel(
     next.history = [];
     next.turnsThisRound++;
     if (next.turnsThisRound === 1) {
-      startTurn(next, other(next.initiative));
+      thawReadyCreatures(next, p, events);
+      startTurn(next, other(next.initiative), events);
       if (p === "emi" && next.intent) next.intentPending = true;
     } else if (next.phase === "tiebreak") {
       score(next, 1, events);
+      thawReadyCreatures(next, p, events);
       finish(next);
     } else {
-      if ([3, 6, 9].includes(next.round))
+      if ([3, 6, 9].includes(next.round)) {
         score(next, next.round === 9 ? 2 : 1, events);
+        applyPostScoreTwists(next, events);
+      }
+      thawReadyCreatures(next, p, events);
       if (next.round === 9) {
         if (next.scores.emi === next.scores.mimi) {
           tiebreak(next);
@@ -1081,8 +1975,9 @@ export function reduceDuel(
         next.round++;
         next.turnsThisRound = 0;
         next.initiative = "emi";
-        startTurn(next, next.initiative);
         events.push({ type: "round", message: String(next.round) });
+        applyRoundStartTwists(next, events);
+        startTurn(next, next.initiative, events);
       }
     }
     if (next.phase === "finished")
@@ -1099,6 +1994,8 @@ export function reduceDuel(
       ),
       rng: next.rng,
       nextCreatureId: next.nextCreatureId ?? 1,
+      customLightLane: next.customLightLane ?? null,
+      twistFlags: clone(next.twistFlags ?? emptyTwistFlags()),
     });
     ensureCreatureIds(next);
     if (action.type === "retreat") {
@@ -1152,11 +2049,22 @@ export function reduceDuel(
           friend.jumpedInto = true;
           changePower(events, p, action.toLane, friend, 1, "boost");
         }
+      if (
+        twistActive(next.opponent, next.phase, next.tutorial, "tailwind") &&
+        !flags(next).tailwindUsed
+      ) {
+        flags(next).tailwindUsed = true;
+        emitTwist(events, "tailwind", "Pomyślny Wiatr", action.toLane);
+        changePower(events, p, action.toLane, c, 1, "twist");
+      }
+      checkBiedronka(events, next, p);
     } else {
       const card = side.hand.splice(action.cardIndex, 1)[0]!;
-      next.energy -= CARDS[card].cost;
+      const paid = effectiveCost(next, p, card);
+      next.energy -= paid;
+      if (isSpellCard(card)) flags(next).spellDiscountUsed = true;
       rememberMana(next, p);
-      if (CARDS[card].power !== undefined) {
+      if (cardStats(card).power !== undefined) {
         const here = side.lanes[action.lane]!;
         const existingAllies = [...here];
         const friend =
@@ -1165,7 +2073,7 @@ export function reduceDuel(
             : undefined;
         const c: Creature = {
           card: card as CreatureId,
-          power: CARDS[card].power!,
+          power: cardStats(card).power!,
           shield: false,
           moved: false,
           instanceId: next.nextCreatureId!++,
@@ -1208,7 +2116,6 @@ export function reduceDuel(
             } else {
               changePower(events, other(p), action.lane, enemy, -1, "weaken");
               if (enemy.power <= 0) {
-                next.players[other(p)].discard.push(enemy.card);
                 events.push({
                   type: "removed",
                   player: other(p),
@@ -1217,6 +2124,22 @@ export function reduceDuel(
                   creatureId: enemy.instanceId!,
                   cause: "weaken",
                 });
+                if (enemy.card === ("feniks" as CreatureId)) {
+                  const bonus = (enemy.rebornBonus ?? 0) + 1;
+                  events.push({
+                    type: "creature-rebirth",
+                    player: other(p),
+                    lane: action.lane,
+                    creatureId: enemy.instanceId!,
+                    card: enemy.card,
+                  });
+                  const owner = next.players[other(p)];
+                  if (owner.hand.length < 7) {
+                    owner.hand.push(enemy.card);
+                    owner.reborn ??= [];
+                    owner.reborn.push(bonus);
+                  } else owner.discard.push(enemy.card);
+                } else next.players[other(p)].discard.push(enemy.card);
               } else {
                 survivors.push(enemy);
               }
@@ -1232,17 +2155,23 @@ export function reduceDuel(
           changePower(events, p, action.lane, c, 1, "boost");
         if (card === "swistak" && !existingAllies.length)
           changePower(events, p, action.lane, c, 1, "boost");
-        if (card === "promyk" && light === action.lane && friend)
+        if (card === "promyk" && laneIsLit(next, action.lane) && friend)
           changePower(events, p, action.lane, friend, 1, "boost");
         if (card === "borsuk" && friend)
           gainShield(events, p, action.lane, friend, "borsuk");
-        if (card === "rys" && light === action.lane)
+        if (card === "rys" && laneIsLit(next, action.lane))
           for (const x of existingAllies)
             changePower(events, p, action.lane, x, 1, "boost");
         if (card === "swietlik")
           createSpark(events, next, p, action.lane, c.instanceId!);
-        if (card === "jutrzenka" && light !== null)
-          createSpark(events, next, p, light, c.instanceId!);
+        if (card === "jutrzenka" && (laneIsLit(next, action.lane) || light !== null))
+          createSpark(
+            events,
+            next,
+            p,
+            laneIsLit(next, action.lane) ? action.lane : light!,
+            c.instanceId!,
+          );
         if (card === "wazka" && action.target && sparks(next, p)[action.lane])
           createSpark(events, next, p, action.target.lane, c.instanceId!);
         const hasSpark = sparks(next, p)[action.lane];
@@ -1290,15 +2219,23 @@ export function reduceDuel(
           }
         }
         here.push(c);
+        applyCreatureMechanics(events, next, p, action.lane, c, action);
+        applyPlayTwists(events, next, p, action.lane, c);
       } else {
-        events.push({ type: "play", player: p, card, lane: action.lane });
+        events.push({
+          type: "play",
+          player: p,
+          card,
+          lane: action.lane,
+          ...(action.choice !== undefined ? { choice: action.choice } : {}),
+        });
         side.discard.push(card);
         if (card === "cake")
           for (const t of action.targets!) {
             const target = next.players[t.player].lanes[t.lane]![t.index]!;
             changePower(events, t.player, t.lane, target, 1, "cake");
           }
-        else {
+        else if (!applySpellMechanics(events, next, p, card, action)) {
           const t = action.target!;
           const c = next.players[t.player].lanes[t.lane]![t.index]!;
           if (card === "piorko")
@@ -1311,7 +2248,7 @@ export function reduceDuel(
               t.player,
               t.lane,
               c,
-              CARDS[c.card].power!,
+              cardStats(c.card).power!,
               "mirror",
             );
           if (card === "snowflake") {
@@ -1328,18 +2265,15 @@ export function reduceDuel(
                 changePower(events, t.player, t.lane, c, 1, "boost");
             } else {
               changePower(events, t.player, t.lane, c, -2, "snowflake");
-              if (c.power <= 0) {
-                next.players[t.player].lanes[t.lane]!.splice(t.index, 1);
-                next.players[t.player].discard.push(c.card);
-                events.push({
-                  type: "removed",
-                  player: t.player,
-                  card: c.card,
-                  lane: t.lane,
-                  creatureId: c.instanceId!,
-                  cause: "snowflake",
-                });
-              }
+              if (c.power <= 0)
+                dismissCreature(
+                  events,
+                  next,
+                  t.player,
+                  t.lane,
+                  t.index,
+                  "snowflake",
+                );
             }
           }
         }
@@ -1529,7 +2463,7 @@ function rankNightPlay(
   const sideSparks = state.sparks?.mimi;
   const hasSpark = Boolean(sideSparks?.[lane]);
   const light = lightLane(state);
-  const isSpell = CARDS[card].power === undefined;
+  const isSpell = isSpellCard(card);
   const targetCreature =
     action.target && action.target.index >= 0
       ? state.players[action.target.player].lanes[action.target.lane]?.[
@@ -1541,14 +2475,14 @@ function rankNightPlay(
       (c, i) =>
         i !== action.cardIndex &&
         cards.includes(c) &&
-        CARDS[c].cost <= state.energy,
+        cardStats(c).cost <= state.energy,
     );
   const affordableAfter = (cards: readonly CardId[]) =>
     side.hand.some(
       (c, i) =>
         i !== action.cardIndex &&
         cards.includes(c) &&
-        CARDS[c].cost <= state.energy - CARDS[card].cost,
+        cardStats(c).cost <= state.energy - cardStats(card).cost,
     );
 
   let bonus = 0;
@@ -1617,7 +2551,7 @@ function rankNightPlay(
       }
       if (card === "luna" && light === lane) bonus += 5;
       if (card === "mirror" && targetCreature) {
-        const base = CARDS[targetCreature.card].power ?? 0;
+        const base = cardStats(targetCreature.card).power ?? 0;
         if (base >= 3) bonus += 4;
       }
       break;
@@ -1725,7 +2659,7 @@ function rankNightPlay(
         (c) => ability(c.card) === "magic",
       ).length;
       const hasSpellInHand = side.hand.some(
-        (c, i) => i !== action.cardIndex && CARDS[c].power === undefined,
+        (c, i) => i !== action.cardIndex && isSpellCard(c),
       );
       if (card === "kruk") {
         bonus += 9 + (hasSpellInHand ? 5 : 0);
@@ -1748,8 +2682,8 @@ function rankNightPlay(
           readyKruks > 0 &&
           side.hand.some(
             (c) =>
-              CARDS[c].power === undefined &&
-              CARDS[c].cost <= state.energy - CARDS[card].cost,
+              isSpellCard(c) &&
+              cardStats(c).cost <= state.energy - cardStats(card).cost,
           )
         )
           bonus -= 6;
@@ -1780,7 +2714,7 @@ function rankNightPlay(
       }
       if (card === "labedz" && hasSpark) bonus += 6;
       if (card === "mirror" && targetCreature) {
-        const base = CARDS[targetCreature.card].power ?? 0;
+        const base = cardStats(targetCreature.card).power ?? 0;
         if (base >= 3) bonus += 4 + base * 2;
       }
       break;
@@ -1886,24 +2820,37 @@ export function chooseAiAction(state: State, seed: number): Action | null {
     const mine = lanePower(state, a.player, lane);
     const theirs = lanePower(state, other(a.player), lane);
     const gain =
-      card === "piorko"
-        ? 1
+      card === "piorko" || (card as string) === "banka"
+        ? 2
         : card === "cake"
           ? 4
           : card === "snowflake"
             ? 2
-            : card === "apple"
+            : card === "apple" || (card as string) === "kakao"
               ? 2
-              : card === "mirror"
-                ? CARDS[
-                    state.players[a.player].lanes[a.target!.lane]![
-                      a.target!.index
-                    ]!.card
-                  ].power!
-                : CARDS[card].power!;
+              : (card as string) === "mini-apple"
+                ? 1
+                : (card as string) === "lodek" || (card as string) === "wicher"
+                  ? 2
+                  : (card as string) === "kolysanka"
+                    ? state.players[a.player].lanes.flat().length
+                    : (card as string) === "zyczko"
+                      ? a.choice === 1
+                        ? 2
+                        : 2
+                      : (card as string) === "latarnia" ||
+                          (card as string) === "most"
+                        ? 2
+                        : card === "mirror"
+                          ? (cardStats(
+                              state.players[a.player].lanes[a.target!.lane]![
+                                a.target!.index
+                              ]!.card,
+                            ).power ?? 0)
+                          : (cardStats(card).power ?? 0);
     return (
       gain * 4 -
-      CARDS[card].cost +
+      effectiveCost(state, a.player, card) +
       (card === "swietlik" &&
       !state.sparks?.[a.player]?.[lane] &&
       state.players[a.player].hand.some((c) =>
@@ -1939,7 +2886,7 @@ export function chooseAiAction(state: State, seed: number): Action | null {
         : 0) +
       (a.player === "mimi" &&
       state.opponent === "aura" &&
-      CARDS[card].power === undefined
+      isSpellCard(card)
         ? 3
         : 0) +
       (a.player === "mimi" &&
@@ -1995,7 +2942,7 @@ export function chooseAiAction(state: State, seed: number): Action | null {
       candidates = plays.filter((action) => {
         if (action.type !== "play") return true;
         const card = state.players.mimi.hand[action.cardIndex]!;
-        return CARDS[card].power === undefined || action.lane === hive.index;
+        return isSpellCard(card) || action.lane === hive.index;
       });
     }
   }
@@ -2018,14 +2965,19 @@ function validSide(value: unknown, laneCount: number): value is Side {
   const side = value as Side;
   const validCards = (x: unknown): x is CardId[] =>
     Array.isArray(x) &&
-    x.every((c) => typeof c === "string" && Object.hasOwn(CARDS, c));
+    x.every((c) => typeof c === "string" && isKnownCard(c));
   if (
     !validCards(side.deck) ||
     !validCards(side.hand) ||
     side.hand.length > 7 ||
     !validCards(side.discard) ||
     !Array.isArray(side.lanes) ||
-    side.lanes.length !== laneCount
+    side.lanes.length !== laneCount ||
+    (side.reborn !== undefined &&
+      (!Array.isArray(side.reborn) ||
+        !side.reborn.every(
+          (n) => Number.isSafeInteger(n) && n >= 1 && n <= 20,
+        )))
   )
     return false;
   return side.lanes.every(
@@ -2037,12 +2989,17 @@ function validSide(value: unknown, laneCount: number): value is Side {
           c &&
           typeof c === "object" &&
           typeof c.card === "string" &&
-          Object.hasOwn(CARDS, c.card) &&
-          CARDS[c.card as CardId].power !== undefined &&
+          isKnownCard(c.card) &&
+          cardStats(c.card).power !== undefined &&
           Number.isSafeInteger(c.power) &&
           c.power > 0 &&
           typeof c.shield === "boolean" &&
           typeof c.moved === "boolean" &&
+          (c.frozen === undefined || typeof c.frozen === "boolean") &&
+          (c.thawAtEnd === undefined || typeof c.thawAtEnd === "boolean") &&
+          (c.evolved === undefined || typeof c.evolved === "boolean") &&
+          (c.rebornBonus === undefined ||
+            (Number.isSafeInteger(c.rebornBonus) && c.rebornBonus >= 0)) &&
           (c.instanceId === undefined ||
             (Number.isSafeInteger(c.instanceId) && c.instanceId >= 1)),
       ),
@@ -2140,9 +3097,30 @@ export function parseDuel(value: unknown): State | null {
     (s.nextCreatureId !== undefined &&
       (!Number.isSafeInteger(s.nextCreatureId) || s.nextCreatureId < 1)) ||
     (s.intentPending !== undefined && typeof s.intentPending !== "boolean") ||
-    (s.intentCard !== undefined && !Object.hasOwn(CARDS, s.intentCard))
+    (s.intentCard !== undefined && !isKnownCard(s.intentCard)) ||
+    (s.customLightLane !== undefined &&
+      s.customLightLane !== null &&
+      (!Number.isInteger(s.customLightLane) ||
+        s.customLightLane < 0 ||
+        s.customLightLane > 2))
   )
     return null;
+  if (s.twistFlags !== undefined) {
+    const f = s.twistFlags;
+    if (
+      !f ||
+      typeof f !== "object" ||
+      typeof f.spellDiscountUsed !== "boolean" ||
+      typeof f.tailwindUsed !== "boolean" ||
+      !f.dew ||
+      !f.mirror ||
+      typeof f.dew.emi !== "boolean" ||
+      typeof f.dew.mimi !== "boolean" ||
+      typeof f.mirror.emi !== "boolean" ||
+      typeof f.mirror.mimi !== "boolean"
+    )
+      return null;
+  }
   if (s.intent != null) {
     const a = s.intent;
     const validTarget = (t: Target) =>
@@ -2166,7 +3144,8 @@ export function parseDuel(value: unknown): State | null {
           a.lane >= laneCount ||
           (a.target !== undefined && !validTarget(a.target)) ||
           (a.targets !== undefined &&
-            (!Array.isArray(a.targets) || !a.targets.every(validTarget))))) ||
+            (!Array.isArray(a.targets) || !a.targets.every(validTarget))) ||
+          (a.choice !== undefined && a.choice !== 0 && a.choice !== 1))) ||
       (a.type === "move" &&
         (![a.fromLane, a.toLane].every(
           (l) => Number.isInteger(l) && l >= 0 && l < laneCount,

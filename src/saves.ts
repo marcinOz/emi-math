@@ -188,7 +188,10 @@ function parseSlot(value: unknown): SlotRecord | null {
       : stampNow();
   const record = toSlotRecord(parsed, lastPlayed);
   const duel = "dreambound" in value ? parseDuel(value.dreambound) : null;
-  if (duel) record.dreambound = duel;
+  if (duel) {
+    // Older duels omit twist/freeze fields; parseDuel keeps them optional.
+    record.dreambound = duel;
+  }
   if ("dreamboundDeck" in value && isValidDeck(value.dreamboundDeck))
     record.dreamboundDeck = [...value.dreamboundDeck];
   record.dreamboundCampaign = parseCampaign(

@@ -64,7 +64,7 @@ test("light moves only between scoring rounds and affects both sides", () => {
   assert.equal(lanePower(a, "emi", 1), 2);
   a.round = 4;
   assert.equal(lightLane(a), 1);
-  assert.equal(lanePower(a, "emi", 1), 2);
+  assert.equal(lanePower(a, "emi", 1), 3);
   a.opponent = "rudek";
   assert.equal(lightLane(a), null);
   assert.equal(lanePower(a, "emi", 1), 1);
@@ -254,7 +254,7 @@ test("light, spell and spark combinations can be undone and replayed", () => {
     s.players.emi.lanes[0]!.map((c) => c.power),
     [3, 3, 3],
   );
-  assert.equal(lanePower(s, "emi", 0), 12);
+  assert.equal(lanePower(s, "emi", 0), 15);
   s = ready(["kruk", "piorko", "kalamarz", "wazka"]);
   s = play(play(s, "kruk", 1), "piorko", 1);
   assert.equal(s.sparks!.emi[1], true);
@@ -871,10 +871,11 @@ test("Chapter 2 AI personalities reflect each rival's distinct strategy", () => 
 
     s.players.mimi.hand = ["rys"];
     s.players.mimi.lanes = [
-      [unit("kite", 4), unit("swistak", 2)],
-      [unit("kite", 4), unit("swistak", 2)],
-      [],
+      [unit("kite", 4), unit("kite", 4)],
+      [unit("bear", 6), unit("bear", 6), unit("bear", 6)],
+      [unit("bear", 6), unit("bear", 6), unit("bear", 6)],
     ];
+    s.players.emi.lanes = [[unit("bee", 1)], [unit("rabbit", 3)], []];
     const rysAction = chooseAiAction(s, 0);
     assert.ok(rysAction && rysAction.type === "play");
     assert.equal(rysAction.lane, 0);
