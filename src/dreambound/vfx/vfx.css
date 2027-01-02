@@ -336,7 +336,7 @@
 .db-fx-move-ghost {
   position: absolute;
   border-radius: 10px;
-  border: 1.5px solid #f0d39a;
+  border: 2px solid #ffe7a8;
   background: #211d36;
   overflow: hidden;
   will-change: transform, opacity;
@@ -378,6 +378,139 @@
   pointer-events: none;
 }
 
+.db-fx-spark-orb--live {
+  width: 22px;
+  height: 22px;
+}
+
+.db-spark {
+  color: transparent !important;
+  font-size: 0 !important;
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #fff6b4 36%,
+    #ffd45c 68%,
+    rgba(255, 196, 64, 0) 100%
+  );
+  box-shadow: none;
+  animation: db-spark-bob 1.8s ease-in-out infinite;
+}
+
+@keyframes db-spark-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.db-fx-wave--boost {
+  border-width: 5px;
+  border-color: #ffe08a;
+  background: radial-gradient(circle, rgba(255, 235, 160, 0.42) 0%, rgba(255, 215, 110, 0.08) 72%);
+}
+
+.db-fx-magic-thread {
+  position: absolute;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(220, 184, 255, 0), #e4c4ff 40%, #fff4c8 100%);
+  transform-origin: 0 50%;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-heart {
+  position: absolute;
+  color: #ffb3c8;
+  font-size: 16px;
+  text-shadow: 0 0 6px #ffd0a8;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-mirror-ghost {
+  position: absolute;
+  border-radius: 10px;
+  overflow: hidden;
+  opacity: 0.8;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-move-shadow {
+  position: absolute;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(20, 12, 32, 0.38) 0%, rgba(20, 12, 32, 0) 72%);
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-evolve-swirl {
+  position: absolute;
+  border-radius: 50%;
+  border: 5px solid #ffe7a0;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 236, 170, 0) 0deg,
+    rgba(255, 220, 110, 0.55) 70deg,
+    rgba(255, 248, 210, 0.12) 140deg,
+    rgba(255, 236, 170, 0) 220deg
+  );
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-score-crystal {
+  position: absolute;
+  width: 22px;
+  height: 30px;
+  background: linear-gradient(180deg, #fff8d8 0%, #ffd25a 55%, #f0b43a 100%);
+  clip-path: polygon(50% 0, 100% 38%, 78% 100%, 22% 100%, 0 38%);
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-fx-light-beam {
+  position: absolute;
+  border-radius: 40% 40% 18% 18%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 244, 190, 0.08) 0%,
+    rgba(255, 226, 120, 0.42) 45%,
+    rgba(255, 214, 92, 0.08) 100%
+  );
+  transform: translate(-50%, 0);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.db-source {
+  position: relative;
+}
+
+.db-source.db-lit::after {
+  content: "";
+  position: absolute;
+  inset: 6% 28% auto;
+  height: 42%;
+  border-radius: 40%;
+  background: linear-gradient(180deg, rgba(255, 236, 160, 0.38), rgba(255, 214, 92, 0));
+  pointer-events: none;
+  opacity: 0.9;
+}
+
 /* Respect prefers-reduced-motion: preserve clear static states, stop motion */
 @media (prefers-reduced-motion: reduce) {
   .db-shield-bubble::after {
@@ -387,5 +520,10 @@
 
   .db-fx-canvas {
     display: none;
+  }
+
+  .db-spark {
+    animation: none;
+    opacity: 1;
   }
 }

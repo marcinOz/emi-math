@@ -213,6 +213,7 @@ export interface CreatureMoveCue extends VfxCueBase {
   readonly type: "creature-move";
   readonly from: VfxRect;
   readonly to: VfxRect;
+  readonly targetKey?: string;
   readonly artStyle?: string;
   readonly power?: number;
   readonly arcHeight?: number;

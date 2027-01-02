@@ -10,6 +10,8 @@ import {
   spawnFloatingLabel,
   spawnRingOverlay,
 } from "./effects-core.ts";
+import { enrichPostCommitAbilitySteps, snapshotEmptySlots } from "./effects-abilities.ts";
+import { snapshotScoreHud } from "./effects-scoring.ts";
 import {
   rectCenter,
   resolvePoint,
@@ -25,6 +27,8 @@ import {
   type VfxRegistry,
   type VfxStep,
 } from "./types.ts";
+import { registerAbilityEffects } from "./effects-abilities.ts";
+import { registerScoringEffects } from "./effects-scoring.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PLAYERS: readonly Player[] = ["emi", "mimi"];
@@ -119,6 +123,8 @@ export function snapshotBoardGeometry(
     }
   }
 
+  snapshotEmptySlots(state, root, rects, elements);
+  snapshotScoreHud(root, rects, elements);
   return { rects, elements };
 }
 
@@ -268,7 +274,7 @@ export function buildPlayVfxPlan(input: BuildPlayVfxInput): PlayVfxPlan {
             style: "cake",
             from: originRect,
             to: rect,
-            delayMs: idx * 65,
+            delayMs: idx * 80,
             durationMs: 280,
             trailKind: "sparkle",
             ...(idx === 0 ? { sfx: "card-play" as const } : {}),
@@ -353,6 +359,15 @@ export function buildPlayVfxPlan(input: BuildPlayVfxInput): PlayVfxPlan {
       const rect = creatureRect(ev.creatureId);
       const key = creatureKey(ev.creatureId);
       if (!rect) continue;
+      if (ev.cause === "magic") {
+        secondaryCues.push({
+          type: "aura-wave",
+          origin: rect,
+          ...(originRect ? { targets: [originRect] } : {}),
+          tone: "magic",
+          durationMs: 340,
+        });
+      }
       secondaryCues.push({
         type: "power-pop",
         target: rect,
@@ -484,6 +499,7 @@ export function buildPlayVfxPlan(input: BuildPlayVfxInput): PlayVfxPlan {
 
     for (const ev of events) {
       if (
+        ev.type === "play" ||
         ev.type === "shield-gain" ||
         ev.type === "evolve" ||
         ev.type === "spark-create" ||
@@ -569,7 +585,8 @@ export function buildPostCommitSteps(
     }
   }
 
-  return cues.length > 0 ? [cues] : [];
+  const base = cues.length > 0 ? [cues] : [];
+  return enrichPostCommitAbilitySteps(events, rects, base);
 }
 
 /** Rich inline SVG golden fracture grid + bright core burst for `shield-break`. */
@@ -1208,5 +1225,9 @@ export function registerFrostShieldEffects(registry: VfxRegistry): VfxRegistry {
 
 /** Create a ready-to-use VFX registry with core cues + P2.1 flagship frost & shield effects. */
 export function createFrostShieldRegistry(): VfxRegistry {
-  return registerFrostShieldEffects(createCoreRegistry());
+  const registry = registerFrostShieldEffects(createCoreRegistry());
+  // Keep P3.1 jump / spark / evolve / scoring handlers after flagship frost overrides.
+  registerAbilityEffects(registry);
+  registerScoringEffects(registry);
+  return registry;
 }

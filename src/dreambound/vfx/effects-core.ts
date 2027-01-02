@@ -19,6 +19,8 @@ import type {
   VfxRegistry,
 } from "./types.ts";
 import { rectCenter, resolvePoint } from "./types.ts";
+import { registerAbilityEffects } from "./effects-abilities.ts";
+import { registerScoringEffects } from "./effects-scoring.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -949,5 +951,7 @@ export function createCoreRegistry(): VfxRegistry {
   registerEffect(registry, "vanish", handleVanish);
   registerEffect(registry, "score-crystal", handleScoreCrystal);
   registerEffect(registry, "freeze-thaw", handleFreezeThaw);
+  registerAbilityEffects(registry);
+  registerScoringEffects(registry);
   return registry;
 }
