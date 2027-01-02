@@ -20,8 +20,7 @@ export const lessons: Record<string, string> = {
   power:
     "Jeden plus dwa to trzy! Tyle mocy ma teraz Pszczoła. Mana się skończyła. Zakończ turę.",
   mimi: "Teraz moja tura. Zobacz, gdzie położę kartę.",
-  round2:
-    "Każda z nas ma jedną turę w rundzie.",
+  round2: "Każda z nas ma jedną turę w rundzie.",
   refill: "Druga runda! Twoja mana znów jest pełna. Masz już trzy kryształki.",
   draw: "Na początku tury dobierasz kartę, jeśli masz na nią miejsce. Spójrz na Smoka!",
   growth:

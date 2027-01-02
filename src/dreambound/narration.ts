@@ -1,7 +1,7 @@
-import { nightLines, nightCues } from "./night-lines.ts";
+import { nightLines, nightCues, twistLines } from "./night-lines.ts";
 import { lessons } from "./lessons";
-import { CARDS, type CardId } from "./engine";
-import { newLines } from "./card-lines.ts";
+import { isKnownCard, type CardId } from "./engine";
+import { extraLines, newLines } from "./card-lines.ts";
 
 const descriptions = {
   ...newLines,
@@ -25,6 +25,8 @@ const descriptions = {
 } satisfies Partial<Record<CardId | "moon", string>>;
 export const lines: Record<string, string> = {
   ...descriptions,
+  ...extraLines,
+  ...twistLines,
   ...nightCues,
   ...{
     star: "Gwiazda. Po każdej stronie mogą tu stać trzy stworzenia. Dodaj ich moc.",
@@ -70,7 +72,7 @@ export function stopVoice() {
   updateButtons();
 }
 export function speak(id: string) {
-  if (Object.hasOwn(CARDS, id) && active === id) {
+  if (isKnownCard(id) && active === id) {
     stopVoice();
     return;
   }
