@@ -1,4 +1,4 @@
-import { NIGHT_CARDS } from "./catalog.ts";
+import { DREAM_CARDS, NIGHT_CARDS } from "./catalog.ts";
 import {
   CARDS,
   STARTER_DECK,
@@ -64,6 +64,8 @@ const SPARK_CARDS: Readonly<Partial<Record<CardId, number>>> = {
   senek: 82,
   kruk: 80,
   labedz: 80,
+  latarnia: 93,
+  jelonek: 78,
 };
 
 const SHIELD_CARDS: Readonly<Partial<Record<CardId, number>>> = {
@@ -81,6 +83,9 @@ const SHIELD_CARDS: Readonly<Partial<Record<CardId, number>>> = {
   aurora: 88,
   pearl: 84,
   owl: 84,
+  banka: 97,
+  zolwik: 96,
+  kakao: 70,
 };
 
 const MAGIC_SYNERGY_CARDS: Readonly<Partial<Record<CardId, number>>> = {
@@ -90,6 +95,15 @@ const MAGIC_SYNERGY_CARDS: Readonly<Partial<Record<CardId, number>>> = {
   kalamarz: 82,
   swietlik: 72,
   cma: 70,
+  sowka: 88,
+  zyczko: 86,
+  kolysanka: 84,
+  wicher: 80,
+  lodek: 78,
+  most: 76,
+  kakao: 76,
+  latarnia: 74,
+  banka: 72,
 };
 
 const PURE_VANILLA: ReadonlySet<CardId> = new Set(
@@ -98,6 +112,7 @@ const PURE_VANILLA: ReadonlySet<CardId> = new Set(
       CARDS[id].power !== undefined &&
       ability(id) === "plain" &&
       !Object.hasOwn(NIGHT_CARDS, id) &&
+      !Object.hasOwn(DREAM_CARDS, id) &&
       id !== "dragon",
   ),
 );
@@ -106,7 +121,8 @@ const isCreature = (id: CardId): boolean => CARDS[id].power !== undefined;
 const isLowCostCreature = (id: CardId): boolean =>
   isCreature(id) && CARDS[id].cost <= 2;
 const isSpell = (id: CardId): boolean => CARDS[id].power === undefined;
-const isNightCard = (id: CardId): boolean => Object.hasOwn(NIGHT_CARDS, id);
+const isNightCard = (id: CardId): boolean =>
+  Object.hasOwn(NIGHT_CARDS, id) || Object.hasOwn(DREAM_CARDS, id);
 
 function uniqueOwned(owned: readonly CardId[]): CardId[] {
   const seen = new Set<CardId>();

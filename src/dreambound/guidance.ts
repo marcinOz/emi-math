@@ -1,8 +1,9 @@
-import { EXPANSION, NIGHT_CARDS, ABILITY_TEXT } from "./catalog.ts";
+import { DREAM_CARDS, EXPANSION, NIGHT_CARDS, ABILITY_TEXT } from "./catalog.ts";
 import { cardStats, legalActions, type CardId, type State } from "./engine";
 
 export const effects: Record<CardId, string> = {
   ...Object.fromEntries(Object.entries(NIGHT_CARDS).map(([id, card]) => [id, card.effect])) as Record<keyof typeof NIGHT_CARDS, string>,
+  ...Object.fromEntries(Object.entries(DREAM_CARDS).map(([id, card]) => [id, card.effect])) as Record<keyof typeof DREAM_CARDS, string>,
   ...(Object.fromEntries(
     Object.entries(EXPANSION).map(([id, card]) => [
       id,
@@ -67,9 +68,21 @@ export function hint(state: State, selected: number | null): string {
       )
     )
       return "Nie ma teraz dostępnego celu dla tej karty. Wybierz inną lub zakończ turę.";
-    return id === "cake"
-      ? "Dotknij swoich stworzeń cztery razy, by rozdzielić moc Tortu."
-      : "Dotknij podświetlonego miejsca albo przeciągnij na nie kartę.";
+    if (id === "cake")
+      return "Dotknij swoich stworzeń cztery razy, by rozdzielić moc Tortu.";
+    if (id === "zyczko")
+      return "Wybierz życzenie: wzmocnij przyjaciela albo dobierz dwie karty.";
+    if (id === "lodek" || id === "wicher" || id === "snowflake")
+      return "Dotknij wrogiego stworzenia, które ma być celem zaklęcia.";
+    if (id === "banka" || id === "kakao" || id === "most" || id === "apple" || id === "piorko" || id === "mirror")
+      return "Dotknij swojego stworzenia, które ma otrzymać magię.";
+    if (id === "latarnia")
+      return "Dotknij źródła, na którym ma zapalić się Iskra.";
+    if (id === "kolysanka")
+      return "Zagraj Kołysankę, aby wzmocnić wszystkie swoje stworzenia.";
+    if (id === "lisek")
+      return "Połóż Liska, a potem wskaż dwa swoje stworzenia na różnych źródłach.";
+    return "Dotknij podświetlonego miejsca albo przeciągnij na nie kartę.";
   }
   if (!legalActions(state, "emi").some((a) => a.type === "play"))
     return "Nie możesz teraz zagrać żadnej karty. Naciśnij „Zakończ turę”.";

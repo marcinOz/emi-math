@@ -289,7 +289,7 @@ function deckOverlap(a, b) {
 /** Campaign simulation uses the production reducer and observes both sides' public board. */
 export async function campaignBatch(n = 30, options = {}) {
   const {
-    CARDS,
+    cardStats,
     createDuel,
     reduceDuel,
     chooseAiAction,
@@ -360,7 +360,7 @@ export async function campaignBatch(n = 30, options = {}) {
                   const played = state.players.mimi.hand[action.cardIndex];
                   if (played) {
                     rivalCardSet.add(played);
-                    if (CARDS[played].power === undefined) row.rivalSpells++;
+                    if (cardStats(played).power === undefined) row.rivalSpells++;
                   }
                 }
               }

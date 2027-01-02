@@ -22,7 +22,7 @@ const descriptions = {
   cake: "Tort. Kosztuje dwa kryształki. Rozdaj cztery punkty mocy. Możesz kilka razy dotknąć tego samego przyjaciela.",
   mirror:
     "Lustro. Kosztuje trzy kryształki. Dodaje przyjacielowi tyle mocy, ile miał na początku.",
-} satisfies Record<CardId | "moon", string>;
+} satisfies Partial<Record<CardId | "moon", string>>;
 export const lines: Record<string, string> = {
   ...descriptions,
   ...nightCues,

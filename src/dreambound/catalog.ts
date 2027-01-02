@@ -378,6 +378,167 @@ export const NIGHT_CARDS = {
   },
 } as const;
 export type NightId = keyof typeof NIGHT_CARDS;
+/** Collectible cards introduced with the new duel magic. Tokens stay out of this atlas. */
+export const DREAM_CARDS = {
+  banka: {
+    name: "Złota Bańka",
+    source: "mimi",
+    cost: 2,
+    effect: "Daje twojemu stworzeniu Złotą Bańkę i +1 mocy.",
+  },
+  chomik: {
+    name: "Chomik Skarbnik",
+    source: "bubu",
+    cost: 2,
+    power: 2,
+    effect: "Przy wejściu daje ci do ręki Mini-Jabłuszko.",
+  },
+  most: {
+    name: "Tęczowy Most",
+    source: "piko",
+    cost: 1,
+    effect:
+      "Przesuwa twoje stworzenie na sąsiednie wolne źródło i daje mu +1 mocy.",
+  },
+  lodek: {
+    name: "Kryształek Lodu",
+    source: "yuki",
+    cost: 2,
+    effect:
+      "Odbiera 1 mocy wrogiemu stworzeniu i zamraża je na turę. Tarcza zatrzymuje lód i pęka.",
+  },
+  plaszczka: {
+    name: "Płaszczka Snów",
+    source: "nori",
+    cost: 3,
+    power: 3,
+    effect: "Przy wejściu przywołuje obok siebie małą Kropelkę, jeśli jest miejsce.",
+  },
+  zyczko: {
+    name: "Gwiazdka Życzeń",
+    source: "aura",
+    cost: 2,
+    effect: "Wybierz: daj +2 mocy swojemu stworzeniu albo dobierz 2 karty.",
+  },
+  feniks: {
+    name: "Feniks Pisklak",
+    source: "iskierka",
+    cost: 3,
+    power: 2,
+    effect: "Gdy jego moc spadnie do zera, wraca do ręki z +1 mocy.",
+  },
+  kolysanka: {
+    name: "Księżycowa Kołysanka",
+    source: "luna",
+    cost: 3,
+    effect: "Daje +1 mocy wszystkim twoim stworzeniom na planszy.",
+  },
+  biedronka: {
+    name: "Biedronka Szczęściara",
+    source: "rudek",
+    cost: 1,
+    power: 1,
+    effect:
+      "Gdy na źródle stoją 3 twoje stworzenia, zmienia się w Złotą Biedronkę i dostaje +3 mocy.",
+  },
+  latarnia: {
+    name: "Latarnia Świetlików",
+    source: "salamandra",
+    cost: 1,
+    effect:
+      "Zapala twoją Iskrę na wybranym źródle. Jeśli iskra już świeci, dobierasz kartę i dajesz +1 stworzeniu tutaj.",
+  },
+  jelonek: {
+    name: "Świetlny Jelonek",
+    source: "lunetka",
+    cost: 4,
+    power: 4,
+    effect: "Zapala Światło na swoim źródle aż do następnego punktowania.",
+  },
+  lisek: {
+    name: "Lisek Zamieniacz",
+    source: "wydra",
+    cost: 3,
+    power: 3,
+    effect:
+      "Przy wejściu zamienia miejscami dwa twoje stworzenia na różnych źródłach i daje im po +1 mocy.",
+  },
+  myszka: {
+    name: "Myszka Cukierniczka",
+    source: "rosiczka",
+    cost: 2,
+    power: 1,
+    effect:
+      "Na początku twojej tury daje +1 mocy innemu przyjacielowi na tym źródle.",
+  },
+  zolwik: {
+    name: "Żółwik Kryształowy",
+    source: "borsuk",
+    cost: 3,
+    power: 3,
+    effect: "Wchodzi ze Złotą Bańką i odnawia ją po punktowaniu.",
+  },
+  sowka: {
+    name: "Sówka Mądrala",
+    source: "kruk",
+    cost: 2,
+    power: 2,
+    effect: "Przy wejściu dobierasz kartę i widzisz jedną kartę z ręki rywala.",
+  },
+  wicher: {
+    name: "Wicher Chmurek",
+    source: "labedz",
+    cost: 3,
+    effect:
+      "Przesuwa wrogie stworzenie na sąsiednie wolne źródło i odbiera mu 1 mocy. Tarcza chroni.",
+  },
+  balwanek: {
+    name: "Śnieżny Bałwanek",
+    source: "rys",
+    cost: 2,
+    power: 2,
+    effect: "Przy wejściu zamraża losowe wrogie stworzenie na tym źródle.",
+  },
+  kakao: {
+    name: "Ciepłe Kakao",
+    source: "strazniczka",
+    cost: 2,
+    effect:
+      "Odmraża twoje stworzenie, daje mu +2 mocy i +1 mocy jego sąsiadom.",
+  },
+} as const;
+export type DreamId = keyof typeof DREAM_CARDS;
+export const DREAM_SPELLS = [
+  "banka",
+  "most",
+  "lodek",
+  "zyczko",
+  "kolysanka",
+  "latarnia",
+  "wicher",
+  "kakao",
+] as const satisfies readonly DreamId[];
+/** Board tokens created during a duel. They are never collected or added to a deck. */
+export const TOKEN_CARDS = {
+  "mini-apple": {
+    name: "Mini-Jabłuszko",
+    cost: 0,
+    effect: "Daje +1 mocy jednemu twojemu stworzeniu.",
+  },
+  kropelka: {
+    name: "Kropelka",
+    cost: 0,
+    power: 1,
+    effect: "Mała kropelka o mocy 1.",
+  },
+  odbicie: {
+    name: "Lustrzane Odbicie",
+    cost: 0,
+    power: 1,
+    effect: "Słodkie lustrzane odbicie o mocy 1.",
+  },
+} as const;
+export type TokenId = keyof typeof TOKEN_CARDS;
 export type ExpansionId = keyof typeof EXPANSION;
 export type Ability =
   | "plain"

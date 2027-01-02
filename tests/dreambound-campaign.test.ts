@@ -7,8 +7,13 @@ import {
   settleDuel,
   materialize,
   REGULAR_PATTERNS,
+  CHAPTER1_DREAM_PATTERNS,
+  DREAM_PATTERNS,
   isOpen,
+  regionOf,
 } from "../src/dreambound/campaign.ts";
+import { DREAM_CARDS, DREAM_SPELLS } from "../src/dreambound/catalog.ts";
+import { CARDS } from "../src/dreambound/engine.ts";
 import {
   emptyBook,
   writeActiveDuel,
@@ -61,6 +66,23 @@ test("Mimi victory is saved with reward, survives reload and can be claimed once
     loadBook(storage).slots[1]!.dreamboundCampaign!.owned.length,
     12,
   );
+});
+test("first chapter rewards quickly offer new spells and every dream card is reachable", () => {
+  assert.equal(Object.keys(CARDS).length, 96);
+  assert.equal(DREAM_PATTERNS.length, 18);
+  assert.equal(CHAPTER1_DREAM_PATTERNS.length, 8);
+  const first = settleDuel(newCampaign(), {
+    ...createDuel(7),
+    duelId: "mimi-dream",
+    phase: "finished",
+    winner: "emi",
+  });
+  assert.ok(first.pending[0]?.cards?.some((id) => (DREAM_SPELLS as readonly string[]).includes(id)));
+  for (const id of DREAM_PATTERNS) {
+    assert.ok(Object.hasOwn(DREAM_CARDS, id), id);
+    assert.ok(regionOf(id), id);
+    assert.ok(CARDS[id].cost >= 1, id);
+  }
 });
 test("legacy finished and training do not manufacture rewards", () => {
   const c = newCampaign(),
@@ -283,7 +305,7 @@ test("all opponents have legal decks and survive a duel round trip", async () =>
     assert.equal(parseDuel(duel)?.opponent, id);
   }
 });
-test("accelerated campaign reaches 48 patterns and 48 gold without duplicates", async () => {
+test("accelerated campaign reaches 56 patterns and 56 gold without duplicates", async () => {
   const { OPPONENT_IDS } = await import("../src/dreambound/engine.ts");
   let c = newCampaign(),
     index = 0;
@@ -299,7 +321,7 @@ test("accelerated campaign reaches 48 patterns and 48 gold without duplicates", 
       c = chooseReward(c, offer.id, offer.cards![0]!);
     }
   }
-  while (c.owned.length < 48) {
+  while (c.owned.length < 56) {
     c = settleDuel(c, {
       ...createDuel(index + 1),
       duelId: `pattern-${index++}`,
@@ -312,8 +334,8 @@ test("accelerated campaign reaches 48 patterns and 48 gold without duplicates", 
       c = chooseReward(c, offer.id, offer.cards![0]!);
     }
   }
-  assert.equal(new Set(c.owned).size, 48);
-  while (c.golden.length < 48) {
+  assert.equal(new Set(c.owned).size, 56);
+  while (c.golden.length < 56) {
     c = settleDuel(c, {
       ...createDuel(index + 1),
       duelId: `gold-${index++}`,
@@ -326,7 +348,7 @@ test("accelerated campaign reaches 48 patterns and 48 gold without duplicates", 
       c = chooseReward(c, offer.id, offer.cards![0]!);
     }
   }
-  assert.equal(new Set(c.golden).size, 48);
+  assert.equal(new Set(c.golden).size, 56);
   c = settleDuel(c, {
     ...createDuel(index + 1),
     duelId: "exhausted",

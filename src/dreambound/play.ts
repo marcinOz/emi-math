@@ -6,7 +6,7 @@ import {
 import { FIRST_REALMS } from "./campaign.ts";
 import { resultNoticeText, resultReward } from "./reward-flow.ts";
 import { cardArt, opponentArt, spellAtlasSize } from "./art.ts";
-import { EXPANSION, NIGHT_CARDS } from "./catalog.ts";
+import { DREAM_CARDS, EXPANSION, NIGHT_CARDS } from "./catalog.ts";
 import { listenButton, muteButton } from "./listen-ui.ts";
 import { hasCardVoice } from "./voice-registry.ts";
 import {
@@ -60,8 +60,8 @@ const names: Record<CardId, string> = {
   snowflake: "Śnieżynka",
   cake: "Tort",
   ...(Object.fromEntries(
-    Object.entries({...EXPANSION, ...NIGHT_CARDS}).map(([id, card]) => [id, card.name]),
-  ) as Record<keyof typeof EXPANSION | keyof typeof NIGHT_CARDS, string>),
+    Object.entries({...EXPANSION, ...NIGHT_CARDS, ...DREAM_CARDS}).map(([id, card]) => [id, card.name]),
+  ) as Record<keyof typeof EXPANSION | keyof typeof NIGHT_CARDS | keyof typeof DREAM_CARDS, string>),
   mirror: "Lustro",
   mimi: "Mimi",
   cupcake: "Babeczka",
@@ -81,8 +81,8 @@ const art: Record<CardId, number> = {
   apple: 0,
   snowflake: 1,
   cake: 2,
-  ...(Object.fromEntries([...Object.keys(EXPANSION), ...Object.keys(NIGHT_CARDS)].map((id) => [id, 0])) as Record<
-    keyof typeof EXPANSION | keyof typeof NIGHT_CARDS,
+  ...(Object.fromEntries([...Object.keys(EXPANSION), ...Object.keys(NIGHT_CARDS), ...Object.keys(DREAM_CARDS)].map((id) => [id, 0])) as Record<
+    keyof typeof EXPANSION | keyof typeof NIGHT_CARDS | keyof typeof DREAM_CARDS,
     number
   >),
   mirror: 3,
