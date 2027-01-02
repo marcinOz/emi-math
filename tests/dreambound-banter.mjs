@@ -1,0 +1,187 @@
+// Checks rival banter bubbles never cover lanes or buttons on tablet viewports.
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { createServer } from "vite";
+import { chromium } from "playwright";
+
+const artifacts = "/opt/cursor/artifacts";
+mkdirSync(artifacts, { recursive: true });
+
+const server = await createServer({
+  configFile: resolve("vite.config.mjs"),
+  server: { host: "127.0.0.1", port: 5196, strictPort: true },
+});
+await server.listen();
+
+const browser = await chromium.launch({ channel: "chrome", args: ["--no-sandbox"] });
+
+function rectsOverlap(a, b, pad = 1) {
+  return !(
+    a.right + pad <= b.left ||
+    a.left >= b.right + pad ||
+    a.bottom + pad <= b.top ||
+    a.top >= b.bottom + pad
+  );
+}
+
+async function mountDuel(page, opponent = "mimi") {
+  await page.evaluate(async (rival) => {
+    const { createDuel } = await import("/dreambound/engine.ts");
+    const { mountBoard } = await import("/dreambound/board.ts");
+    window.testUnmount?.();
+    const state = createDuel(42, undefined, rival);
+    document.body.innerHTML = '<div id="test-root"></div>';
+    window.testState = state;
+    window.testUnmount = mountBoard(
+      document.querySelector("#test-root"),
+      state,
+      (next) => {
+        window.testState = next;
+      },
+      () => {},
+    );
+  }, opponent);
+}
+
+async function bubbleLayout(page) {
+  return page.evaluate(() => {
+    const bubble = document.querySelector('[data-testid="rival-banter"]');
+    if (!bubble || bubble.hidden) return { visible: false };
+    const box = bubble.getBoundingClientRect();
+    const lanes = [...document.querySelectorAll('[data-testid^="lane-"]')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, id: el.getAttribute("data-testid") };
+    });
+    const buttons = [...document.querySelectorAll("button")].map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, id: el.getAttribute("data-testid") || el.className };
+    });
+    const style = getComputedStyle(bubble);
+    return {
+      visible: true,
+      text: bubble.textContent?.trim() ?? "",
+      pointerEvents: style.pointerEvents,
+      box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom, width: box.width, height: box.height },
+      lanes,
+      buttons,
+    };
+  });
+}
+
+function assertClear(layout, label) {
+  assert.equal(layout.visible, true, `${label}: bubble should be visible`);
+  assert.ok(layout.text.split(/\s+/).length >= 2, `${label}: bubble text too short`);
+  assert.equal(layout.pointerEvents, "none", `${label}: bubble must ignore pointer events`);
+  assert.ok(layout.box.width > 24 && layout.box.height > 16, `${label}: bubble too small`);
+  for (const lane of layout.lanes) {
+    assert.equal(
+      rectsOverlap(layout.box, lane),
+      false,
+      `${label}: bubble overlaps lane ${lane.id} ${JSON.stringify({ bubble: layout.box, lane })}`,
+    );
+  }
+  for (const button of layout.buttons) {
+    if (button.right - button.left < 2 || button.bottom - button.top < 2) continue;
+    assert.equal(
+      rectsOverlap(layout.box, button),
+      false,
+      `${label}: bubble overlaps button ${button.id} ${JSON.stringify({ bubble: layout.box, button })}`,
+    );
+  }
+}
+
+try {
+  for (const [width, height, shot] of [
+    [1024, 768, "banter-1024x768.png"],
+    [768, 1024, "banter-768x1024.png"],
+    [844, 390, "banter-844x390.png"],
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: width <= 1024,
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("http://127.0.0.1:5196/reward-preview.html");
+    await mountDuel(page, width === 768 ? "yuki" : "salamandra");
+
+    await page.locator('[data-testid="rival-banter"]').waitFor({ state: "visible" });
+    const startLayout = await bubbleLayout(page);
+    assertClear(startLayout, `${width}x${height} start`);
+    await page.screenshot({ path: `${artifacts}/${shot}` });
+
+    await page.waitForTimeout(2800);
+    const hidden = await page.locator('[data-testid="rival-banter"]').evaluate((el) => el.hidden);
+    assert.equal(hidden, true, `${width}x${height}: bubble should auto-hide after ~2.6s`);
+
+    assert.deepEqual(errors, []);
+    console.log(`Banter layout passed ${width}x${height}: "${startLayout.text}"`);
+    await context.close();
+  }
+
+  // Shield-pop banter uses the existing shield-break event path.
+  {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("http://127.0.0.1:5196/reward-preview.html");
+    await page.evaluate(async () => {
+      const { createDuel } = await import("/dreambound/engine.ts");
+      const { mountBoard } = await import("/dreambound/board.ts");
+      window.testUnmount?.();
+      const state = createDuel(42);
+      state.currentPlayer = "emi";
+      state.energy = 4;
+      state.players.emi.hand = ["snowflake"];
+      state.players.mimi.hand = [];
+      state.players.emi.lanes = [[], [], []];
+      state.players.mimi.lanes = [[{ card: "panda", power: 4, shield: true, moved: false }], [], []];
+      document.body.innerHTML = '<div id="test-root"></div>';
+      window.testState = state;
+      window.testUnmount = mountBoard(
+        document.querySelector("#test-root"),
+        state,
+        (next) => {
+          window.testState = next;
+        },
+        () => {},
+      );
+    });
+    await page.locator('[data-testid="rival-banter"]').waitFor({ state: "visible" });
+    await page.locator('[data-testid="card-0"]').click();
+    await page.locator('[data-testid="slot-mimi-0-0"]').click();
+    await page.waitForFunction(() => window.testState.players.mimi.lanes[0][0]?.shield === false);
+    await page.waitForFunction(() => {
+      const bubble = document.querySelector('[data-testid="rival-banter"]');
+      return Boolean(bubble && !bubble.hidden && /bańka|tarcza|pęk/i.test(bubble.textContent || ""));
+    });
+    const popLayout = await bubbleLayout(page);
+    assertClear(popLayout, "1024x768 shieldPop");
+    assert.deepEqual(errors, []);
+    console.log(`Banter shieldPop passed: "${popLayout.text}"`);
+    await context.close();
+  }
+
+  // Reduced motion keeps the bubble readable and skips ambient canvas motion.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 1024, height: 768 },
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await page.goto("http://127.0.0.1:5196/reward-preview.html");
+    await mountDuel(page, "yuki");
+    await page.locator('[data-testid="rival-banter"]').waitFor({ state: "visible" });
+    const layout = await bubbleLayout(page);
+    assertClear(layout, "reduced-motion start");
+    const canvasDisplay = await page.evaluate(() => getComputedStyle(document.querySelector(".db-fx-canvas")).display);
+    assert.equal(canvasDisplay, "none");
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

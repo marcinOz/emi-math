@@ -1,0 +1,80 @@
+/* Rival speech bubble: lives outside .db-app so render() never destroys it. */
+.db-rival-banter {
+  position: fixed;
+  z-index: 35;
+  max-width: min(220px, calc(100vw - 24px));
+  padding: 7px 12px 8px;
+  border-radius: 18px 18px 18px 6px;
+  border: 1.5px solid rgba(236, 206, 140, 0.78);
+  background: linear-gradient(165deg, rgba(255, 246, 220, 0.96), rgba(255, 232, 186, 0.94));
+  color: #3a2a18;
+  box-shadow: 0 8px 18px rgba(8, 6, 18, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.db-rival-banter.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.db-rival-banter__text {
+  margin: 0;
+  font: 800 15px/1.2 "Nunito", "Avenir Next", system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.db-board-app .db-player:not(.bottom) .db-avatar.db-avatar--talk {
+  animation: db-rival-avatar-bounce 520ms ease-out;
+}
+
+@keyframes db-rival-avatar-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  38% {
+    transform: translateY(-5px);
+  }
+  72% {
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 549px), (max-height: 520px) {
+  .db-rival-banter {
+    max-width: min(168px, calc(100vw - 20px));
+    padding: 5px 9px 6px;
+    border-radius: 14px 14px 14px 5px;
+  }
+
+  .db-rival-banter__text {
+    font-size: 13px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .db-rival-banter {
+    max-width: 108px;
+    padding: 4px 7px 5px;
+  }
+
+  .db-rival-banter__text {
+    font-size: 12px;
+    line-height: 1.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-rival-banter {
+    transition: none;
+    transform: none;
+  }
+
+  .db-board-app .db-player:not(.bottom) .db-avatar.db-avatar--talk {
+    animation: none;
+  }
+}
